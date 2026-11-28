@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using HealingKnight.Core.Flow;
+using HealingKnight.Core.Progression;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -36,6 +39,12 @@ namespace HealingKnight.UI
         private GameObject menuRoot;
         private GameObject prologueRoot;
         private GameObject confirmRoot;
+        private GameObject slotsRoot;
+        private Transform slotList;
+        private TextMeshProUGUI confirmText;
+        private Button slotsButton;
+        private Button slotsBackButton;
+        private int pendingDelete;
         private TextMeshProUGUI prologueText;
         private TextMeshProUGUI pageCounter;
         private Button playButton;
@@ -52,6 +61,7 @@ namespace HealingKnight.UI
 
             BuildBackground(canvas.transform);
             BuildMenu(canvas.transform);
+            BuildSlots(canvas.transform);
             BuildPrologue(canvas.transform);
             BuildConfirm(canvas.transform);
 
@@ -137,7 +147,7 @@ namespace HealingKnight.UI
             Button controlsButton = null;
             controlsButton = CartoonUI.Button(column.transform, "Controles", () => ControlsScreen.Open(() => UIFactory.Select(controlsButton)),
                 new Vector2(420f, 68f), new Color(0.95f, 0.6f, 0.25f), 30f);
-            CartoonUI.Button(column.transform, "Borrar progreso", ShowConfirm, new Vector2(420f, 68f), new Color(0.75f, 0.35f, 0.55f), 30f);
+            slotsButton = CartoonUI.Button(column.transform, SlotsLabel(), ShowSlots, new Vector2(420f, 68f), new Color(0.75f, 0.35f, 0.55f), 28f);
             CartoonUI.Button(column.transform, "Salir", Quit, new Vector2(420f, 68f), new Color(0.55f, 0.3f, 0.5f), 30f);
 
             TextMeshProUGUI footer = CartoonUI.Text(menuRoot.transform, "PACIENTE 001  ·  AURELIS NANOMEDICINA  ·  PROGRAMA CENTINELA", 22f, new Color(1f, 0.85f, 0.88f, 0.75f), false, TextAlignmentOptions.Center, 0.12f);
@@ -189,7 +199,8 @@ namespace HealingKnight.UI
             Image card = CartoonUI.Blob(confirmRoot.transform, "Tarjeta", new Color(0.3f, 0.07f, 0.14f, 1f), new Vector2(1000f, 400f), 8f, 1.2f);
             UIFactory.Place((RectTransform)card.transform.parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000f, 400f));
 
-            var text = CartoonUI.Text(card.transform, "¿Borrar todo el progreso guardado?", 46f, CartoonUI.Cream, true);
+            var text = CartoonUI.Text(card.transform, "¿Borrar esta partida?", 46f, CartoonUI.Cream, true);
+            confirmText = text;
             UIFactory.Place(text.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(900f, 140f));
 
             var row = new GameObject("Fila", typeof(RectTransform));
@@ -199,8 +210,8 @@ namespace HealingKnight.UI
 
             CartoonUI.Button(row.transform, "Sí, borrar", () =>
             {
-                GameSession.ResetProgress();
-                HideConfirm();
+                GameSession.DeleteSlot(pendingDelete);
+                HideConfirm();   // al cerrarse vuelve a dibujar la lista
             }, new Vector2(360f, 96f), CartoonUI.Red, 36f);
             confirmNoButton = CartoonUI.Button(row.transform, "Cancelar", HideConfirm, new Vector2(360f, 96f), new Color(0.4f, 0.65f, 0.55f), 36f);
 
@@ -232,6 +243,14 @@ namespace HealingKnight.UI
 
         private void Update()
         {
+            // Esc / B cierra la lista de partidas (si no está abierta la pregunta de borrar).
+            if (slotsRoot != null && slotsRoot.activeSelf && !confirmRoot.activeSelf)
+            {
+                bool back = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                            || (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
+                if (back) HideSlots();
+                return;
+            }
             if (prologueRoot == null || !prologueRoot.activeSelf) return;
 
             // Escribe letra por letra.
@@ -271,8 +290,126 @@ namespace HealingKnight.UI
             GameSession.GoToBodyMap();
         }
 
-        private void ShowConfirm()
+        // ---------------------------------------------------------------- Partidas guardadas
+
+        private static string SlotsLabel() => $"Partidas  ·  jugando la {SaveSystem.ActiveSlot}";
+
+        private void BuildSlots(Transform parent)
         {
+            Image panel = UIFactory.Panel(parent, "Partidas", new Color(0f, 0f, 0f, 0.7f));
+            UIFactory.Stretch(panel.rectTransform);
+            slotsRoot = panel.gameObject;
+
+            Image card = CartoonUI.Blob(slotsRoot.transform, "Tarjeta", new Color(0.3f, 0.07f, 0.14f, 1f), new Vector2(1320f, 900f), 8f, 1.2f);
+            UIFactory.Place((RectTransform)card.transform.parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1320f, 900f));
+
+            var title = CartoonUI.Text(card.transform, "PARTIDAS", 64f, CartoonUI.Cream, true);
+            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(1000f, 90f));
+            var hint = CartoonUI.Text(card.transform, "Cada partida guarda su propio progreso. Elige cuál jugar, empieza una nueva desde cero o borra la que ya no quieras.",
+                24f, new Color(1f, 0.9f, 0.92f, 0.8f), false, TextAlignmentOptions.Center, 0f);
+            UIFactory.Place(hint.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(1180f, 60f));
+
+            var list = new GameObject("Lista", typeof(RectTransform));
+            list.transform.SetParent(card.transform, false);
+            UIFactory.Place(UIFactory.Rect(list), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1200f, 600f));
+            UIFactory.VerticalLayout(list, 16f);
+            slotList = list.transform;
+
+            slotsBackButton = CartoonUI.Button(card.transform, "Volver", HideSlots, new Vector2(300f, 76f), new Color(0.4f, 0.65f, 0.55f), 32f);
+            UIFactory.Place((RectTransform)slotsBackButton.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(300f, 76f));
+
+            slotsRoot.SetActive(false);
+        }
+
+        private void ShowSlots()
+        {
+            menuRoot.SetActive(false);
+            slotsRoot.SetActive(true);
+            RefreshSlots();
+        }
+
+        private void HideSlots()
+        {
+            slotsRoot.SetActive(false);
+            menuRoot.SetActive(true);
+            UIFactory.SetButtonLabel(slotsButton, SlotsLabel());
+            UIFactory.Select(slotsButton);
+        }
+
+        /// <summary>Vuelve a dibujar las filas (después de borrar o al abrir) y selecciona el primer botón.</summary>
+        private void RefreshSlots()
+        {
+            for (int i = slotList.childCount - 1; i >= 0; i--)
+            {
+                GameObject old = slotList.GetChild(i).gameObject;
+                old.SetActive(false);   // fuera del acomodo ya; Destroy ocurre al final del cuadro
+                Destroy(old);
+            }
+
+            Button first = null;
+            for (int slot = 1; slot <= SaveSystem.SlotCount; slot++)
+            {
+                Button b = BuildSlotRow(slot);
+                if (first == null) first = b;
+            }
+            UIFactory.Select(first != null ? first : slotsBackButton);
+        }
+
+        private Button BuildSlotRow(int slot)
+        {
+            bool exists = SaveSystem.SlotExists(slot);
+            bool active = slot == SaveSystem.ActiveSlot;
+            Color fill = active ? new Color(0.45f, 0.14f, 0.24f, 1f) : new Color(0.22f, 0.06f, 0.12f, 1f);
+            Image row = CartoonUI.Blob(slotList, "Partida" + slot, fill, new Vector2(1180f, 132f), 6f, 1f, true, false);
+
+            string name = $"Partida {slot}" + (active ? "   · la de ahora" : "");
+            var nameText = CartoonUI.Text(row.transform, name, 40f, active ? CartoonUI.Yellow : CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
+            UIFactory.Place(nameText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(34f, 22f), new Vector2(680f, 56f));
+
+            var info = CartoonUI.Text(row.transform, exists ? Summary(slot) : "Vacía: empieza desde cero, con el prólogo.", 24f,
+                new Color(1f, 0.9f, 0.92f, 0.85f), false, TextAlignmentOptions.Left, 0f);
+            UIFactory.Place(info.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(34f, -28f), new Vector2(700f, 40f));
+
+            var buttons = new GameObject("Botones", typeof(RectTransform));
+            buttons.transform.SetParent(row.transform, false);
+            UIFactory.Place(UIFactory.Rect(buttons), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, 0f), new Vector2(440f, 100f));
+            UIFactory.HorizontalLayout(buttons, 14f, TextAnchor.MiddleRight);
+
+            if (!exists)
+                return CartoonUI.Button(buttons.transform, "Nueva partida", () => StartSlot(slot, true), new Vector2(300f, 84f), CartoonUI.Sky, 30f);
+
+            Button play = CartoonUI.Button(buttons.transform, "Jugar", () => StartSlot(slot, false), new Vector2(220f, 84f), CartoonUI.Mint, 32f);
+            CartoonUI.Button(buttons.transform, "Borrar", () => AskDelete(slot), new Vector2(190f, 84f), new Color(0.75f, 0.35f, 0.55f), 30f);
+            return play;
+        }
+
+        private static string Summary(int slot)
+        {
+            SaveData data = SaveSystem.LoadSlot(slot);
+            int systems = GameSession.Catalog != null ? GameSession.Catalog.systems.Count : 0;
+            int cured = data.formulas != null ? data.formulas.Count : 0;
+            int levels = data.completedLevels != null ? data.completedLevels.Count : 0;
+            var parts = new List<string>();
+            parts.Add(systems > 0 ? $"{cured} de {systems} sistemas curados" : $"{cured} sistemas curados");
+            parts.Add(levels == 1 ? "1 nivel" : $"{levels} niveles");
+            if (data.defeatedPathogens != null && data.defeatedPathogens.Count > 0) parts.Add($"{data.defeatedPathogens.Count} patógenos vencidos");
+            DateTime? when = SaveSystem.LastPlayed(slot);
+            if (when.HasValue) parts.Add(when.Value.ToString("dd/MM HH:mm"));
+            return string.Join("  ·  ", parts);
+        }
+
+        private void StartSlot(int slot, bool fresh)
+        {
+            if (fresh) GameSession.NewGame(slot);
+            else GameSession.SelectSlot(slot);
+            slotsRoot.SetActive(false);
+            OnPlay();
+        }
+
+        private void AskDelete(int slot)
+        {
+            pendingDelete = slot;
+            confirmText.text = $"¿Borrar la Partida {slot}?\nSe pierde todo su progreso.";
             confirmRoot.SetActive(true);
             UIFactory.Select(confirmNoButton);
         }
@@ -280,7 +417,8 @@ namespace HealingKnight.UI
         private void HideConfirm()
         {
             confirmRoot.SetActive(false);
-            UIFactory.Select(playButton);
+            if (slotsRoot != null && slotsRoot.activeSelf) RefreshSlots();
+            else UIFactory.Select(playButton);
         }
 
         private static void Quit()

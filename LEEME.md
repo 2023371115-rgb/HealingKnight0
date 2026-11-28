@@ -654,7 +654,7 @@ Se abre con el botón **Bestiario** en el menú principal, en el mapa del cuerpo
 - **Silueta:** mientras no lo encuentras sale su dibujo en negro con "???" y una pista de dónde buscarlo. La primera vez
   que el patógeno aparece **en pantalla** se desbloquea su ficha y sale un aviso arriba a la derecha
   ("¡NUEVO EN EL BESTIARIO!"). La primera vez que lo derrotas se marca con palomita. Todo se guarda en la partida
-  (`seenPathogens` y `defeatedPathogens` en `SaveData`; "Borrar progreso" también lo borra).
+  (`seenPathogens` y `defeatedPathogens` en `SaveData`; cada partida guardada tiene el suyo y "Borrar" en Partidas lo borra).
 - **Ficha:** dibujo grande, nombre común y científico, tipo (bacteria, virus, parásito...), dónde vive en el juego,
   **qué medicamento del juego le gana** (sale de la tabla de efectividad, así que si cambias el balance la ficha se
   actualiza sola) y los textos reales: qué enfermedad causa, datos de la vida real, cómo se trata de verdad, cómo se
@@ -880,6 +880,19 @@ La intensidad sube en ~1 s, espera 3 s y baja en ~4 s (para que no "parpadee").
 - Si una escena no tiene carpeta, suena la pista normal de `Resources/Music` como antes.
 - El importador (`Editor/MusicAdaptiveImporter.cs`) pone esos audios en "Decompress On Load" para que las capas
   no se desfasen.
+
+## Partidas guardadas
+
+En el menú principal, el botón **Partidas** (antes "Borrar progreso") abre la lista de **4 partidas**. Cada una guarda
+su propio progreso (niveles, fórmulas, secretos, bestiario):
+- **Jugar**: continúa esa partida (queda como "la de ahora"; ¡JUGAR! del menú sigue con ella).
+- **Nueva partida** (en una ranura vacía): empieza desde cero, con el prólogo.
+- **Borrar**: pregunta y borra solo esa partida.
+- Esc / B regresa al menú. Cada fila muestra sistemas curados, niveles, patógenos vencidos y la última vez que se jugó.
+
+Los archivos están en `Application.persistentDataPath` (`healingknight_partida1.json` ... `_partida4.json`; la partida
+que se usa se recuerda con PlayerPrefs). El guardado viejo de una sola partida se pasa solo a la Partida 1.
+En el Editor, **Healing Knight → Borrar TODAS las partidas guardadas** las borra de golpe.
 
 ## Música (ejemplos)
 

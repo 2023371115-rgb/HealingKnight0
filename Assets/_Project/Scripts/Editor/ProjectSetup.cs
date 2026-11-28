@@ -136,13 +136,15 @@ namespace HealingKnight.EditorTools
             CreateBaseProject();
         }
 
-        [MenuItem("Healing Knight/Borrar progreso guardado", priority = 40)]
+        [MenuItem("Healing Knight/Borrar TODAS las partidas guardadas", priority = 40)]
         private static void DeleteSave()
         {
-            if (!EditorUtility.DisplayDialog("Healing Knight", "¿Borrar el progreso guardado?\n" + SaveSystem.FilePath, "Borrar", "Cancelar"))
+            if (!EditorUtility.DisplayDialog("Healing Knight",
+                    $"¿Borrar las {SaveSystem.SlotCount} partidas guardadas?\n(Para borrar solo una, usa el botón \"Partidas\" del menú del juego.)\n\n" + SaveSystem.Folder,
+                    "Borrar todas", "Cancelar"))
                 return;
-            SaveSystem.Delete();
-            Debug.Log("[Healing Knight] Progreso borrado.");
+            SaveSystem.DeleteAll();
+            Debug.Log("[Healing Knight] Partidas borradas.");
         }
 
         private static string sceneAfterPlay;

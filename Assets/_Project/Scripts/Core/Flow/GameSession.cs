@@ -127,6 +127,29 @@ namespace HealingKnight.Core.Flow
             progress = null;
         }
 
+        /// <summary>Cambia a otra partida guardada (se carga la próxima vez que se pida Save/Progress).</summary>
+        public static void SelectSlot(int slot)
+        {
+            SaveSystem.ActiveSlot = slot;
+            save = null;
+            progress = null;
+        }
+
+        /// <summary>Empieza esa partida desde cero (borra lo que tuviera) y la deja activa.</summary>
+        public static void NewGame(int slot)
+        {
+            SaveSystem.DeleteSlot(slot);
+            SelectSlot(slot);
+            SaveSystem.Write(Save);   // crea el archivo: la ranura ya cuenta como partida
+        }
+
+        /// <summary>Borra una partida. Si era la activa, la sesión queda vacía.</summary>
+        public static void DeleteSlot(int slot)
+        {
+            SaveSystem.DeleteSlot(slot);
+            if (slot == SaveSystem.ActiveSlot) { save = null; progress = null; }
+        }
+
         public static void GoToMainMenu()
         {
             Time.timeScale = 1f;
