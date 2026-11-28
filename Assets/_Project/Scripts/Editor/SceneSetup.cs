@@ -285,9 +285,18 @@ namespace HealingKnight.EditorTools
                     foreach (LevelData level in system.levels)
                     {
                         if (level == null) continue;
-                        // "digestivo_estomago" -> Fondo_Estomago
+                        // "digestivo_estomago" -> Fondo_Estomago; "circulatorio_arterias_venas" -> Fondo_ArteriasVenas
+                        // (o Fondo_Arterias_venas). Arterias y venas no usa la pintura en el nivel (el vuelo tiene su
+                        // fondo de sangre animado), solo en su botón del mapa.
                         string key = level.id.Substring(level.id.IndexOf('_') + 1);
                         Sprite sp = key.Length > 0 ? LoadBackdrop("Fondo_" + char.ToUpper(key[0]) + key.Substring(1)) : null;
+                        if (sp == null && key.Contains("_"))
+                        {
+                            string pascal = "";
+                            foreach (string part in key.Split('_'))
+                                if (part.Length > 0) pascal += char.ToUpper(part[0]) + part.Substring(1);
+                            sp = LoadBackdrop("Fondo_" + pascal);
+                        }
                         if (sp == null) continue;
                         ids.Add(level.id);
                         art.Add(sp);
