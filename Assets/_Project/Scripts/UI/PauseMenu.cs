@@ -53,7 +53,7 @@ namespace HealingKnight.UI
         private void Update()
         {
             PlayerController player = PlayerController.Current;
-            if (BestiaryScreen.IsOpen || ControlsScreen.IsOpen) return;   // Esc / B / Start cierran esa pantalla, no la pausa
+            if (BestiaryScreen.IsOpen || ControlsScreen.IsOpen || GameOverScreen.IsOpen) return;   // Esc / B / Start cierran esa pantalla, no la pausa
             if (player != null && player.Input.PausePressed) Toggle();
         }
 

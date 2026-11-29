@@ -53,6 +53,7 @@ namespace HealingKnight.EditorTools
             CreateThrombusEnemies();
             CreateKidneyEnemies();
             CreateOffspring();
+            CreateRunStats();
             CreateCatalog();
             CreateBestiary();
         }
@@ -1251,6 +1252,38 @@ namespace HealingKnight.EditorTools
             {
                 c.systems = new List<SystemData> { digestivo, respiratorio, nervioso, circulatorio };
             });
+            if (Catalog.runStats != RunStats)
+            {
+                Catalog.runStats = RunStats;
+                EditorUtility.SetDirty(Catalog);
+            }
+        }
+
+        // ---------- Puntaje, vidas y canales de eventos (ScriptableObjects) ----------
+
+        public RunStats RunStats;
+
+        /// <summary>
+        /// Arquitectura con ScriptableObjects: las estadísticas de la partida (RunStats) y los EVENTOS son assets en
+        /// Data/Partida. El LevelManager, el HUD y la pantalla de Game Over solo comparten estos assets.
+        /// </summary>
+        private void CreateRunStats()
+        {
+            const string folder = DataFolder + "/Partida";
+            var scoreChanged = SetupUtils.LoadOrCreate<HealingKnight.Core.Events.IntEventChannel>($"{folder}/Evento_PuntajeCambio.asset",
+                e => e.descripcion = "Avisa el puntaje nuevo. Lo escucha el HUD.");
+            var livesChanged = SetupUtils.LoadOrCreate<HealingKnight.Core.Events.IntEventChannel>($"{folder}/Evento_VidasCambio.asset",
+                e => e.descripcion = "Avisa cuántas vidas quedan. Lo escucha el HUD.");
+            var gameOver = SetupUtils.LoadOrCreate<HealingKnight.Core.Events.GameEventChannel>($"{folder}/Evento_GameOver.asset",
+                e => e.descripcion = "Se acabaron las vidas. Lo escucha la pantalla de Game Over.");
+            var popup = SetupUtils.LoadOrCreate<HealingKnight.Core.Events.Vector2EventChannel>($"{folder}/Evento_PuntosEnPantalla.asset",
+                e => e.descripcion = "Dónde se ganaron puntos (para el +100 flotante). Lo escucha el HUD.");
+            RunStats = SetupUtils.LoadOrCreate<RunStats>($"{folder}/RunStats.asset", r => { });
+            RunStats.scoreChanged = scoreChanged;
+            RunStats.livesChanged = livesChanged;
+            RunStats.gameOver = gameOver;
+            RunStats.pointsPopup = popup;
+            EditorUtility.SetDirty(RunStats);
         }
             // ---------- Bestiario (fichas tipo Pokédex) ----------
 

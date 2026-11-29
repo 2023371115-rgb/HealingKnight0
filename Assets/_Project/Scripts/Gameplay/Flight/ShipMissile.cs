@@ -144,6 +144,8 @@ namespace HealingKnight.Gameplay.Flight
 
         private void Explode()
         {
+            Effects.ParticleFX.Explosion(transform.position, medication != null ? medication.color : new Color(1f, 0.8f, 0.4f));
+            Effects.ScreenFeedback.Blast(0.7f);
             blastTimer = 0f;
             Vector2 at = transform.position;
             Sfx.EffectAt("Bomba_Explota", at);

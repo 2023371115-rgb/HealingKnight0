@@ -54,6 +54,13 @@ namespace HealingKnight.Core.Flow
             }
         }
 
+        /// <summary>Puntaje y vidas de la partida (asset RunStats del catálogo). null si no hay catálogo.</summary>
+        public static RunStats Stats => Catalog != null ? Catalog.runStats : null;
+
+        /// <summary>Puntaje con que se terminó el último nivel y si fue récord (para el aviso del mapa).</summary>
+        public static int LastLevelScore { get; private set; }
+        public static bool LastLevelWasRecord { get; private set; }
+
         public static SystemData CurrentSystem => Catalog != null ? Catalog.FindSystemOf(CurrentLevel) : null;
 
         // Con "Enter Play Mode Options" (sin recarga de dominio) los estáticos sobreviven entre ejecuciones.
@@ -64,6 +71,8 @@ namespace HealingKnight.Core.Flow
             save = null;
             progress = null;
             CurrentLevel = null;
+            LastLevelScore = 0;
+            LastLevelWasRecord = false;
         }
 
         /// <summary>Lo llama cada escena de nivel al cargar, para saber en qué nivel estamos aunque se abra directo desde el Editor.</summary>
@@ -87,6 +96,8 @@ namespace HealingKnight.Core.Flow
         {
             if (CurrentLevel == null || Progress == null) return;
             Progress.CompleteLevel(CurrentLevel);
+            LastLevelScore = Stats != null ? Stats.Score : 0;
+            LastLevelWasRecord = Save.RecordScore(CurrentLevel.id, LastLevelScore);
             SaveSystem.Write(Save);
         }
 
@@ -94,7 +105,11 @@ namespace HealingKnight.Core.Flow
         public static bool FindSecret(string secretId)
         {
             bool isNew = Save.AddSecret(secretId);
-            if (isNew) SaveSystem.Write(Save);
+            if (isNew)
+            {
+                SaveSystem.Write(Save);
+                if (Stats != null) Stats.AddScore(Stats.secretPoints);
+            }
             return isNew;
         }
 

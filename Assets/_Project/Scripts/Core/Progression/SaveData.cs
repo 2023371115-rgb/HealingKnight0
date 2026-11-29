@@ -23,6 +23,37 @@ namespace HealingKnight.Core.Progression
         // Reservado por si después se agregan estrellas o puntaje por nivel.
         public List<LevelRecord> records = new List<LevelRecord>();
 
+        public int BestScore(string levelId)
+        {
+            if (records == null || string.IsNullOrEmpty(levelId)) return 0;
+            foreach (LevelRecord r in records)
+                if (r != null && r.levelId == levelId) return r.bestScore;
+            return 0;
+        }
+
+        /// <summary>Guarda el puntaje si es el mejor de ese nivel. Devuelve true si fue récord.</summary>
+        public bool RecordScore(string levelId, int score)
+        {
+            if (string.IsNullOrEmpty(levelId)) return false;
+            if (records == null) records = new List<LevelRecord>();
+            foreach (LevelRecord r in records)
+            {
+                if (r == null || r.levelId != levelId) continue;
+                if (score <= r.bestScore) return false;
+                r.bestScore = score;
+                return true;
+            }
+            records.Add(new LevelRecord { levelId = levelId, bestScore = score });
+            return score > 0;
+        }
+
+        public int TotalBestScore()
+        {
+            int total = 0;
+            if (records != null) foreach (LevelRecord r in records) if (r != null) total += r.bestScore;
+            return total;
+        }
+
         public bool IsLevelCompleted(string levelId)
         {
             return !string.IsNullOrEmpty(levelId) && completedLevels.Contains(levelId);
@@ -84,5 +115,7 @@ namespace HealingKnight.Core.Progression
         public string levelId;
         public float bestTime;
         public int stars;
+        /// <summary>Mejor puntaje en ese nivel.</summary>
+        public int bestScore;
     }
 }

@@ -881,6 +881,35 @@ La intensidad sube en ~1 s, espera 3 s y baja en ~4 s (para que no "parpadee").
 - El importador (`Editor/MusicAdaptiveImporter.cs`) pone esos audios en "Decompress On Load" para que las capas
   no se desfasen.
 
+## Rúbrica (SA / DE / AU): dónde está cada cosa
+
+**Después de jalar:** Unity instala solo dos paquetes nuevos (Cinemachine 3.1 y AI Navigation 2.0, en
+`Packages/manifest.json`). Luego corre **Healing Knight → Regenerar proyecto base**.
+
+| Criterio | Qué hay | Dónde |
+|---|---|---|
+| SA · Puntaje | Puntos por enemigo (vida máxima × 3, los jefes valen miles), secreto (+1000) y bono al terminar (+1500 y +500 por vida que te quede). Récord por nivel en la partida guardada. "+100" flotante, contador en el HUD y total en el mapa | `RunStats` (asset), `ScoreKeeper`, `HUD`, `SaveData.RecordScore` |
+| SA · Vidas | 3 vidas por nivel (máximo 5; +1 cada 10 000 puntos). Sin vidas: **GAME OVER** con "Reintentar nivel" o "Mapa del cuerpo" | `LevelManager.OnPlayerDied`, `GameOverScreen` |
+| DE · Cinemachine | En los niveles a pie: `CinemachineBrain` + `CinemachineCamera` (Hard Lock al "Objetivo de cámara") + **CinemachineConfiner2D** (límites del nivel) + **Impulse** (Source en la cámara, Listener en la vcam) para el temblor de golpes y explosiones. `GameCamera` decide a dónde mirar y actualiza el Brain a mano | `GameCamera`, `Editor/CinemachineSetup` |
+| DE · Post-processing | Un **Volume** global por nivel con perfil por sistema (Bloom, Viñeta, Ajustes de color, Aberración cromática) en `Data/PostProcesado`. Al recibir daño la viñeta se pone roja; las bombas y misiles dan un destello | `ScreenFeedback`, `Editor/FeedbackSetup` |
+| DE · Partículas | **ParticleSystem** (Shuriken): chispas del color del medicamento al pegar, estallido al morir un enemigo, rojo al recibir daño, verde al curarte y explosión de bombas y misiles | `Effects/ParticleFX` |
+| DE · Blend Tree | `Data/Animacion/Caballero.controller`: Blend Tree **2D Freeform Cartesian** con `Velocidad` y `VelocidadY` que mezcla Quieto, Caminar, Subir y Caer | `PlayerRigAnimator`, `Editor/AnimationSetup` |
+| AU · ScriptableObjects | Datos: medicamentos, tabla de efectividad, enemigos, niveles, sistemas, catálogo y bestiario. Partida: **RunStats** y **canales de eventos** (`GameEventChannel`, `IntEventChannel`, `Vector2EventChannel`) en `Data/Partida`. El HUD y el Game Over no conocen al LevelManager: solo escuchan los assets | `Core/Events`, `Core/Progression/RunStats` |
+| AU · NavMesh | Paquete **AI Navigation**: al empezar cada nivel a pie se hornea un `NavMeshSurface` del aire (girado -90° en X para el plano XY). Las paredes fijas son "Not Walkable" (`NavMeshModifier`) y las que se mueven o se rompen llevan un `NavMeshObstacle` con carving. Los voladores piden su camino con `NavMesh.CalculatePath` cada 0.3 s y rodean las paredes | `LevelNavMesh`, `NavSteering`, `EnemyBrain.NavVelocity` |
+| AU · Optimización | **Sprite Atlas V2** por carpeta de arte (`Data/Atlas`, también en *Healing Knight → Optimización → Crear Sprite Atlas*). Medidor en juego: **F3** muestra FPS, ms, memoria, GC y batches; **F4** graba 60 s a un CSV para la gráfica | `Editor/AtlasSetup`, `UI/PerformanceOverlay` |
+
+**Optimizaciones para el reporte del Profiler:**
+- Balas en pool (`ComponentPool`): no se instancian ni se destruyen al disparar.
+- Partículas: un solo ParticleSystem por tipo de efecto, y cada golpe solo hace `Emit` (cero objetos nuevos).
+- Navegación: la ruta se recalcula cada 0.3 s escalonado, no cada cuadro.
+- Atlas: menos draw calls.
+- `EnemyHealth` guarda su collider en lugar de buscarlo en cada golpe.
+
+**Cómo tomar las capturas:**
+1. Window → Analysis → Profiler, con el juego en Play en un momento pesado (una arena con muchos enemigos o un jefe).
+2. Captura las pestañas CPU (vista Hierarchy ordenada por tiempo), Memory (Total Used Memory y GC Alloc) y Rendering (Batches).
+3. En el juego, **F4** graba 60 s (rendimiento_*.csv en la carpeta de datos) para la gráfica de FPS y de memoria.
+
 ## Partidas guardadas
 
 En el menú principal, el botón **Partidas** (antes "Borrar progreso") abre la lista de **4 partidas**. Cada una guarda

@@ -12,6 +12,12 @@ namespace HealingKnight.Gameplay.Player
     ///  - Quieto: respira (el torso sube y baja muy poco).
     ///  - Dash: piernas abiertas como zancada larga y el torso inclinado hacia adelante.
     /// Los ángulos son en grados; positivo = hacia adelante (hacia donde mira).
+    ///
+    /// BLEND TREE: quieto, caminar, subir y caer se MEZCLAN con el Animator del caballero ("Caballero.controller",
+    /// lo crea "Regenerar proyecto base"): un Blend Tree 2D con los parámetros "Velocidad" (rapidez horizontal) y
+    /// "VelocidadY" (subiendo o cayendo). Cada clip del árbol solo pone el "peso" de su pose (pesoQuieto, pesoCaminar,
+    /// pesoSubir, pesoCaer) y este script dibuja la mezcla de las cuatro poses según esos pesos, así las transiciones
+    /// son suaves según la velocidad y la dirección. Sin Animator, los pesos se calculan aquí (igual que antes).
     /// </summary>
     public class PlayerRigAnimator : MonoBehaviour
     {
@@ -46,6 +52,18 @@ namespace HealingKnight.Gameplay.Player
         [Tooltip("Qué tan rápido pasa de una pose a otra.")]
         [SerializeField] private float blend = 16f;
 
+        [Header("Pesos de pose (los anima el Blend Tree)")]
+        [SerializeField] private float pesoQuieto = 1f;
+        [SerializeField] private float pesoCaminar;
+        [SerializeField] private float pesoSubir;
+        [SerializeField] private float pesoCaer;
+
+        public const string SpeedParam = "Velocidad";
+        public const string VerticalParam = "VelocidadY";
+        private static readonly int SpeedHash = Animator.StringToHash(SpeedParam);
+        private static readonly int VerticalHash = Animator.StringToHash(VerticalParam);
+        private Animator animator;
+
         private PlayerController controller;
         private CharacterMotor2D motor;
         private float phase;
@@ -56,7 +74,31 @@ namespace HealingKnight.Gameplay.Player
         {
             controller = GetComponent<PlayerController>();
             motor = GetComponent<CharacterMotor2D>();
+            animator = GetComponent<Animator>();
+            if (animator != null && animator.runtimeAnimatorController == null) animator = null;
             if (upper != null) upperBase = upper.localPosition;
+        }
+
+        private void Update()
+        {
+            if (animator == null || motor == null) return;
+            // Los parámetros del Blend Tree, con amortiguado (dampTime) para que la mezcla cambie suave.
+            Vector2 v = motor.Velocity;
+            float vy = motor.IsGrounded ? 0f : Mathf.Clamp(v.y >= 0f ? Mathf.Max(v.y, 3f) : Mathf.Min(v.y, -3f), -6f, 6f);
+            animator.SetFloat(SpeedHash, Mathf.Abs(v.x), 0.08f, Time.deltaTime);
+            animator.SetFloat(VerticalHash, vy, 0.06f, Time.deltaTime);
+        }
+
+        /// <summary>Sin Animator: los pesos que daría el Blend Tree, calculados a mano.</summary>
+        private void CodeWeights(Vector2 v)
+        {
+            pesoQuieto = pesoCaminar = pesoSubir = pesoCaer = 0f;
+            if (!motor.IsGrounded)
+            {
+                if (v.y > 0.5f) pesoSubir = 1f; else pesoCaer = 1f;
+            }
+            else if (Mathf.Abs(v.x) > 0.3f) pesoCaminar = 1f;
+            else pesoQuieto = 1f;
         }
 
         private void LateUpdate()
@@ -82,30 +124,27 @@ namespace HealingKnight.Gameplay.Player
                 tFt = dashFront.x; tFk = dashFront.y; tBt = dashBack.x; tBk = dashBack.y; tBob = -0.04f;
                 tLean = -dashLean;   // negativo = hacia adelante (el dibujo se voltea con el personaje)
             }
-            else if (!motor.IsGrounded)
-            {
-                bool rising = v.y > 0.5f;
-                Vector2 f = rising ? jumpFront : fallFront;
-                Vector2 b = rising ? jumpBack : fallBack;
-                tFt = f.x; tFk = f.y; tBt = b.x; tBk = b.y; tBob = 0f;
-            }
-            else if (Mathf.Abs(v.x) > 0.3f)
-            {
-                // Avanza el ciclo según la distancia recorrida (así los pies no "patinan").
-                phase += Mathf.Abs(v.x) * dt * stepsPerUnit * Mathf.PI * 2f;
-                float s = Mathf.Sin(phase);
-                float c = Mathf.Cos(phase);
-                tFt = strideAngle * s;
-                tBt = -strideAngle * s;
-                tFk = -kneeBend * Mathf.Max(0f, -c);   // la rodilla se dobla mientras la pierna regresa
-                tBk = -kneeBend * Mathf.Max(0f, c);
-                tBob = -stepBob * Mathf.Abs(c);         // baja cuando las piernas se cruzan
-            }
             else
             {
-                phase = 0f;
-                tBt = tBk = tFt = tFk = 0f;
-                tBob = Mathf.Sin(Time.time * 2.2f) * 0.008f; // respira
+                // Mezcla de las cuatro poses con los pesos del Blend Tree (o calculados aquí si no hay Animator).
+                if (animator == null) CodeWeights(v);
+                float wI = Mathf.Max(0f, pesoQuieto), wW = Mathf.Max(0f, pesoCaminar), wR = Mathf.Max(0f, pesoSubir), wF = Mathf.Max(0f, pesoCaer);
+                float total = wI + wW + wR + wF;
+                if (total < 0.001f) { wI = 1f; total = 1f; }
+                wI /= total; wW /= total; wR /= total; wF /= total;
+
+                // Caminar: avanza el ciclo según la distancia recorrida (así los pies no "patinan").
+                if (motor.IsGrounded && Mathf.Abs(v.x) > 0.05f) phase += Mathf.Abs(v.x) * dt * stepsPerUnit * Mathf.PI * 2f;
+                else if (wW < 0.05f) phase = 0f;
+                float s = Mathf.Sin(phase);
+                float c = Mathf.Cos(phase);
+                float breath = Mathf.Sin(Time.time * 2.2f) * 0.008f;   // respira
+
+                tFt = wW * strideAngle * s + wR * jumpFront.x + wF * fallFront.x;
+                tFk = wW * -kneeBend * Mathf.Max(0f, -c) + wR * jumpFront.y + wF * fallFront.y;   // la rodilla se dobla al regresar
+                tBt = wW * -strideAngle * s + wR * jumpBack.x + wF * fallBack.x;
+                tBk = wW * -kneeBend * Mathf.Max(0f, c) + wR * jumpBack.y + wF * fallBack.y;
+                tBob = wW * -stepBob * Mathf.Abs(c) + wI * breath;                                    // baja cuando las piernas se cruzan
             }
 
             float k = 1f - Mathf.Exp(-blend * dt);

@@ -85,6 +85,13 @@ namespace HealingKnight.UI
             UIFactory.Place(patient.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(252f, -86f), new Vector2(700f, 34f));
             BuildFormulas(canvas.transform, GameSession.Save.formulas.Count, catalog.systems.Count);
 
+            // Puntaje: suma de los mejores puntajes de cada nivel y, si vienes de terminar uno, cuánto hiciste.
+            string scoreLine = $"Puntaje total (récords): {GameSession.Save.TotalBestScore():000000}";
+            if (GameSession.LastLevelScore > 0)
+                scoreLine += $"   ·   Último nivel: {GameSession.LastLevelScore:000000}" + (GameSession.LastLevelWasRecord ? "  <color=#FFD54A>¡NUEVO RÉCORD!</color>" : "");
+            TextMeshProUGUI scoreText = CartoonUI.Text(canvas.transform, scoreLine, 22f, CartoonUI.Yellow, false, TextAlignmentOptions.Left, 0f);
+            UIFactory.Place(scoreText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(252f, -120f), new Vector2(1100f, 34f));
+
             Button back = CartoonUI.Button(canvas.transform, "Menú", GameSession.GoToMainMenu, new Vector2(180f, 70f), new Color(0.42f, 0.25f, 0.4f), 28f);
             UIFactory.Place((RectTransform)back.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -30f), new Vector2(180f, 70f));
             Button bestiary = null;

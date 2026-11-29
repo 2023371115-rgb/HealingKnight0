@@ -582,7 +582,7 @@ namespace HealingKnight.EditorTools
         /// </summary>
         private LevelManager BuildLevelBase(float length, LevelStyle style, string intro, params Vector2[] pits)
         {
-            CreateCamera(style.background, true);
+            Camera levelCamera = CreateCamera(style.background, true);
             currentStyle = style;
             mouthCeiling = 0f;   // solo la Boca tiene techo de encía
 
@@ -860,7 +860,17 @@ namespace HealingKnight.EditorTools
             var managerGo = new GameObject("LevelManager");
             var manager = managerGo.AddComponent<LevelManager>();
             // yMin = altura de caída al vacío.
-            SetupUtils.SetRect(manager, "levelBounds", style.flight ? new Rect(startX, FloorY - 30f, length, 70f) : new Rect(startX, FloorY - 6f, length, 20f));
+            Rect levelBounds = style.flight ? new Rect(startX, FloorY - 30f, length, 70f) : new Rect(startX, FloorY - 6f, length, 20f);
+            SetupUtils.SetRect(manager, "levelBounds", levelBounds);
+            SetupUtils.SetRef(manager, "stats", data.RunStats);   // puntaje y vidas (asset)
+
+            // Pulido: post-procesado del sistema, cámara Cinemachine (a pie) y NavMesh del aire para los voladores.
+            FeedbackSetup.AddLevelVolume(levelCamera, SystemOfScene());
+            if (!style.flight)
+            {
+                CinemachineSetup.Add(levelCamera, levelBounds);
+                new GameObject("Navegación (NavMesh)").AddComponent<LevelNavMesh>();
+            }
             SetupUtils.SetVector2(manager, "spawnPoint", spawn);
             SetupUtils.SetFloat(manager, "exitX", endX - 4f);
             SetupUtils.SetRef(manager, "playerPrefab", prefabs.Player);
@@ -3422,6 +3432,15 @@ namespace HealingKnight.EditorTools
         private SignTheme signTheme;
         private string currentScenePath;
         private bool IsCirculatory => currentScenePath != null && currentScenePath.Contains("/Circulatorio/");
+
+        /// <summary>"Digestivo", "Respiratorio", "Nervioso" o "Circulatorio" según la carpeta de la escena.</summary>
+        private string SystemOfScene()
+        {
+            if (currentScenePath == null) return "Digestivo";
+            foreach (string s in new[] { "Respiratorio", "Nervioso", "Circulatorio", "Digestivo" })
+                if (currentScenePath.Contains("/" + s + "/")) return s;
+            return "Digestivo";
+        }
         private Transform signRoot;
         private readonly List<Vector2> placedSigns = new List<Vector2>();
         private Vector2 currentSpawn;

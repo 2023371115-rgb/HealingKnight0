@@ -336,6 +336,11 @@ namespace HealingKnight.EditorTools
                 SetupUtils.SetRef(rigAnimator, "backKnee", backKnee);
                 SetupUtils.SetRef(rigAnimator, "frontThigh", frontThigh);
                 SetupUtils.SetRef(rigAnimator, "frontKnee", frontKnee);
+                // Blend Tree de poses (quieto / caminar / subir / caer) según velocidad y dirección.
+                var animator = root.AddComponent<Animator>();
+                animator.runtimeAnimatorController = AnimationSetup.KnightController(data.PlayerConfig != null ? data.PlayerConfig.runSpeed : 5f);
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             }
             else
             {

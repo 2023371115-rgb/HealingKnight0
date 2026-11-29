@@ -24,6 +24,7 @@ namespace HealingKnight.EditorTools
                 EditorUtility.DisplayProgressBar("Healing Knight", "Creando datos...", 0.2f);
                 var data = new DataSetup();
                 data.Run();
+                FeedbackSetup.CreateParticleMaterial();   // partículas (Resources/FX)
                 AssetDatabase.SaveAssets();
 
                 EditorUtility.DisplayProgressBar("Healing Knight", "Creando prefabs...", 0.5f);
@@ -37,6 +38,9 @@ namespace HealingKnight.EditorTools
                 scenes.Run();
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
+
+                EditorUtility.DisplayProgressBar("Healing Knight", "Creando Sprite Atlas...", 0.95f);
+                AtlasSetup.CreateAll();
 
                 EditorSceneManager.OpenScene(SceneSetup.MainMenuPath);
 

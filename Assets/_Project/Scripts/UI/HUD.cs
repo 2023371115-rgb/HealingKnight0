@@ -1,5 +1,6 @@
 using HealingKnight.Core.Combat;
 using HealingKnight.Core.Flow;
+using HealingKnight.Core.Progression;
 using HealingKnight.Gameplay.Enemies;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Player;
@@ -40,6 +41,12 @@ namespace HealingKnight.UI
         private TextMeshProUGUI bossNameText;
         private EnemyHealth boss;
 
+        private TextMeshProUGUI livesText, scoreText;
+        private RectTransform popupLayer;
+        private RunStats stats;
+        private int shownScore, targetScore;
+        private float scorePunch, livesPunch;
+
         private PlayerController player;
         private float goTimer;
         private float controlsTimer = 12f;
@@ -52,6 +59,7 @@ namespace HealingKnight.UI
                 if (WorldText.DefaultFont == null) WorldText.DefaultFont = titleFont;
             }
             Build();
+            gameObject.AddComponent<GameOverScreen>();
         }
 
         private void OnEnable()
@@ -64,6 +72,19 @@ namespace HealingKnight.UI
             GameplayEvents.BossEnded += OnBossEnded;
             PlayerControls.Changed += RefreshControlsHint;
             if (PlayerController.Current != null) Bind(PlayerController.Current);
+
+            // Puntaje y vidas: el HUD no conoce al LevelManager; escucha los canales de eventos del asset RunStats.
+            stats = GameSession.Stats;
+            if (stats != null)
+            {
+                if (stats.scoreChanged != null) stats.scoreChanged.Raised += OnScoreChanged;
+                if (stats.livesChanged != null) stats.livesChanged.Raised += OnLivesChanged;
+                if (stats.pointsPopup != null) stats.pointsPopup.Raised += OnPointsPopup;
+                targetScore = shownScore = stats.Score;
+                RefreshScore();
+                OnLivesChanged(stats.Lives);
+                livesPunch = 0f;
+            }
         }
 
         private void OnDisable()
@@ -75,6 +96,12 @@ namespace HealingKnight.UI
             GameplayEvents.BossStarted -= OnBossStarted;
             GameplayEvents.BossEnded -= OnBossEnded;
             PlayerControls.Changed -= RefreshControlsHint;
+            if (stats != null)
+            {
+                if (stats.scoreChanged != null) stats.scoreChanged.Raised -= OnScoreChanged;
+                if (stats.livesChanged != null) stats.livesChanged.Raised -= OnLivesChanged;
+                if (stats.pointsPopup != null) stats.pointsPopup.Raised -= OnPointsPopup;
+            }
             Unbind();
             if (brain != null) brain.Changed -= OnBrainChanged;
         }
@@ -105,8 +132,11 @@ namespace HealingKnight.UI
             Image panel = UIFactory.Panel(root, "PlayerPanel", new Color(0f, 0f, 0f, 0.35f));
             UIFactory.Place(panel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(560f, 226f));
 
-            TextMeshProUGUI name = UIFactory.Text(panel.transform, "HEALING KNIGHT", 30f, UIFactory.TextColor, TextAlignmentOptions.Left);
-            UIFactory.Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -10f), new Vector2(520f, 40f));
+            // Arriba del panel: vidas a la izquierda y puntaje a la derecha (antes decía "HEALING KNIGHT").
+            livesText = UIFactory.Text(panel.transform, "VIDAS 3", 30f, new Color(1f, 0.55f, 0.6f), TextAlignmentOptions.Left);
+            UIFactory.Place(livesText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -10f), new Vector2(220f, 40f));
+            scoreText = UIFactory.Text(panel.transform, "PUNTOS 000000", 30f, new Color(1f, 0.85f, 0.4f), TextAlignmentOptions.Right);
+            UIFactory.Place(scoreText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(240f, -10f), new Vector2(300f, 40f));
 
             healthBar = UIFactory.Bar(panel.transform, "Health", new Color(0.9f, 0.2f, 0.3f), new Vector2(520f, 34f));
             UIFactory.Place((RectTransform)healthBar.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -55f), new Vector2(520f, 34f));
@@ -172,6 +202,57 @@ namespace HealingKnight.UI
             controlsText.fontSizeMin = 14f;
             controlsText.fontSizeMax = 24f;
             UIFactory.Place(controlsText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 25f), new Vector2(1800f, 40f));
+
+            // Capa para los "+100" que salen donde cae un enemigo.
+            popupLayer = new GameObject("Puntos", typeof(RectTransform)).GetComponent<RectTransform>();
+            popupLayer.SetParent(root, false);
+            UIFactory.Stretch(popupLayer);
+        }
+
+        // ---------- Puntaje y vidas ----------
+
+        private void OnScoreChanged(int score)
+        {
+            targetScore = score;
+            scorePunch = 1f;
+        }
+
+        private void OnLivesChanged(int lives)
+        {
+            if (livesText == null) return;
+            livesText.text = $"VIDAS {Mathf.Max(0, lives)}";
+            livesPunch = 1f;
+        }
+
+        private void RefreshScore() => scoreText.text = $"PUNTOS {shownScore:000000}";
+
+        private void OnPointsPopup(Vector2 where)
+        {
+            if (stats == null || popupLayer == null) return;
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            Vector3 screen = cam.WorldToScreenPoint(new Vector3(where.x, where.y + 1f, 0f));
+            if (screen.z < 0f) return;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(popupLayer, screen, null, out Vector2 local)) return;
+            TextMeshProUGUI t = UIFactory.Text(popupLayer, $"+{stats.LastPoints}", stats.LastPoints >= 1000 ? 54f : 38f, new Color(1f, 0.88f, 0.35f));
+            t.raycastTarget = false;
+            UIFactory.Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), local, new Vector2(300f, 70f));
+            StartCoroutine(FloatAway(t));
+        }
+
+        private System.Collections.IEnumerator FloatAway(TextMeshProUGUI t)
+        {
+            Vector2 start = t.rectTransform.anchoredPosition;
+            for (float a = 0f; a < 1f; a += Time.unscaledDeltaTime / 0.9f)
+            {
+                if (t == null) yield break;
+                t.rectTransform.anchoredPosition = start + new Vector2(0f, 90f * a);
+                t.alpha = a < 0.6f ? 1f : 1f - (a - 0.6f) / 0.4f;
+                float s = a < 0.15f ? 0.6f + a / 0.15f * 0.6f : 1.2f - Mathf.Min(0.2f, (a - 0.15f));
+                t.rectTransform.localScale = Vector3.one * s;
+                yield return null;
+            }
+            if (t != null) Destroy(t.gameObject);
         }
 
         private void Bind(PlayerController p)
@@ -294,6 +375,24 @@ namespace HealingKnight.UI
             float dt = Time.unscaledDeltaTime;
 
             if (boss != null) bossBar.SetValue(boss.Health01);
+
+            // El puntaje sube contando (no de golpe) y los textos "brincan" al cambiar.
+            if (shownScore != targetScore && scoreText != null)
+            {
+                int step = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(targetScore - shownScore) * 8f * dt));
+                shownScore = (int)Mathf.MoveTowards(shownScore, targetScore, step);
+                RefreshScore();
+            }
+            if (scorePunch > 0f && scoreText != null)
+            {
+                scorePunch = Mathf.Max(0f, scorePunch - dt * 4f);
+                scoreText.rectTransform.localScale = Vector3.one * (1f + scorePunch * 0.15f);
+            }
+            if (livesPunch > 0f && livesText != null)
+            {
+                livesPunch = Mathf.Max(0f, livesPunch - dt * 2.5f);
+                livesText.rectTransform.localScale = Vector3.one * (1f + livesPunch * 0.3f);
+            }
 
             if (goTimer > 0f)
             {

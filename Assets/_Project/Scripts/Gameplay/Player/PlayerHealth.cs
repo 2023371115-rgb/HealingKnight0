@@ -59,6 +59,7 @@ namespace HealingKnight.Gameplay.Player
             if (!IsAlive || amount <= 0f) return;
             current = Mathf.Min(Max, current + amount);
             HealthChanged?.Invoke(current, Max);
+            Effects.ParticleFX.Heal((Vector2)transform.position + Vector2.up);
         }
 
         /// <summary>Invencible un momento sin parpadear (dash de la nave: pasas entre las balas).</summary>
@@ -75,6 +76,7 @@ namespace HealingKnight.Gameplay.Player
             current = Mathf.Max(0f, current - info.amount);
             HealthChanged?.Invoke(current, Max);
             Damaged?.Invoke();
+            Effects.ParticleFX.Hurt((Vector2)transform.position + Vector2.up);
 
             if (current <= 0f)
             {

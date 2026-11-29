@@ -4,7 +4,11 @@
     "references": [
         "HealingKnight.Core",
         "HealingKnight.Gameplay",
-        "HealingKnight.UI"
+        "HealingKnight.UI",
+        "Unity.Cinemachine",
+        "Unity.AI.Navigation",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"
@@ -15,6 +19,17 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.cinemachine",
+            "expression": "3.0.0",
+            "define": "HK_CINEMACHINE"
+        },
+        {
+            "name": "com.unity.ai.navigation",
+            "expression": "2.0.0",
+            "define": "HK_NAVMESH"
+        }
+    ],
     "noEngineReferences": false
 }

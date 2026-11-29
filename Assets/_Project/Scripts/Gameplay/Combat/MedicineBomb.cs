@@ -110,6 +110,8 @@ namespace HealingKnight.Gameplay.Combat
         {
             blastTimer = 0f;
             Sfx.EffectAt("Bomba_Explota", transform.position);
+            Effects.ParticleFX.Explosion(transform.position, medication != null ? medication.color : new Color(1f, 0.8f, 0.4f));
+            Effects.ScreenFeedback.Blast(1f);
             if (spriteRenderer != null) spriteRenderer.enabled = false;
             if (blastRenderer != null)
             {

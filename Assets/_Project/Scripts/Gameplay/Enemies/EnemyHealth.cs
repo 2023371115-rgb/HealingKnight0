@@ -23,6 +23,7 @@ namespace HealingKnight.Gameplay.Enemies
         private bool dead;
         private Coroutine flashRoutine;
         private Color[] baseColors;
+        private Collider2D fxCollider;
 
         public EnemyData Data => data;
         public EffectivenessTable Table => effectivenessTable;
@@ -136,6 +137,8 @@ namespace HealingKnight.Gameplay.Enemies
             };
 
             Hit?.Invoke(info, result);
+            // Chispas del color del medicamento (o blancas si fue golpe cuerpo a cuerpo).
+            Effects.ParticleFX.Hit(FxPoint, info.medication != null ? info.medication.color : Color.white);
 
             if (current <= 0f) Die();
             return result;
@@ -172,6 +175,17 @@ namespace HealingKnight.Gameplay.Enemies
             dead = true;
         }
 
+        /// <summary>Más o menos el centro del cuerpo (para las partículas).</summary>
+        private Vector2 FxPoint
+        {
+            get
+            {
+                if (fxCollider == null) fxCollider = GetComponentInChildren<Collider2D>();
+                Collider2D col = fxCollider;
+                return col != null ? (Vector2)col.bounds.center : (Vector2)transform.position;
+            }
+        }
+
         private void Die()
         {
             if (dead) return;
@@ -180,6 +194,8 @@ namespace HealingKnight.Gameplay.Enemies
                 data != null && data.name.StartsWith("Jefe") ? CombatAudio.Effects : CombatAudio.Enemies);
             Died?.Invoke(this);
             AnyDied?.Invoke(this);
+            Color tint = data != null && data.tint != Color.white ? data.tint : new Color(0.75f, 1f, 0.5f);
+            Effects.ParticleFX.Burst(FxPoint, tint, data != null ? Mathf.Sqrt(Mathf.Max(1f, data.maxHealth) / 30f) : 1f);
             StartCoroutine(DissolveAndDestroy());
         }
 

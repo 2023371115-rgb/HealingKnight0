@@ -553,6 +553,19 @@ namespace HealingKnight.Gameplay.Enemies
             if (ready) StartWindup(-side, lobber || tankLob);
         }
 
+        private readonly Level.NavSteering nav = new Level.NavSteering();
+
+        /// <summary>
+        /// Velocidad de un volador hacia 'goal'. Si hay NavMesh (AI Navigation) y una pared en medio, va a la siguiente
+        /// esquina del camino a toda velocidad (la rodea); si no, llega frenando como siempre.
+        /// </summary>
+        private Vector2 NavVelocity(Vector2 me, Vector2 goal)
+        {
+            Vector2 next = nav.Next(me, goal, out bool detour);
+            if (detour) return (next - me).normalized * data.moveSpeed;
+            return Vector2.ClampMagnitude((goal - me) * 2.6f, data.moveSpeed);
+        }
+
         private void ApproachFlying(PlayerController player, bool hasToken, float height, float distance)
         {
             Vector2 me = Position;
@@ -564,7 +577,7 @@ namespace HealingKnight.Gameplay.Enemies
             Vector2 goal = new Vector2(target.x + side * desired, target.y + height);
             // Llega frenando y rodea un poco (no se queda clavado en un punto).
             goal += new Vector2(Mathf.Sin(age * 0.9f + bobPhase) * 1.2f, Mathf.Sin(age * 1.7f + bobPhase) * 0.5f);
-            Vector2 velocity = Vector2.ClampMagnitude((goal - me) * 2.6f, data.moveSpeed);
+            Vector2 velocity = NavVelocity(me, goal);
 
             if (Behavior == EnemyBehavior.Spreader)
             {
@@ -621,7 +634,7 @@ namespace HealingKnight.Gameplay.Enemies
             float desired = hasToken ? data.attackDistance : Mathf.Max(data.attackDistance, waitDistance);
             float orbit = age * 1.1f + bobPhase;
             Vector2 goal = new Vector2(target.x + side * desired + Mathf.Sin(orbit) * 1.2f, target.y + data.flyHeight + Mathf.Cos(orbit * 1.3f) * 0.7f);
-            Move(Vector2.ClampMagnitude((goal - me) * 2.6f, data.moveSpeed));
+            Move(NavVelocity(me, goal));
 
             spinSpeed = Mathf.MoveTowards(spinSpeed, 320f + Mathf.Abs(vel.x) * 70f, 900f * Time.deltaTime);
             spin -= side * -spinSpeed * Time.deltaTime;

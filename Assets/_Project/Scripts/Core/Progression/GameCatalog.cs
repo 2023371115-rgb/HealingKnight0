@@ -14,6 +14,9 @@ namespace HealingKnight.Core.Progression
 
         public List<SystemData> systems = new List<SystemData>();
 
+        [Tooltip("Puntaje, vidas y sus canales de eventos (contenedor de datos de la partida).")]
+        public RunStats runStats;
+
         public SystemData FindSystemOf(LevelData level)
         {
             if (level == null) return null;

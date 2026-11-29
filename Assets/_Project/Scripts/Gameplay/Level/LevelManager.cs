@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using HealingKnight.Core.Combat;
 using HealingKnight.Core.Flow;
+using HealingKnight.Core.Progression;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
@@ -38,6 +39,10 @@ namespace HealingKnight.Gameplay.Level
         [Tooltip("El genérico que deja su lugar (si no lo traes, el del nivel se agrega al final).")]
         [SerializeField] private MedicationData replacesMedication;
 
+        [Header("Puntaje y vidas")]
+        [Tooltip("Contenedor de datos con el puntaje, las vidas y sus eventos. Vacío = el del catálogo (GameSession.Stats).")]
+        [SerializeField] private RunStats stats;
+
         [Header("Mensajes")]
         [SerializeField, TextArea] private string introMessage;
         [SerializeField] private string completeMessage = "¡ZONA DESINFECTADA!";
@@ -53,6 +58,9 @@ namespace HealingKnight.Gameplay.Level
         public MedicationData LevelMedication => levelMedication;
         public IReadOnlyList<MedicationData> LevelLoadout => levelLoadout;
         public MedicationData ReplacesMedication => replacesMedication;
+        public RunStats Stats => stats;
+        /// <summary>Se acabaron las vidas: ya no reaparece (la pantalla de Game Over decide).</summary>
+        public bool IsGameOver { get; private set; }
 
         /// <summary>
         /// Cosas que impiden terminar el nivel aunque llegues a la salida (la persecución de la lombriz hasta que huye).
@@ -75,6 +83,12 @@ namespace HealingKnight.Gameplay.Level
 #pragma warning restore CS0618
             arenas.Sort((a, b) => a.triggerX.CompareTo(b.triggerX));
             checkpointX = spawnPoint.x;
+            if (stats == null) stats = GameSession.Stats;
+            if (stats != null)
+            {
+                stats.BeginLevel();
+                gameObject.AddComponent<ScoreKeeper>().Init(stats);   // puntos por enemigo derrotado
+            }
         }
 
         private void OnDestroy()
@@ -135,6 +149,13 @@ namespace HealingKnight.Gameplay.Level
         private void OnPlayerDied()
         {
             GameplayEvents.RaisePlayerDefeated();
+            // Cada muerte cuesta una vida. Sin vidas: GAME OVER (lo avisa el canal de eventos del RunStats y la
+            // pantalla de Game Over ofrece reintentar el nivel o volver al mapa). Sin RunStats: vidas infinitas.
+            if (stats != null && !stats.LoseLife())
+            {
+                IsGameOver = true;
+                return;
+            }
             StartCoroutine(RespawnRoutine());
         }
 
@@ -194,6 +215,7 @@ namespace HealingKnight.Gameplay.Level
         private IEnumerator CompleteLevel()
         {
             completed = true;
+            if (stats != null) stats.AwardLevelClear();   // bono por terminar + por cada vida que quedó
             player.Input.Blocked = true;
             player.Motor.SetHorizontalVelocity(0f);
             GameplayEvents.RaiseLevelCompleted();
