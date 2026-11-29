@@ -11,7 +11,9 @@ namespace HealingKnight.Gameplay.Level
     public class NavSteering
     {
         private const float RepathTime = 0.3f;
-        private readonly NavMeshPath path = new NavMeshPath();
+        // Se crea al primer uso: Unity no deja crear un NavMeshPath mientras se construye el enemigo
+        // (inicializador de campo del EnemyBrain).
+        private NavMeshPath path;
         private readonly Vector3[] corners = new Vector3[32];
         private int cornerCount;
         private int index;
@@ -23,6 +25,7 @@ namespace HealingKnight.Gameplay.Level
             detour = false;
             if (!LevelNavMesh.Ready) return goal;
 
+            if (path == null) path = new NavMeshPath();
             timer -= Time.deltaTime;
             if (timer <= 0f)
             {
