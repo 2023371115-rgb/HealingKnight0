@@ -49,7 +49,7 @@ namespace HealingKnight.EditorTools
         private static void Make(string name, string folder, List<string> made, bool includeSubfolders = true)
         {
             string path = $"{Folder}/Atlas_{name}.spriteatlasv2";
-            if (File.Exists(path)) { made.Add(name); return; }
+            if (File.Exists(path)) { FixPacking(path); made.Add(name); return; }
             var objects = new List<Object>();
             if (includeSubfolders)
             {
@@ -70,7 +70,26 @@ namespace HealingKnight.EditorTools
             var atlas = new SpriteAtlasAsset();
             atlas.Add(objects.ToArray());
             SpriteAtlasAsset.Save(atlas, path);
+            AssetDatabase.ImportAsset(path);
+            FixPacking(path);
             made.Add(name);
+        }
+
+        /// <summary>
+        /// SIN rotación y SIN "tight packing": las imágenes de la UI (Image: bestiario, menú, HUD) no saben dibujar
+        /// sprites girados ni recortados a su silueta; con eso activado salían volteadas o con pedazos de la vecina.
+        /// </summary>
+        private static void FixPacking(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as SpriteAtlasImporter;
+            if (importer == null) return;
+            SpriteAtlasPackingSettings packing = importer.packingSettings;
+            if (!packing.enableRotation && !packing.enableTightPacking && packing.padding >= 4) return;
+            packing.enableRotation = false;
+            packing.enableTightPacking = false;
+            packing.padding = 4;
+            importer.packingSettings = packing;
+            importer.SaveAndReimport();
         }
     }
 }
