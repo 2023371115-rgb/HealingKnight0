@@ -152,6 +152,7 @@ namespace HealingKnight.Gameplay.Player
 
             InputAction pause = map.AddAction(Pause, InputActionType.Button);
             pause.AddBinding("<Keyboard>/escape");
+            pause.AddBinding("<Keyboard>/p");   // en el navegador, Esc saca de pantalla completa: P pausa sin salir
             pause.AddBinding("<Gamepad>/start");
 
             map.AddAction("Pointer", InputActionType.Value, "<Mouse>/position");
@@ -391,7 +392,7 @@ namespace HealingKnight.Gameplay.Player
                 case "apuntar":
                     return pad ? "Stick izq." : (MouseAim ? "el mouse" : Name("arriba"));
                 case "pausa":
-                    return pad ? "Start" : "Esc";
+                    return pad ? "Start" : "Esc / P";
             }
             Row row = FindRow(token);
             return row != null ? DisplayName(row, pad) : token;

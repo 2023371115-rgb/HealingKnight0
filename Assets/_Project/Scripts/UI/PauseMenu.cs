@@ -48,11 +48,21 @@ namespace HealingKnight.UI
             CartoonUI.Button(column.transform, "Menú principal", GameSession.GoToMainMenu, size, new Color(0.57f, 0.34f, 0.61f), 34f);
 
             root.SetActive(false);
+
+            // Botón de pausa en pantalla (arriba a la derecha), para jugar con mouse: en el navegador Esc saca de
+            // pantalla completa en vez de pausar.
+            pauseButton = CartoonUI.Button(canvas.transform, "II", Pause, new Vector2(96f, 96f), new Color(0.57f, 0.34f, 0.61f), 44f);
+            UIFactory.Place((RectTransform)pauseButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(96f, 96f));
+            pauseButton.navigation = new Navigation { mode = Navigation.Mode.None };   // el control no lo selecciona por error
         }
+
+        private Button pauseButton;
 
         private void Update()
         {
             PlayerController player = PlayerController.Current;
+            bool showButton = !paused && !GameOverScreen.IsOpen && !BestiaryScreen.IsOpen && !ControlsScreen.IsOpen;
+            if (pauseButton != null && pauseButton.gameObject.activeSelf != showButton) pauseButton.gameObject.SetActive(showButton);
             if (BestiaryScreen.IsOpen || ControlsScreen.IsOpen || GameOverScreen.IsOpen) return;   // Esc / B / Start cierran esa pantalla, no la pausa
             if (player != null && player.Input.PausePressed) Toggle();
         }
