@@ -15,9 +15,12 @@ namespace HealingKnight.EditorTools
     public static class ProjectSetup
     {
         [MenuItem("Healing Knight/Crear proyecto base", priority = 0)]
-        public static void CreateBaseProject()
+        public static void CreateBaseProject() => CreateBaseProject(true);
+
+        /// <summary>interactive = false: sin preguntas ni ventanas (para compilar en la nube).</summary>
+        public static void CreateBaseProject(bool interactive)
         {
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (interactive && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             try
             {
@@ -49,7 +52,8 @@ namespace HealingKnight.EditorTools
                     ? $"Escenas nuevas: {scenes.Created.Count}"
                     : "Las escenas ya existían (no se tocaron).");
                 summary.AppendLine("\nAbre MainMenu y dale Play, o abre Sandbox para probar mecánicas.");
-                EditorUtility.DisplayDialog("Healing Knight", summary.ToString(), "Va");
+                if (interactive) EditorUtility.DisplayDialog("Healing Knight", summary.ToString(), "Va");
+                else Debug.Log("[Healing Knight] " + summary);
             }
             finally
             {
