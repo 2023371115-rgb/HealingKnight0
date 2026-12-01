@@ -55,7 +55,7 @@ namespace HealingKnight.Gameplay.Level
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             surface.overrideVoxelSize = true;
-            surface.voxelSize = voxelSize;
+            surface.voxelSize = Effects.WebPerformance.IsWeb ? Mathf.Max(voxelSize, 0.35f) : voxelSize;   // en Web, más rápido de hornear
 
             var temp = new List<GameObject>();
             // Lo "caminable": una losa que cubre el nivel; su cara de arriba (hacia la cámara) queda en z = 0.

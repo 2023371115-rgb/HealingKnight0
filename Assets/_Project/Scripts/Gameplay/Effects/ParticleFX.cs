@@ -36,6 +36,7 @@ namespace HealingKnight.Gameplay.Effects
         public static void Play(Kind kind, Vector2 at, Color color, int count)
         {
             ParticleSystem ps = Get(kind);
+            count = WebPerformance.Particles(count);   // en Web, la mitad
             if (ps == null || count <= 0) return;
             var p = new ParticleSystem.EmitParams
             {
