@@ -36,6 +36,7 @@ namespace HealingKnight.UI
         private bool showing;
         private float typed, hold, shake;
         private int totalChars;
+        private bool countChecked;    // ya se contaron las letras con el texto visible
 
         public static NodoBubble Create(Transform canvas, string system)
         {
@@ -124,8 +125,11 @@ namespace HealingKnight.UI
             showing = true;
             Mood mood = MoodOf(m);
             text.text = m;
-            text.ForceMeshUpdate();
-            totalChars = Mathf.Max(1, text.textInfo.characterCount);
+            // OJO: si el globo estaba escondido, el texto está inactivo y TextMeshPro cuenta 0 letras (por eso a veces
+            // solo salía la primera, "E"). Se estima con el texto sin etiquetas y se cuenta bien en cuanto se vea.
+            totalChars = Mathf.Max(1, System.Text.RegularExpressions.Regex.Replace(m, "<[^>]*>", "").Length);
+            countChecked = false;
+            CountChars();
             text.maxVisibleCharacters = 0;
             typed = 0f;
             // Tiempo para leer: ~16 letras por segundo + un respiro.
@@ -139,6 +143,18 @@ namespace HealingKnight.UI
             if (portrait != null)
                 portrait.sprite = mood == Mood.Alert && alertFace != null ? alertFace : mood == Mood.Happy && happyFace != null ? happyFace : normalFace;
             shake = mood == Mood.Alert ? 0.35f : 0f;
+        }
+
+        private void CountChars()
+        {
+            if (countChecked || !text.gameObject.activeInHierarchy) return;
+            text.ForceMeshUpdate();
+            int counted = text.textInfo.characterCount;
+            if (counted > 0)
+            {
+                totalChars = counted;
+                countChecked = true;
+            }
         }
 
         private static Mood MoodOf(string m)
@@ -156,6 +172,7 @@ namespace HealingKnight.UI
             float dt = Time.deltaTime;   // se congela en la pausa
             if (showing)
             {
+                CountChars();
                 if (typed < totalChars)
                 {
                     typed += CharsPerSecond * dt;
