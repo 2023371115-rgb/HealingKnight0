@@ -13,6 +13,7 @@ namespace HealingKnight.UI
     ///   FPS (promedio y peor cuadro del último segundo), ms del hilo principal, "Total Used Memory",
     ///   "GC Allocated In Frame" (basura por cuadro) y "Batches Count" (llamadas de dibujo).
     /// Está en todas las escenas (se crea solo) y cuando está oculto casi no cuesta nada.
+    /// F5 (solo Editor y builds de desarrollo): prueba de estrés, deja 20 enemigos activos alrededor del jugador.
     /// </summary>
     public class PerformanceOverlay : MonoBehaviour
     {
@@ -28,6 +29,7 @@ namespace HealingKnight.UI
         private float recordTimer;
         private int recordedSeconds;
         private string lastFile;
+        private int lastStress = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -58,6 +60,12 @@ namespace HealingKnight.UI
             Keyboard k = Keyboard.current;
             if (k != null && k.f3Key.wasPressedThisFrame) visible = !visible;
             if (k != null && k.f4Key.wasPressedThisFrame) StartRecording();
+            if (k != null && k.f5Key.wasPressedThisFrame && Debug.isDebugBuild)
+            {
+                lastStress = HealingKnight.Gameplay.Enemies.StressTest.Spawn(20);   // prueba de estrés (solo desarrollo)
+                visible = true;
+                Refresh();
+            }
 
             float dt = Time.unscaledDeltaTime;
             frames++;
@@ -95,7 +103,8 @@ namespace HealingKnight.UI
             sb.AppendLine($"Enemigos activos {HealingKnight.Gameplay.Enemies.EnemyHealth.Active.Count}");
             if (csv != null) sb.AppendLine($"<color=#ff7070>GRABANDO {recordedSeconds}/{RecordSeconds} s</color>");
             else if (lastFile != null) sb.AppendLine($"Guardado: {Path.GetFileName(lastFile)}");
-            sb.Append("F3 ocultar · F4 grabar 60 s");
+            if (lastStress >= 0) sb.AppendLine($"Estrés: +{lastStress} enemigos");
+            sb.Append(Debug.isDebugBuild ? "F3 ocultar · F4 grabar 60 s · F5 estrés" : "F3 ocultar · F4 grabar 60 s");
             text = sb.ToString();
         }
 

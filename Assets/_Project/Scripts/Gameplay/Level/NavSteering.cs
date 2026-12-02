@@ -11,6 +11,8 @@ namespace HealingKnight.Gameplay.Level
     public class NavSteering
     {
         private const float RepathTime = 0.3f;
+        // Marca propia en el Profiler (vista Hierarchy): "HK.NavSteering.Repath".
+        private static readonly Unity.Profiling.ProfilerMarker RepathMarker = new Unity.Profiling.ProfilerMarker("HK.NavSteering.Repath");
         // Se crea al primer uso: Unity no deja crear un NavMeshPath mientras se construye el enemigo
         // (inicializador de campo del EnemyBrain).
         private NavMeshPath path;
@@ -32,6 +34,7 @@ namespace HealingKnight.Gameplay.Level
                 timer = RepathTime + Random.Range(0f, 0.1f);   // escalonado: no todos recalculan el mismo cuadro
                 cornerCount = 0;
                 index = 1;
+                using (RepathMarker.Auto())
                 if (NavMesh.SamplePosition(new Vector3(from.x, from.y, 0f), out NavMeshHit a, 2f, NavMesh.AllAreas)
                     && NavMesh.SamplePosition(new Vector3(goal.x, goal.y, 0f), out NavMeshHit b, 3f, NavMesh.AllAreas)
                     && NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path)

@@ -905,10 +905,26 @@ La intensidad sube en ~1 s, espera 3 s y baja en ~4 s (para que no "parpadee").
 - Atlas: menos draw calls.
 - `EnemyHealth` guarda su collider en lugar de buscarlo en cada golpe.
 
-**Cómo tomar las capturas:**
-1. Window → Analysis → Profiler, con el juego en Play en un momento pesado (una arena con muchos enemigos o un jefe).
-2. Captura las pestañas CPU (vista Hierarchy ordenada por tiempo), Memory (Total Used Memory y GC Alloc) y Rendering (Batches).
-3. En el juego, **F4** graba 60 s (rendimiento_*.csv en la carpeta de datos) para la gráfica de FPS y de memoria.
+**AU 4.1 · Cómo tomar las evidencias del Profiler (paso a paso):**
+1. **Healing Knight → Optimización → Construir .exe para el Profiler (desarrollo)**. Arma `Builds/Profiler/HealingKnight.exe`
+   como *Development Build* con *Autoconnect Profiler*. Se mide fuera del Editor, así que no salen los picos del propio Editor.
+2. En Unity abre **Window → Analysis → Profiler** y déjalo abierto. Abre el .exe: el Profiler se conecta solo; arriba,
+   en el selector de destino, debe salir el juego y no "Play Mode". Revisa que *Deep Profile* esté apagado.
+3. Entra a un nivel con combate (Bazo, Pulmones o Estómago). Presiona **F3** (medidor) y luego **F5** = prueba de estrés:
+   deja 20 enemigos activos alrededor del jugador. Pelea con bombas (explosiones + partículas).
+4. **F4** graba 60 s (una muestra por segundo) en `rendimiento_<fecha>.csv`, en
+   `%USERPROFILE%\AppData\LocalLow\<compañía>\Healing Knight\`. Trae FPS, peor FPS, ms, memoria, GC, batches y enemigos.
+   Es la **gráfica de FPS** y la de memoria.
+5. **Capturas del Profiler**, con el juego en la prueba de estrés:
+   - **CPU Usage**: la gráfica completa (debe verse casi plana) + clic en el cuadro más alto → vista **Hierarchy**
+     ordenada por **Time ms** → captura las 10 primeras filas (ahí sale qué script pesa: `EnemyBrain.Update`, `Physics2D`,
+     `HK.NavSteering.Repath`...).
+   - **Memory**: *Total Used Memory* y *GC Allocated In Frame* al inicio y otra vez a los **10 minutos** (si no sube y sube,
+     no hay fuga).
+   - **Rendering**: *Batches*. Repite en la misma escena con Sprite Atlas apagado (Edit → Project Settings → Editor →
+     Sprite Packer Mode: *Disabled*; vuelve a armar el .exe) para comparar.
+6. Picos que sí se esperan y se explican como **picos de carga** (una vez, no durante el juego): `HK.LevelNavMesh.Build`
+   al entrar al nivel (hornea el NavMesh) y la carga de escena. Las marcas `HK.*` son nuestras para que se lean fácil.
 
 ## Partidas guardadas
 

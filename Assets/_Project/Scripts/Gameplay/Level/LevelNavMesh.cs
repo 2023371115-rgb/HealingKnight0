@@ -42,7 +42,14 @@ namespace HealingKnight.Gameplay.Level
         }
 
 #if HK_NAVMESH
+        private static readonly Unity.Profiling.ProfilerMarker BuildMarker = new Unity.Profiling.ProfilerMarker("HK.LevelNavMesh.Build");
+
         private void Build()
+        {
+            using (BuildMarker.Auto()) BuildInner();   // pico de CARGA: una sola vez al entrar al nivel
+        }
+
+        private void BuildInner()
         {
             LevelManager level = LevelManager.Current;
             if (level == null) return;

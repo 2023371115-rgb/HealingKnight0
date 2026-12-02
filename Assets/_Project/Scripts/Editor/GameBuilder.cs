@@ -84,6 +84,33 @@ namespace HealingKnight.EditorTools
                 "comprimida). Quien lo reciba la descomprime y abre HealingKnight.exe.");
         }
 
+        /// <summary>
+        /// AU 4.1: el mismo juego para Windows pero como DEVELOPMENT BUILD con el Profiler conectado. Medir aquí y no
+        /// dentro del Editor quita los picos que mete el propio Editor. Abre antes Window → Analysis → Profiler:
+        /// al arrancar el .exe se conecta solo y empieza a grabar. En este build F5 mete 20 enemigos (prueba de estrés).
+        /// </summary>
+        [MenuItem("Healing Knight/Optimización/Construir .exe para el Profiler (desarrollo)", priority = 61)]
+        public static void BuildProfiler()
+        {
+            if (!ReadyToBuild()) return;
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+            {
+                EditorUtility.DisplayDialog("Healing Knight", "A tu Unity le falta \"Windows Build Support (Mono)\" (Unity Hub → Installs → Add modules).", "OK");
+                return;
+            }
+            List<string> scenes = BuildScenes();
+            if (scenes == null) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            NameGame();
+            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "Profiler"));
+            Directory.CreateDirectory(folder);
+            Build(scenes, Path.Combine(folder, ExeName), BuildTarget.StandaloneWindows64, BuildTargetGroup.Standalone,
+                "Para medir:\n1. En Unity abre Window → Analysis → Profiler (déjalo abierto).\n2. Abre este HealingKnight.exe: el " +
+                "Profiler se conecta solo (arriba debe decir el nombre del juego, no \"Play Mode\").\n3. En un nivel, F5 = 20 enemigos " +
+                "(prueba de estrés), F3 = medidor, F4 = grabar 60 s a CSV.\n\nLos pasos completos están en el LEEME, sección AU 4.1.",
+                BuildOptions.Development | BuildOptions.ConnectWithProfiler);
+        }
+
         private static bool ReadyToBuild()
         {
             if (!EditorApplication.isPlaying) return true;
@@ -108,7 +135,8 @@ namespace HealingKnight.EditorTools
                 PlayerSettings.productName = "Healing Knight";
         }
 
-        private static void Build(List<string> scenes, string output, BuildTarget target, BuildTargetGroup group, string howToShare)
+        private static void Build(List<string> scenes, string output, BuildTarget target, BuildTargetGroup group, string howToShare,
+            BuildOptions extra = BuildOptions.None)
         {
             var options = new BuildPlayerOptions
             {
@@ -116,7 +144,7 @@ namespace HealingKnight.EditorTools
                 locationPathName = output,
                 target = target,
                 targetGroup = group,
-                options = BuildOptions.None
+                options = extra
             };
             string folder = Path.GetDirectoryName(output);
             Debug.Log($"[Build] Armando el juego ({target}) con {scenes.Count} escenas en {folder} ...");
