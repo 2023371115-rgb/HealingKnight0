@@ -55,6 +55,8 @@ namespace HealingKnight.Gameplay.Player
         public int ExtraShots { get; set; }
         /// <summary>Ángulo entre las cápsulas del abanico.</summary>
         public float SpreadDegrees { get; set; } = 16f;
+        /// <summary>No dispara ni da cuchillazos (mientras se usa la FÓRMULA OMEGA el botón de disparo es el rayo).</summary>
+        public bool Suppressed { get; set; }
         public int SelectedIndex => selectedIndex;
 
         private void Awake()
@@ -177,6 +179,7 @@ namespace HealingKnight.Gameplay.Player
         /// <summary>Dispara, o da un cuchillazo si hay un enemigo pegado. 'pressed' = se acaba de presionar.</summary>
         public void TryAttack(Vector2 aim, bool crouching, bool pressed)
         {
+            if (Suppressed) return;
             if (TryStab(crouching)) return;
             TryShoot(aim, crouching);
         }
@@ -210,6 +213,7 @@ namespace HealingKnight.Gameplay.Player
 
         public bool TryShoot(Vector2 aim, bool crouching)
         {
+            if (Suppressed) return false;
             if (fireCooldown > 0f || pool == null || Current == null) return false;
             PlayerConfig c = controller.Config;
             int shots = 1 + Mathf.Max(0, ExtraShots);

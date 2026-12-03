@@ -73,6 +73,8 @@ namespace HealingKnight.Gameplay.Level
         private static string LineFor(string bossName)
         {
             string n = string.IsNullOrEmpty(bossName) ? "" : bossName.ToUpperInvariant();
+            if (n.Contains("HOMÚNCULO") || n.Contains("HOMUNCULO"))
+                return "NODO: Es el último, Caballero. Todo lo que aprendiste en el viaje... lo vas a necesitar aquí.";
             if (n.Contains("BEZOAR")) return "NODO: ¿Eso es... una bola de comida? Alguien no masticó bien. Muy mal, Paciente 001.";
             if (n.Contains("TENIA")) return "NODO: Una tenia. Mide metros y vive de lo que comes. Qué inquilina tan grosera.";
             // La persecución del intestino delgado se llama "Lombriz"; la pelea final del grueso, "LOMBRIZ".

@@ -56,8 +56,20 @@ namespace HealingKnight.Core.Progression
             return save.HasSecret(level.secretId) || save.IsLevelCompleted(level.id);
         }
 
+        /// <summary>El JEFE FINAL (Paciente 000) se abre cuando los cuatro sistemas están desinfectados.</summary>
+        public bool IsFinalUnlocked()
+        {
+            if (catalog.systems.Count == 0) return false;
+            foreach (SystemData s in catalog.systems)
+                if (s != null && !IsSystemCompleted(s)) return false;
+            return true;
+        }
+
+        public bool IsFinalLevel(LevelData level) => level != null && level == catalog.finalLevel;
+
         public bool IsLevelUnlocked(LevelData level)
         {
+            if (IsFinalLevel(level)) return IsFinalUnlocked();
             SystemData system = catalog.FindSystemOf(level);
             if (system == null || !IsSystemUnlocked(system)) return false;
 

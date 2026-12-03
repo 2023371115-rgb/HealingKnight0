@@ -143,6 +143,16 @@ namespace HealingKnight.Gameplay.Level
             StartCoroutine(CompleteLevel());
         }
 
+        /// <summary>
+        /// Termina el nivel YA, sin cruzar la salida (el jefe final: al caer el Homúnculo se guarda y regresas al mapa).
+        /// No hace nada si ya se completó.
+        /// </summary>
+        public void CompleteNow()
+        {
+            if (completed || player == null) return;
+            StartCoroutine(CompleteLevel());
+        }
+
         /// <summary>Punto de reaparición nuevo (por ejemplo, la placa de Peyer). Solo avanza, nunca regresa.</summary>
         public void SetCheckpoint(float x) => checkpointX = Mathf.Max(checkpointX, x);
 

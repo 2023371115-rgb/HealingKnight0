@@ -17,6 +17,8 @@ namespace HealingKnight.Gameplay.Level
         public static event Action<string> Message;                     // textos breves de NODO / tutorial
         public static event Action<string, Enemies.EnemyHealth> BossStarted; // nombre, vida del jefe
         public static event Action BossEnded;
+        /// <summary>El jefe cambió de nombre en su barra (las fases del Homúnculo, su resistencia).</summary>
+        public static event Action<string> BossNameChanged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -29,6 +31,7 @@ namespace HealingKnight.Gameplay.Level
             Message = null;
             BossStarted = null;
             BossEnded = null;
+            BossNameChanged = null;
         }
 
         public static void RaiseArenaStarted(ArenaZone arena) => ArenaStarted?.Invoke(arena);
@@ -39,5 +42,6 @@ namespace HealingKnight.Gameplay.Level
         public static void RaiseMessage(string text) => Message?.Invoke(text);
         public static void RaiseBossStarted(string name, Enemies.EnemyHealth health) => BossStarted?.Invoke(name, health);
         public static void RaiseBossEnded() => BossEnded?.Invoke();
+        public static void RaiseBossNameChanged(string name) => BossNameChanged?.Invoke(name);
     }
 }

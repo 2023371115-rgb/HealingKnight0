@@ -110,6 +110,9 @@ namespace HealingKnight.EditorTools
         [MenuItem("Healing Knight/Abrir escena/Circulatorio · Riñón (secreto)", priority = 40)]
         private static void OpenRinon() => Open(SceneSetup.RinonPath);
 
+        [MenuItem("Healing Knight/Abrir escena/Final · Paciente 000 (Homúnculo)", priority = 39)]
+        private static void OpenFinal() => Open(SceneSetup.FinalPath);
+
         [MenuItem("Healing Knight/Abrir escena/Extra · Mundo secreto (prueba)", priority = 41)]
         private static void OpenSecreto() => Open(SceneSetup.SecretoPath);
 

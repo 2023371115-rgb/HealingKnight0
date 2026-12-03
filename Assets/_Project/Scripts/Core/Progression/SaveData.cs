@@ -13,6 +13,10 @@ namespace HealingKnight.Core.Progression
         public bool prologueSeen;
         /// <summary>Ya se mostró el FINAL (los cuatro sistemas desinfectados).</summary>
         public bool endingSeen;
+        /// <summary>Ya se mostró la ALERTA del Paciente 000 (se abrió el jefe final al terminar los cuatro sistemas).</summary>
+        public bool finalAlertSeen;
+        /// <summary>Ya se mostró el FINAL VERDADERO (venciste al Paciente 000) con sus créditos.</summary>
+        public bool finalEndingSeen;
         public List<string> completedLevels = new List<string>();
         public List<string> formulas = new List<string>();
         public List<string> secrets = new List<string>();

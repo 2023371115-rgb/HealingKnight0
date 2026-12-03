@@ -14,6 +14,9 @@ namespace HealingKnight.Core.Progression
 
         public List<SystemData> systems = new List<SystemData>();
 
+        [Tooltip("JEFE FINAL (Paciente 000): no pertenece a ningún sistema; se abre al terminar los cuatro.")]
+        public LevelData finalLevel;
+
         [Tooltip("Puntaje, vidas y sus canales de eventos (contenedor de datos de la partida).")]
         public RunStats runStats;
 
@@ -30,6 +33,7 @@ namespace HealingKnight.Core.Progression
         public LevelData FindLevelByScene(string sceneName)
         {
             if (string.IsNullOrEmpty(sceneName)) return null;
+            if (finalLevel != null && finalLevel.sceneName == sceneName) return finalLevel;
             foreach (SystemData system in systems)
             {
                 if (system == null) continue;

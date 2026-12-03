@@ -21,7 +21,8 @@ namespace HealingKnight.Gameplay.Enemies
         private const float Gravity = 16f;
         private Vector2 velocity;
         private float floorY, damage, life = 4f, emit;
-        private bool angry;
+        private bool angry, tinted;
+        private Color tint;
         private SpriteRenderer core, glow;
 
         /// <summary>Lanza una bola desde 'from' para caer en 'target' en 'flightTime' segundos.</summary>
@@ -36,10 +37,23 @@ namespace HealingKnight.Gameplay.Enemies
             return b;
         }
 
+        /// <summary>La misma bola pero de otro color (las bolas MUTADAS del Homúnculo son moradas y dejan charco morado).</summary>
+        public static DragonFireball Launch(Vector2 from, Vector2 target, float flightTime, float floorY, float damage, bool angry, Color color)
+        {
+            DragonFireball b = Launch(from, target, flightTime, floorY, damage, angry);
+            b.tinted = true;
+            b.tint = color;
+            b.name = "Bola mutada";
+            return b;
+        }
+
+        private Color GlowColor => tinted ? new Color(tint.r, tint.g, tint.b, 0.8f) : new Color(0.25f, 0.6f, 1f, 0.8f);
+        private Color CoreColor => tinted ? Color.Lerp(tint, Color.white, 0.6f) : new Color(0.85f, 0.97f, 1f);
+
         private void Start()
         {
-            glow = CodeSprites.Add(transform, CodeSprites.Glow, new Color(0.25f, 0.6f, 1f, 0.8f), 47, Vector2.zero, Vector2.one * 1.8f, "Resplandor");
-            core = CodeSprites.Add(transform, CodeSprites.Circle, new Color(0.85f, 0.97f, 1f), 48, Vector2.zero, Vector2.one * 0.6f, "Bola");
+            glow = CodeSprites.Add(transform, CodeSprites.Glow, GlowColor, 47, Vector2.zero, Vector2.one * 1.8f, "Resplandor");
+            core = CodeSprites.Add(transform, CodeSprites.Circle, CoreColor, 48, Vector2.zero, Vector2.one * 0.6f, "Bola");
         }
 
         private void Update()
@@ -51,7 +65,12 @@ namespace HealingKnight.Gameplay.Enemies
             transform.position = pos;
             if (glow != null) glow.transform.localScale = Vector3.one * (1.6f + Mathf.Sin(Time.time * 25f) * 0.25f);
             emit -= dt;
-            if (emit <= 0f) { emit = 0.04f; ParticleFX.Fire(pos, 1); }
+            if (emit <= 0f)
+            {
+                emit = 0.04f;
+                if (tinted) ParticleFX.Play(ParticleFX.Kind.Fire, pos, Color.Lerp(tint, Color.white, Random.value * 0.5f), 1);
+                else ParticleFX.Fire(pos, 1);
+            }
 
             PlayerController player = PlayerController.Current;
             if (player != null && player.Health.IsAlive)
@@ -72,10 +91,13 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void Burst(Vector2 at, bool leaveFire)
         {
-            ParticleFX.Explosion(at, new Color(0.35f, 0.75f, 1f));
+            ParticleFX.Explosion(at, tinted ? tint : new Color(0.35f, 0.75f, 1f));
             Sfx.EffectAt("Gas_Revienta", at, 0.35f);
             if (leaveFire && WalkableArea.MinX < at.x && at.x < WalkableArea.MaxX)
-                FirePatch.Spawn(at, angry ? 2.4f : 1.9f, angry ? 2f : 1.5f, 6f);
+            {
+                if (tinted) FirePatch.Spawn(at, angry ? 2.4f : 1.9f, 2f, 6f, tint);
+                else FirePatch.Spawn(at, angry ? 2.4f : 1.9f, angry ? 2f : 1.5f, 6f);
+            }
             Destroy(gameObject);
         }
     }

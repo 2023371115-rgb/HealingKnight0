@@ -3,6 +3,7 @@ using System.IO;
 using HealingKnight.Core.Progression;
 using HealingKnight.Gameplay.CameraSystem;
 using HealingKnight.Gameplay.Enemies;
+using HealingKnight.Gameplay.Final;
 using HealingKnight.Gameplay.Flight;
 using HealingKnight.Gameplay.Hazards;
 using HealingKnight.Gameplay.Level;
@@ -56,6 +57,8 @@ namespace HealingKnight.EditorTools
         public static string BazoPath => $"{Folder}/Levels/Circulatorio/Circulatorio_Bazo.unity";
         public static string CorazonPath => $"{Folder}/Levels/Circulatorio/Circulatorio_Corazon.unity";
         public static string RinonPath => $"{Folder}/Levels/Circulatorio/Circulatorio_Rinon.unity";
+        /// <summary>JEFE FINAL (Paciente 000): no es de ningún sistema; se abre al terminar los cuatro.</summary>
+        public static string FinalPath => $"{Folder}/Levels/Final/{DataSetup.FinalSceneName}.unity";
 
         public void Run()
         {
@@ -77,6 +80,7 @@ namespace HealingKnight.EditorTools
             CreateIfMissing(BazoPath, BuildBazo);
             CreateIfMissing(CorazonPath, BuildCorazon);
             CreateIfMissing(RinonPath, BuildRinon);
+            CreateIfMissing(FinalPath, BuildFinal);
             CreateIfMissing(SecretoPath, BuildMundoSecreto);
             CreateIfMissing(SandboxPath, BuildSandbox);
 
@@ -101,6 +105,7 @@ namespace HealingKnight.EditorTools
                 new EditorBuildSettingsScene(BazoPath, true),
                 new EditorBuildSettingsScene(CorazonPath, true),
                 new EditorBuildSettingsScene(RinonPath, true),
+                new EditorBuildSettingsScene(FinalPath, true),
                 new EditorBuildSettingsScene(SandboxPath, true),
             };
             EditorBuildSettings.scenes = System.Array.FindAll(scenes, sc => File.Exists(sc.path));
@@ -124,6 +129,20 @@ namespace HealingKnight.EditorTools
         {
             LevelManager manager = Object.FindAnyObjectByType<LevelManager>();
             if (manager == null || data.Table == null) return;
+            if (path == FinalPath)
+            {
+                // JEFE FINAL: aquí traes los OCHO (lo que aprendiste en todo el viaje).
+                var all = new[] { data.Antibiotico, data.Antiviral, data.Antiinflamatorio, data.Antihistaminico,
+                    data.Antiparasitario, data.Mucolitico, data.Anticonvulsivo, data.Anticoagulante };
+                var finalSo = new SerializedObject(manager);
+                SerializedProperty finalList = finalSo.FindProperty("levelLoadout");
+                if (finalList == null) return;
+                finalList.arraySize = all.Length;
+                for (int i = 0; i < all.Length; i++) finalList.GetArrayElementAtIndex(i).objectReferenceValue = all[i];
+                finalSo.ApplyModifiedPropertiesWithoutUndo();
+                Debug.Log($"[Setup] {Path.GetFileNameWithoutExtension(path)}: medicamentos del nivel → los 8");
+                return;
+            }
             try
             {
                 var pool = new List<HealingKnight.Core.Combat.MedicationData> { data.Antibiotico, data.Antiviral, data.Antiinflamatorio, data.Antihistaminico };
@@ -3536,6 +3555,7 @@ namespace HealingKnight.EditorTools
         private string SystemOfScene()
         {
             if (currentScenePath == null) return "Digestivo";
+            if (currentScenePath.Contains("/Final/")) return "Final";   // post-procesado morado del jefe final
             foreach (string s in new[] { "Respiratorio", "Nervioso", "Circulatorio", "Digestivo" })
                 if (currentScenePath.Contains("/" + s + "/")) return s;
             return "Digestivo";
@@ -3569,6 +3589,7 @@ namespace HealingKnight.EditorTools
             if (path == BazoPath) return T("Circulatorio", "BAZO", "¡CUIDADO!", "ARTERIAS");
             if (path == CorazonPath) return T("Circulatorio", "CORAZÓN", "¡CUIDADO!", "AORTA");
             if (path == RinonPath) return T("Circulatorio", "RIÑÓN", "¡CUIDADO!", "SALIDA");
+            if (path == FinalPath) return T("Nervioso", "PACIENTE 000", null, null);   // sin salida: se gana venciendo al jefe
             return new SignTheme();
         }
 
@@ -3775,7 +3796,7 @@ namespace HealingKnight.EditorTools
         {
             if (signTheme.system == null) return;
             Sign(Signpost.Kind.Welcome, currentSpawn.x + 2.8f, FloorY, signTheme.title);
-            Sign(Signpost.Kind.Exit, currentExitX - 0.8f, FloorY, signTheme.exit);
+            if (!string.IsNullOrEmpty(signTheme.exit)) Sign(Signpost.Kind.Exit, currentExitX - 0.8f, FloorY, signTheme.exit);
             if (string.IsNullOrEmpty(signTheme.hazard)) return;
 
             float prevEnd = float.MinValue;
@@ -5746,6 +5767,213 @@ namespace HealingKnight.EditorTools
 
             if (manager != null)
                 SetupUtils.SetString(manager, "completeMessage", "NODO: ¡Riñón limpio! Toma AGUA: así trabajan felices y no se forman piedras.");
+        }
+
+        // ================= JEFE FINAL: PACIENTE 000 (el Homúnculo) =================
+
+        /// <summary>
+        /// Techo sólido de bottomY hacia arriba (las paredes de la arteria en la sala de metástasis). Con el tejido del
+        /// nivel, volteado: la orilla con poros queda hacia abajo.
+        /// </summary>
+        private void Ceiling(float fromX, float toX, float bottomY)
+        {
+            float width = toX - fromX;
+            const float height = 6f;
+            var go = new GameObject("Techo");
+            go.transform.SetParent(environment, false);
+            go.transform.position = new Vector3(fromX + width * 0.5f, bottomY, 0f);
+            go.layer = PhysicsLayers.Ground;
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(width, height);
+            box.offset = new Vector2(0f, height * 0.5f);
+            if (tissueFloor != null)
+            {
+                Transform flipped = SetupUtils.Child(go.transform, "Volteado", Vector3.zero).transform;
+                flipped.localScale = new Vector3(1f, -1f, 1f);
+                TissueGround(flipped, width, height, Color.white, false);
+            }
+            else SetupUtils.SpriteChild(go.transform, "Techo", PlaceholderArt.Square, currentStyle.floor, Vector3.zero, new Vector2(width, height), -99);
+        }
+
+        /// <summary>Fondo de una SALA: solo se ve con la cámara adentro (su vida de fondo también).</summary>
+        private void RoomBackdrop(string backdropName, float fromX, float toX)
+        {
+            Sprite art = LoadBackdrop(backdropName);
+            if (art == null) return;
+            var back = new GameObject("Fondo_Sala_" + backdropName);
+            back.transform.SetParent(environment, false);
+            var renderer = back.AddComponent<SpriteRenderer>();
+            renderer.sprite = art;
+            renderer.sortingOrder = -299;   // encima del fondo general
+            back.AddComponent<LevelBackdrop>().ConfigureZone(fromX, toX);
+            AddAmbientLife(back, backdropName);
+        }
+
+        /// <summary>Sala de metástasis: el script (MetastasisRoom) y su fondo. El piso y lo demás lo pone quien la llama.</summary>
+        private MetastasisRoom Room(MetastasisRoom.Kind kind, string title, string hint, float left, float right, Vector2 entry,
+            float seedSize, EnemyData seed, Color accent, string backdrop, params Vector2[] seedSpots)
+        {
+            RoomBackdrop(backdrop, left, right);
+            MetastasisRoom room = Node("SalaMetastasis_" + kind, left, FloorY).AddComponent<MetastasisRoom>();
+            room.Configure(kind, title, hint, left, right, FloorY, entry, seedSpots, seedSize, seed, data.Table, accent);
+            return room;
+        }
+
+        /// <summary>Pinta de morado lo que ya está armado (el piso del pasillo y la arena: tejido "enfermo").</summary>
+        private void TintBuilt(int upToChild, Color tint)
+        {
+            for (int i = 0; i < upToChild && i < environment.childCount; i++)
+            {
+                Transform t = environment.GetChild(i);
+                if (!(t.name.StartsWith("Floor_") || t.name == "Platform" || t.name == "BloqueTejido")) continue;
+                foreach (SpriteRenderer r in t.GetComponentsInChildren<SpriteRenderer>(true)) r.color = r.color * tint;
+            }
+        }
+
+        private void BuildFinal()
+        {
+            // PACIENTE 000 (ver el plan del jefe final): pasillo de entrada [-10, 22], la ARENA [24, 54] donde el Homúnculo
+            // pelea en 4 fases, y lejos a la derecha (sin camino a pie) las 6 SALAS DE METÁSTASIS, cada una con el fondo y
+            // el tejido de su órgano: a ellas se llega por los portales que abre el jefe al terminar las fases 1, 2 y 3.
+            const float arenaLeft = 24f, arenaRight = 54f, bossX = 39f;
+            LevelManager manager = BuildLevelBase(362f, new LevelStyle
+            {
+                background = new Color(0.1f, 0.02f, 0.1f),
+                wall = new Color(0.32f, 0.08f, 0.3f),
+                floor = new Color(0.45f, 0.14f, 0.42f),
+                floorEdge = new Color(0.95f, 0.6f, 1f),
+                blob = new Color(0.7f, 0.3f, 0.75f, 0.28f),
+                decor = Decor.Blobs,
+                backdrop = "Fondo_Bazo",
+                tissue = "Bazo",
+            }, "NODO: Caballero... esto no vino de fuera. Lo hizo el propio cuerpo del paciente.",
+                new Vector2(62f, 400f));   // después de la arena no hay piso: las salas tienen el suyo
+
+            // El fondo general: el bazo, pero morado (células que ya no obedecen).
+            Transform fondo = environment.Find("Fondo");
+            if (fondo != null)
+            {
+                fondo.GetComponent<SpriteRenderer>().color = new Color(0.8f, 0.6f, 1f);
+                fondo.GetComponent<LevelBackdrop>().Configure(-10f, 60f);
+            }
+
+            // ---------- Pasillo ----------
+            Tip(-1f, "NÚCLEO", "El Homúnculo tiene un NÚCLEO morado: ahí le haces el daño completo; en el cuerpo, solo la mitad. " +
+                "Súbete a las plataformas para quedar a su altura.");
+            Platform(4f, 2.4f, 2.6f);
+            Tip(7f, "8 MEDICAMENTOS", "Aquí traes los OCHO medicamentos. Cuando MUTE va a resistir el que más uses: ¡cambia de cápsula!");
+            EnemyAt(prefabs.HomunculoClon, 10.5f, FloorY);
+            Platform(12.5f, 3.2f, 2.6f);
+            EnemyAt(prefabs.HomunculoClon, 15.5f, FloorY);
+            OralSerum(18f, FloorY + 1f);
+            Checkpoint(20f);
+            Sign(Signpost.Kind.Warning, 21.6f, FloorY, "¡JEFE!");
+
+            // ---------- Arena ----------
+            // Plataformas a la altura del núcleo (y donde salen los orbes de la fase 4: jefe ± 9.5 y ± 6.5).
+            Platform(bossX - 9.5f, FloorY + 3.3f, 2.8f);
+            Platform(bossX + 9.5f, FloorY + 3.3f, 2.8f);
+            Platform(bossX - 6.5f, FloorY + 4.6f, 2.4f);
+            Platform(bossX + 6.5f, FloorY + 4.6f, 2.4f);
+            SolidBlock(arenaRight, arenaRight + 3f, FloorY + 13f);   // pared de la derecha (la de la izquierda la cierra la pelea)
+            int built = environment.childCount;
+            TintBuilt(built, new Color(0.85f, 0.7f, 1f));
+
+            var fight = Node("PeleaFinal", bossX, FloorY).AddComponent<HomunculusFight>();
+            var rooms = new List<MetastasisRoom>();
+
+            // ---------- Sala 1 (fase 1): PULMÓN · la tos te avienta a los huecos ----------
+            LoadLevelTissue("Pulmones");
+            FloorSegment("Pulmon_Piso1", 88f, 97f);
+            FloorSegment("Pulmon_Piso2", 99.6f, 106f);
+            FloorSegment("Pulmon_Piso3", 108.6f, 122f);
+            CartilageRing(94.5f);
+            CartilageRing(103f);
+            CartilageRing(111.5f);
+            Node("TosDelPulmon", 105f, FloorY).AddComponent<WindBlast>().Configure(90f, 120f, false, null, 3.6f, -1,
+                "El pulmón se aprieta... ¡va a toser!", "¡COF! Párate bajo un ANILLO de cartílago y la tos no te avienta a los huecos.");
+            rooms.Add(Room(MetastasisRoom.Kind.Lung, "PULMÓN",
+                "NODO: ¡Una semilla en el PULMÓN! Cuando tosa, cúbrete bajo un ANILLO de cartílago... y cuidado con los huecos.",
+                90f, 120f, new Vector2(92f, FloorY + 0.1f), 1.4f, data.HomunculoSemilla, new Color(0.55f, 0.82f, 1f), "Fondo_Pulmones",
+                new Vector2(114f, FloorY), new Vector2(118.2f, FloorY)));
+
+            // ---------- Sala 2 (fase 1): ESTÓMAGO · el ácido sube; trepa hasta la semilla ----------
+            LoadLevelTissue("Estomago");
+            FloorSegment("Estomago_Piso", 134f, 162f);
+            Platform(140.5f, FloorY + 1.8f, 2.8f);
+            Platform(144.5f, FloorY + 3.4f, 2.6f);
+            Platform(148.5f, FloorY + 5f, 2.6f);
+            Platform(152.5f, FloorY + 6.6f, 2.6f);
+            Platform(156.5f, FloorY + 8.2f, 2.6f);
+            Platform(152.5f, FloorY + 9.8f, 2.6f);
+            Platform(148.5f, FloorY + 11.4f, 3.6f);
+            RisingFlood acid = Flood(136f, 160f, FloorY + 10.4f, 0.55f);
+            SetupUtils.SetString(acid, "message", "¡El ÁCIDO del estómago sube! Trepa rápido hasta la semilla.");
+            SetupUtils.SetColor(acid, "deep", new Color(0.28f, 0.55f, 0.08f, 0.9f));
+            SetupUtils.SetColor(acid, "surface", new Color(0.55f, 1f, 0.2f, 0.88f));
+            SetupUtils.SetColor(acid, "outline", new Color(0.1f, 0.25f, 0.02f, 1f));
+            rooms.Add(Room(MetastasisRoom.Kind.Stomach, "ESTÓMAGO",
+                "NODO: ¡El ácido del ESTÓMAGO va a subir! Trepa por los pliegues hasta la semilla de hasta arriba.",
+                136f, 160f, new Vector2(138f, FloorY + 0.1f), 1.5f, data.HomunculoSemilla, new Color(0.62f, 1f, 0.3f), "Fondo_Estomago",
+                new Vector2(147.8f, FloorY + 11.4f)));
+
+            // ---------- Sala 3 (fase 2): MÉDULA · surfea el impulso hasta la semilla ----------
+            LoadLevelTissue("Medula");
+            FloorSegment("Medula_Piso1", 174f, 184f);
+            FloorSegment("Medula_Piso2", 208f, 220f);
+            AxonSurf surf = Surf(184f, 208f, 10f, "¡SURF! → acelera, ← frena. La semilla está del otro lado.");
+            surf.AddLine(186.5f, 189.5f, 3);
+            surf.AddLesion(192f);
+            surf.AddArc(190.5f, 193.5f, 4, 1.6f);
+            surf.AddDischarge(198f, 2.2f, 0.9f);
+            surf.AddLine(200f, 203f, 3);
+            surf.AddLesion(205f, 1.2f);
+            rooms.Add(Room(MetastasisRoom.Kind.Spine, "MÉDULA",
+                "NODO: La semilla está del otro lado de la MÉDULA. ¡Surfea el impulso nervioso!",
+                176f, 218f, new Vector2(178f, FloorY + 0.1f), 1.5f, data.HomunculoSemilla, new Color(1f, 0.85f, 0.3f), "Fondo_Medula",
+                new Vector2(214f, FloorY)));
+
+            // ---------- Sala 4 (fase 2): ARTERIA · otra vez en la nanocápsula ----------
+            LoadLevelTissue("Arteria");
+            FloorSegment("Arteria_Piso", 232f, 256f);
+            Ceiling(232f, 256f, FloorY + 6.4f);
+            MetastasisRoom artery = Room(MetastasisRoom.Kind.Artery, "ARTERIA",
+                "NODO: ¡Otra vez en la NANOCÁPSULA! Esquiva los trombos y revienta los 3 nódulos que flotan en la sangre.",
+                234f, 254f, new Vector2(236.5f, FloorY + 2.4f), 1.2f, data.HomunculoNodulo, new Color(1f, 0.32f, 0.36f), "Fondo_ArteriasVenas",
+                new Vector2(245.5f, FloorY + 3.2f), new Vector2(249.5f, FloorY + 1f), new Vector2(252f, FloorY + 3.9f));
+            artery.SetShipArt(PrefabSetup.ArtByWidth(ShipArtPath, 2.3f));
+            rooms.Add(artery);
+
+            // ---------- Sala 5 (fase 3): HIPOCAMPO · camino de memoria ----------
+            LoadLevelTissue("Hipocampo");
+            FloorSegment("Hipocampo_Piso1", 268f, 276.5f);
+            FloorSegment("Hipocampo_Piso2", 292.5f, 300f);
+            MemoryBridge(278.3f, 5, 275.2f, "NODO: Camino de memoria. Toca RECORDAR y fíjate cuáles recuerdos brillan: arriba o abajo en cada columna.");
+            rooms.Add(Room(MetastasisRoom.Kind.Memory, "HIPOCAMPO",
+                "NODO: Para llegar a esta semilla hay que RECORDAR el camino. Toca la neurona y memoriza.",
+                270f, 298f, new Vector2(272f, FloorY + 0.1f), 1.5f, data.HomunculoSemilla, new Color(0.78f, 0.58f, 1f), "Fondo_Hipocampo",
+                new Vector2(295.5f, FloorY)));
+
+            // ---------- Sala 6 (fase 3): AMÍGDALAS · semilla acorazada; tus linfocitos la marcan ----------
+            LoadLevelTissue("Boca");
+            FloorSegment("Amigdalas_Piso", 312f, 342f);
+            Platform(323f, FloorY + 2.4f, 2.6f);
+            Platform(329f, FloorY + 3.6f, 2.6f);
+            MetastasisRoom tonsil = Room(MetastasisRoom.Kind.Tonsil, "AMÍGDALAS",
+                "NODO: Esta semilla está ACORAZADA. Tus LINFOCITOS la marcan con anticuerpos: ¡pégale cuando brille!",
+                314f, 340f, new Vector2(316f, FloorY + 0.1f), 1.7f, data.HomunculoSemilla, new Color(1f, 0.55f, 0.66f), "Fondo_Amigdalas",
+                new Vector2(334.5f, FloorY));
+            tonsil.SetMinion(prefabs.HomunculoClon);
+            rooms.Add(tonsil);
+
+            fight.Configure(prefabs.HomunculoJefe, arenaLeft + 2f, arenaLeft, arenaRight, FloorY, bossX,
+                new[] { new Vector2(arenaLeft + 3f, FloorY), new Vector2(arenaRight - 3f, FloorY) }, rooms.ToArray());
+
+            if (manager != null)
+            {
+                SetupUtils.SetString(manager, "completeMessage", "¡PACIENTE 000: EXTIRPADO!");
+                SetupUtils.SetFloat(manager, "exitX", 9999f);   // no hay salida: se gana venciendo al Homúnculo
+            }
         }
 
         private void BuildSandbox()

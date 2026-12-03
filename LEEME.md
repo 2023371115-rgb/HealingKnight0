@@ -673,12 +673,64 @@ En código: `Enemies/BossPoses.cs`, `PrefabSetup.AddBossPoses` / `DrawBoss`, `Sc
 (con figuras rojas) y el globo de NODO del circulatorio es rojo sangre con turquesa.
 
 ### Final del juego
-Al desinfectar los cuatro sistemas, en el mapa del cuerpo sale una vez la pantalla **"¡PACIENTE 001: SANO!"**
-(`BodyMapScreen.BuildEnding`, se guarda `endingSeen`).
+Al desinfectar los cuatro sistemas ya no se acaba el juego: en el mapa del cuerpo sale una vez la **ALERTA del
+Paciente 000** (`BodyMapScreen.BuildFinalAlert`, se guarda `finalAlertSeen`) y se abre el jefe final (ver
+"Jefe final: Paciente 000" abajo). Al vencerlo sale **"¡PACIENTE 001: SANO!"** con las luces de los sistemas
+encendiéndose una por una y el botón **Créditos** (`BodyMapScreen.BuildEnding`, se guarda `finalEndingSeen`).
+Los créditos son el texto `BodyMapScreen.Credits`: **edítalos ahí** con los nombres del equipo.
 
 **Controles guardados:** los cambios de teclas se guardan por acción y posición (`hk.controles2` en PlayerPrefs:
 "acción|posición|tecla"). Antes se guardaba el JSON de Unity, que busca por un id que cambia cada vez que le das Play,
 así que el esquema Clásico (WASD) se perdía y se regresaba a las flechas. Lo guardado a la antigua se rescata solo.
+
+## Jefe final: Paciente 000 (el Homúnculo)
+
+Se abre al terminar los **cuatro sistemas** (`ProgressService.IsFinalUnlocked`). No es de ningún sistema: es
+`GameCatalog.finalLevel` (`Data/Final/Final_Paciente000.asset`) y en el mapa del cuerpo tiene su propio botón arriba
+(candado → "¡JEFE FINAL!" → "Extirpado"). Escena: `Scenes/Levels/Final/Final_Homunculo.unity`
+(**Abrir escena → Final · Paciente 000**). Traes los **8 medicamentos**. La música usa la del Ojo y el jefe la del
+Nervioso (`Music.AudioSceneFor`: toda escena `Final_*`).
+
+**El nivel:** pasillo con dos clones cazadores y consejos (NÚCLEO, 8 MEDICAMENTOS), la **arena** [24, 54] con cuatro
+plataformas a la altura del núcleo y, lejos a la derecha (sin camino a pie), las **6 salas de metástasis**, cada una
+con el fondo y el tejido de su órgano. Al cruzar la entrada una membrana cierra la arena y sale el Homúnculo.
+
+**El jefe (2000 de vida, 4 fases de 25 %):**
+| Fase | Ataques | Lo nuevo |
+|---|---|---|
+| 1 · Proliferación | Mitosis (3 clones que regresan a curarlo; después el núcleo queda **abierto** 3 s = daño doble), tentáculos que pican, escupitajo de células | El **núcleo** morado: daño completo; en el cuerpo, la mitad. Las plataformas te ponen a su altura. |
+| 2 · Mutación | Bolas moradas (como las de Cruzi, dejan charco), mitosis rápida, tentáculos de barrido | **Resistencia**: el medicamento con el que más le pegaste le hace ¼ (sale en su nombre y con un ícono). Se revisa cada 30 s. |
+| 3 · Angiogénesis | Tos (olas bajas = salta, altas = agáchate), tentáculo que te agarra y te roba vida | **Angiogénesis**: 4 vasos a las paredes que lo curan; dispárale al nodo rojo para cortarlos (vuelven a los 20 s). |
+| 4 · Colapso celular | Golpe al piso con pulsos, tentáculo necrótico, **necrosis** que crece en el piso, pedazos que caen | Todo golpe cuenta completo, pero no baja de 1 %: junta los **4 orbes** (las fórmulas) y aguanta el **rayo de la FÓRMULA OMEGA** 3 s sobre el núcleo (mantén disparar). |
+
+**Metástasis:** al terminar las fases 1, 2 y 3 se encoge, no pelea y abre **dos portales** (en las orillas de la arena).
+Cada uno lleva a una sala; al reventar sus semillas regresas por el portal con un suero de premio y, con las dos salas
+limpias, se transforma en la fase siguiente.
+| Fase | Sala | Mecánica que repasa |
+|---|---|---|
+| 1 | Pulmón | La tos te avienta a los huecos: cúbrete bajo los anillos de cartílago. |
+| 1 | Estómago | El ácido sube: trepa los pliegues hasta la semilla de arriba. |
+| 2 | Médula | Surf del impulso nervioso hasta la semilla del otro lado. |
+| 2 | Arteria | Otra vez en la nanocápsula: trombos y 3 nódulos flotando. |
+| 3 | Hipocampo | Camino de memoria (puzle, la semilla no dispara). |
+| 3 | Amígdalas | Semilla **acorazada**: tus linfocitos la marcan y ahí le pegas; suelta clones. |
+
+**Si mueres:** en una sala, repites solo esa sala; en la arena, el jefe vuelve al principio de su fase (los orbes que
+ya juntaste se quedan). Si se acaban las vidas y das **Reintentar**, empiezas en la fase (o en las salas) donde ibas,
+sin la presentación; se olvida al salir al mapa.
+
+**Arte:** `Art/Jefes/Homunculo` (52 px por unidad; los pivotes de cada hoja están medidos en `PrefabSetup`
+→ `HomunculusPivot`): 4 fases × (6 quieto + 6 atacando), 3 transformaciones de 6 cuadros (el `changeFit` de
+`HomunculusBoss` hace que el primer y el último cuadro calcen con cada fase), la muerte de 12 cuadros, el clon (165 px
+por unidad) y 4 tentáculos de 8 cuadros (120 px por unidad: normal, mutado, del vaso y necrótico). Para cortar hojas
+nuevas: `Tools/Art/cortar_rejilla.py`.
+
+**Código:** `Scripts/Gameplay/Final/` — `HomunculusBoss` (fases, ataques, resistencia, vasos, orbes), `HomunculusFight`
+(director: arena, portales, salas, reaparecer, final), `MetastasisRoom` / `MetastasisPortal` / `MetastasisSeed`,
+`HomunculusClone`, `HomunculusTentacle`, `TumorVessel`, `NecrosisPatch`, `FallingChunk`, `CoughWave`, `CellSpit`,
+`DriftingClot`, `OmegaOrb` / `OmegaMeter` / `OmegaBeam`, `BossSpeech`, `ScreenFade`, `FloatingText`, `FinalFX`. El nivel lo
+arma `SceneSetup.BuildFinal`; los datos, `DataSetup.CreateFinalEnemies`; los prefabs, `PrefabSetup.BuildHomunculus`.
+En el bestiario tiene su propia pestaña (**Paciente 000**), con datos reales del cáncer para niños.
 
 ## Menú y mapa del cuerpo (estilo caricatura)
 
@@ -696,8 +748,8 @@ inflan y rebotan (`UI/CartoonButton.cs`) y microbios de los niveles flotando de 
 
 ## Bestiario (tipo Pokédex)
 
-Una ficha por cada patógeno del juego (37: 13 del Digestivo, 9 del Respiratorio, 5 del Nervioso y 10 del Circulatorio,
-jefes incluidos). Las del Circulatorio todavía no tienen dibujo: se ven con silueta hasta que haya
+Una ficha por cada patógeno del juego (42: 13 del Digestivo, 9 del Respiratorio, 5 del Nervioso, 14 del Circulatorio
+y la del Homúnculo en la pestaña **Paciente 000**, jefes incluidos). Las del Circulatorio todavía no tienen dibujo: se ven con silueta hasta que haya
 `Art/Enemigos/Circulatorio/<Nombre>_Normal.png` o `Art/Jefes/<Jefe>/<Jefe>_Normal.png` (las rutas ya están puestas).
 Se abre con el botón **Bestiario** en el menú principal, en el mapa del cuerpo (arriba a la derecha) y en la **pausa**.
 - **Silueta:** mientras no lo encuentras sale su dibujo en negro con "???" y una pista de dónde buscarlo. La primera vez

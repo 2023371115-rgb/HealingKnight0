@@ -516,6 +516,11 @@ namespace HealingKnight.Gameplay.Level
             Camera cam = Cam;
             if (cam == null) return;
             if (layer == null) Build(cam);
+            // Fondo de una SALA (LevelBackdrop "solo adentro", la pelea final): su vida de fondo solo se ve con la cámara ahí.
+            bool shown = backdropRenderer == null || backdropRenderer.enabled;
+            if (layer.gameObject.activeSelf != shown) layer.gameObject.SetActive(shown);
+            if (front != null && front.gameObject.activeSelf != shown) front.gameObject.SetActive(shown);
+            if (!shown) return;
             float dt = Time.deltaTime, h = cam.orthographicSize, w = h * cam.aspect;
             Vector3 cp = cam.transform.position;
             float camDx = cp.x - lastCamX, camDy = cp.y - lastCamY;

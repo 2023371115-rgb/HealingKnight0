@@ -74,6 +74,10 @@ namespace HealingKnight.Gameplay.Flight
         }
 
         private float boostTimer, slowFactor = 1f, slowUntil;
+        // Para volver a caminar (Deactivate): las capas que se subieron y el cuerpo de a pie.
+        private readonly System.Collections.Generic.List<SpriteRenderer> raised = new System.Collections.Generic.List<SpriteRenderer>();
+        private Vector2 walkBoxSize, walkBoxOffset;
+        private bool hasWalkBox;
         private readonly System.Collections.Generic.List<Hurtbox> rammed = new System.Collections.Generic.List<Hurtbox>();
         private float ramCooldown;
 
@@ -97,6 +101,9 @@ namespace HealingKnight.Gameplay.Flight
             BuildShip(art);
             if (motor.Collider != null)
             {
+                walkBoxSize = motor.Collider.size;
+                walkBoxOffset = motor.Collider.offset;
+                hasWalkBox = true;
                 // Casco + cabina (para que la cabeza no se meta en las paredes del vaso).
                 baseBoxSize = new Vector2(1.7f, 1.75f);
                 baseBoxOffset = new Vector2(0.05f, 0.9f);
@@ -118,6 +125,40 @@ namespace HealingKnight.Gameplay.Flight
             if (controller != null && controller.Shooter != null) controller.Shooter.MedicationChanged -= OnMedication;
         }
 
+        /// <summary>
+        /// La nave vuelve a ser NODO y el caballero camina otra vez (la sala de la ARTERIA en la pelea final): quita el
+        /// casco, regresa las capas del dibujo, el cuerpo de a pie, la gravedad, el alcance y el letrero de BOMBAS.
+        /// </summary>
+        public void Deactivate()
+        {
+            if (!Active) return;
+            Active = false;
+            Shrunk = false;
+            dashTimer = boostTimer = hurtPush = 0f;
+            velocity = push = Vector2.zero;
+            motor.SuspendGravity = false;
+            motor.SetVelocity(Vector2.zero);
+            foreach (SpriteRenderer r in raised) if (r != null) r.sortingOrder -= 10;
+            raised.Clear();
+            if (ship != null) Destroy(ship.gameObject);
+            ship = flame = null;
+            flameRenderer = null;
+            tintParts = new SpriteRenderer[0];
+            if (body != null) body.localRotation = Quaternion.identity;
+            if (motor.Collider != null && hasWalkBox)
+            {
+                motor.Collider.size = walkBoxSize;
+                motor.Collider.offset = walkBoxOffset;
+            }
+            if (hurtbox != null) hurtbox.SetHeightFactor(1f);
+            if (controller.Shooter != null)
+            {
+                controller.Shooter.RangeMultiplier = 1f;
+                controller.Shooter.MedicationChanged -= OnMedication;
+            }
+            if (controller.Bombs != null) controller.Bombs.Add(0);   // el HUD vuelve a decir BOMBAS
+        }
+
         // ───────────────────────────── La nave ─────────────────────────────
 
         private void BuildShip(Sprite art)
@@ -125,8 +166,9 @@ namespace HealingKnight.Gameplay.Flight
             // El casco va ENTRE las piernas (atrás) y el torso (adelante): se suben las capas del torso, el brazo y el
             // escudo para dejarle lugar (el jugador tiene su propio grupo de capas, no afecta al resto del nivel).
             Transform visual = motor.Visual != null ? motor.Visual : transform;
+            raised.Clear();
             foreach (SpriteRenderer r in visual.GetComponentsInChildren<SpriteRenderer>(true))
-                if (r.sortingOrder >= 7) r.sortingOrder += 10;
+                if (r.sortingOrder >= 7) { r.sortingOrder += 10; raised.Add(r); }
 
             ship = new GameObject("Nanocapsula").transform;
             ship.SetParent(body, false);

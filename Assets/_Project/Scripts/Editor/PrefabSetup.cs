@@ -1,5 +1,6 @@
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Enemies;
+using HealingKnight.Gameplay.Final;
 using HealingKnight.Gameplay.Hazards;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
@@ -34,6 +35,7 @@ namespace HealingKnight.EditorTools
         public EnemyHealth PlaquetasBloqueo, EpsteinBarrJefe;
         public EnemyHealth SViridans, VegetacionBloqueo, TCruziJefe;
         public EnemyHealth Embolo, EColi, CalculoJefe, Leptospira, Cercaria, ProteusBacteria, ProteusColoniaJefe;
+        public EnemyHealth HomunculoJefe, HomunculoClon;
         public HealthyNeuron Neuron;
         public EnemyHealth RedNeuron;
         public LightningStorm Storm;
@@ -159,6 +161,9 @@ namespace HealingKnight.EditorTools
             Cercaria = LoadOrBuild<EnemyHealth>($"{Folder}/Enemies/Parasito_Cercaria.prefab", BuildCercaria);
             ProteusBacteria = LoadOrBuild<EnemyHealth>($"{Folder}/Enemies/Bacteria_Proteus.prefab", BuildProteus);
             ProteusColoniaJefe = LoadOrBuild<EnemyHealth>($"{Folder}/Bosses/ProteusColonia_Rinon.prefab", BuildProteusColony);
+            // JEFE FINAL (Paciente 000): primero el clon de la mitosis (el jefe lo suelta y también caza en el pasillo).
+            HomunculoClon = LoadOrBuild<EnemyHealth>($"{Folder}/Enemies/Homunculo_Clon.prefab", BuildHomunculusClone);
+            HomunculoJefe = LoadOrBuild<EnemyHealth>($"{Folder}/Bosses/Homunculo_Final.prefab", BuildHomunculus);
 
             Secret = LoadOrBuild<SecretPassage>($"{Folder}/Level/SecretPassage.prefab", BuildSecret);
             Tooth = LoadOrBuild<SecretTooth>($"{Folder}/Level/DienteSecreto.prefab", BuildTooth);
@@ -2000,6 +2005,121 @@ namespace HealingKnight.EditorTools
             SetupUtils.SetRef(boss, "projectilePrefab", EnemyProjectile);
             SetupUtils.SetRef(boss, "infectedData", data.LinfocitoInfectado);
             SetupUtils.SetRef(boss, "table", data.Table);
+            return root;
+        }
+
+        // ---------- Jefe final: el Homúnculo (Paciente 000) ----------
+
+        public const string HomunculusArt = "Assets/_Project/Art/Jefes/Homunculo";
+        // Hojas del Homúnculo: 52 px por unidad; pivote = los pies (medido en cada hoja).
+        private const float HomunculusPpu = 52f;
+        private static readonly Vector2[] HomunculusPivot =
+            { new Vector2(0.497f, 0.122f), new Vector2(0.507f, 0.009f), new Vector2(0.5f, 0.055f), new Vector2(0.516f, 0.026f) };
+        private static readonly Vector2[] HomunculusChangePivot =
+            { new Vector2(0.573f, 0.042f), new Vector2(0.522f, 0.013f), new Vector2(0.495f, 0.025f) };
+        // Tentáculos: 120 px por unidad; el pivote es la grieta del piso de donde salen.
+        private static readonly string[] TentacleSheets = { "Tentaculo", "TentaculoMutado", "TentaculoVaso", "TentaculoNecrotico" };
+        private static readonly float[] TentacleCrackX = { 0.466f, 0.438f, 0.434f, 0.457f };
+
+        /// <summary>
+        /// El HOMÚNCULO (jefe final): 4 fases de 6 cuadros quieto + 6 atacando, 3 transformaciones de 6, la muerte de 12 y
+        /// 4 tentáculos de 8. El núcleo (punto débil) y los vasos los arma el script al empezar.
+        /// </summary>
+        private GameObject BuildHomunculus()
+        {
+            EnemyData d = data.HomunculoJefe;
+            GameObject root = BossRoot("Homunculo_Final", d, out Transform v, out EnemyHealth health);
+            var idle = new Sprite[4][];
+            var attack = new Sprite[4][];
+            for (int i = 0; i < 4; i++)
+            {
+                idle[i] = LoadBossFrames(HomunculusArt, $"Homunculo{i + 1}_Normal", HomunculusPpu, HomunculusPivot[i]);
+                attack[i] = LoadBossFrames(HomunculusArt, $"Homunculo{i + 1}_Ataca", HomunculusPpu, HomunculusPivot[i]);
+            }
+            var change = new Sprite[3][];
+            for (int i = 0; i < 3; i++)
+                change[i] = LoadBossFrames(HomunculusArt, $"Homunculo{i + 1}_Cambio", HomunculusPpu, HomunculusChangePivot[i]);
+            Sprite[] death = LoadBossFrames(HomunculusArt, "Homunculo4_Derrotado", HomunculusPpu, new Vector2(0.5f, 0.045f));
+            var tentacles = new Sprite[4][];
+            for (int i = 0; i < 4; i++)
+                tentacles[i] = LoadBossFrames(HomunculusArt, TentacleSheets[i], 120f, new Vector2(TentacleCrackX[i], 0.025f));
+
+            SpriteRenderer drawn;
+            if (idle[0].Length > 0)
+            {
+                drawn = SetupUtils.SpriteChild(v, "Dibujo", idle[0][0], Color.white, Vector3.zero, Vector2.one, 3);
+            }
+            else
+            {
+                // Sin dibujo: una masa de células con su núcleo (el script anima igual el cuerpo).
+                Color line = new Color(0.22f, 0.05f, 0.2f);
+                SetupUtils.SpriteChild(v, "Contorno", PlaceholderArt.Circle, line, new Vector3(0f, 2f, 0f), new Vector2(5f, 4.2f), 1);
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i * Mathf.PI / 3f;
+                    SetupUtils.SpriteChild(v, "Bulto" + i, PlaceholderArt.Circle, new Color(0.85f, 0.5f, 0.8f),
+                        new Vector3(Mathf.Cos(a) * 1.6f, 2f + Mathf.Sin(a) * 1.3f, 0f), Vector2.one * 1.6f, 2);
+                }
+                drawn = SetupUtils.SpriteChild(v, "Dibujo", PlaceholderArt.Circle, new Color(0.8f, 0.45f, 0.85f), new Vector3(0f, 2f, 0f), new Vector2(4.6f, 3.8f), 3);
+            }
+            SetupUtils.SetRefArray(health, "flashRenderers", new Object[] { drawn });
+            SetHurtbox(root.AddComponent<Hurtbox>(), new Vector2(0f, 1.8f), new Vector2(4.6f, 3.6f));
+
+            var boss = root.AddComponent<HomunculusBoss>();
+            SetupUtils.SetRef(boss, "visual", v);
+            SetupUtils.SetRef(boss, "art", drawn);
+            for (int i = 0; i < 4; i++)
+            {
+                SetupUtils.SetRefArray(boss, $"idle{i + 1}", idle[i]);
+                SetupUtils.SetRefArray(boss, $"attack{i + 1}", attack[i]);
+                SetupUtils.SetRefArray(boss, $"tentacle{i + 1}", tentacles[i]);
+            }
+            for (int i = 0; i < 3; i++) SetupUtils.SetRefArray(boss, $"change{i + 1}", change[i]);
+            SetupUtils.SetRefArray(boss, "death", death);
+            SetupUtils.SetRef(boss, "clonePrefab", HomunculoClon);
+            SetupUtils.SetRef(boss, "vesselNodeData", data.HomunculoVasoNodo);
+            return root;
+        }
+
+        /// <summary>Clon de la mitosis (Art/Jefes/Homunculo/Clon_*.png, mira a la derecha): camina a la masa o te caza.</summary>
+        private GameObject BuildHomunculusClone()
+        {
+            EnemyData d = data.HomunculoClon;
+            var root = new GameObject("Homunculo_Clon");
+            root.layer = PhysicsLayers.Enemy;
+            root.AddComponent<SortingGroup>().sortingOrder = 5;
+            Transform v = SetupUtils.Child(root.transform, "Visual", Vector3.zero).transform;
+            var health = root.AddComponent<EnemyHealth>();
+            SetupUtils.SetRef(health, "data", d);
+            SetupUtils.SetRef(health, "effectivenessTable", data.Table);
+
+            const float ppu = 165f;
+            Vector2 pivot = new Vector2(0.54f, 0.02f);
+            Sprite walk1 = LoadArtSprite($"{HomunculusArt}/Clon_Camina01.png", ppu, pivot);
+            Sprite walk2 = LoadArtSprite($"{HomunculusArt}/Clon_Camina02.png", ppu, pivot);
+            Sprite hurt = LoadArtSprite($"{HomunculusArt}/Clon_Dano.png", ppu, pivot);
+            Sprite pop = LoadArtSprite($"{HomunculusArt}/Clon_Revienta.png", ppu, pivot);
+            var flash = new System.Collections.Generic.List<Object>();
+            SpriteRenderer drawn = SetupUtils.SpriteChild(v, "Dibujo", walk1, Color.white, Vector3.zero, Vector2.one, 3);
+            flash.Add(drawn);
+            if (walk1 == null)
+            {
+                // Sin dibujo: bolita de células con ojitos (no se voltea, pero se entiende).
+                flash.Add(SetupUtils.SpriteChild(v, "Contorno", PlaceholderArt.Circle, new Color(0.22f, 0.05f, 0.2f), new Vector3(0f, 0.55f, 0f), new Vector2(1.25f, 1.05f), 1));
+                flash.Add(SetupUtils.SpriteChild(v, "Cuerpo", PlaceholderArt.Circle, d.tint, new Vector3(0f, 0.55f, 0f), new Vector2(1.1f, 0.92f), 2));
+                SetupUtils.SpriteChild(v, "Nucleo", PlaceholderArt.Circle, new Color(0.65f, 0.25f, 0.9f), new Vector3(0f, 0.62f, 0f), Vector2.one * 0.42f, 4);
+                for (int s = -1; s <= 1; s += 2)
+                    SetupUtils.SpriteChild(v, "Pata", PlaceholderArt.Circle, new Color(0.22f, 0.05f, 0.2f), new Vector3(s * 0.3f, 0.08f, 0f), new Vector2(0.3f, 0.18f), 1);
+            }
+            SetupUtils.SetRefArray(health, "flashRenderers", flash.ToArray());
+            SetHurtbox(root.AddComponent<Hurtbox>(), new Vector2(0f, 0.55f), new Vector2(1.25f, 1f));
+
+            var clone = root.AddComponent<HomunculusClone>();
+            SetupUtils.SetRef(clone, "art", drawn);
+            SetupUtils.SetRef(clone, "walk1", walk1);
+            SetupUtils.SetRef(clone, "walk2", walk2);
+            SetupUtils.SetRef(clone, "hurt", hurt);
+            SetupUtils.SetRef(clone, "pop", pop);
             return root;
         }
 

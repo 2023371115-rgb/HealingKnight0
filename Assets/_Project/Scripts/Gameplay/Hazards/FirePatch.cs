@@ -17,6 +17,8 @@ namespace HealingKnight.Gameplay.Hazards
     {
         private float width, life, maxLife, damage, tick, emit;
         private SpriteRenderer[] flames;
+        private bool tinted;
+        private Color tint;
 
         public static FirePatch Spawn(Vector2 floorPoint, float width, float duration, float damage)
         {
@@ -27,13 +29,24 @@ namespace HealingKnight.Gameplay.Hazards
             return f;
         }
 
+        /// <summary>Charco de otro color (el morado de las bolas mutadas del Homúnculo).</summary>
+        public static FirePatch Spawn(Vector2 floorPoint, float width, float duration, float damage, Color color)
+        {
+            FirePatch f = Spawn(floorPoint, width, duration, damage);
+            f.tinted = true;
+            f.tint = color;
+            f.name = "Charco mutado";
+            return f;
+        }
+
         private void Start()
         {
             flames = new SpriteRenderer[4];
+            Color c = tinted ? new Color(tint.r, tint.g, tint.b, 0.85f) : new Color(0.3f, 0.7f, 1f, 0.85f);
             for (int i = 0; i < flames.Length; i++)
             {
                 float x = Mathf.Lerp(-width * 0.4f, width * 0.4f, i / 3f);
-                flames[i] = CodeSprites.Add(transform, CodeSprites.Glow, new Color(0.3f, 0.7f, 1f, 0.85f), 46,
+                flames[i] = CodeSprites.Add(transform, CodeSprites.Glow, c, 46,
                     new Vector2(x, 0.6f), new Vector2(width * 0.45f, 1.6f), "Llama");
             }
         }
@@ -55,7 +68,9 @@ namespace HealingKnight.Gameplay.Hazards
             if (emit <= 0f)
             {
                 emit = 0.07f;
-                ParticleFX.Fire(new Vector2(transform.position.x + Random.Range(-width * 0.45f, width * 0.45f), transform.position.y + 0.3f), 2);
+                Vector2 at = new Vector2(transform.position.x + Random.Range(-width * 0.45f, width * 0.45f), transform.position.y + 0.3f);
+                if (tinted) ParticleFX.Play(ParticleFX.Kind.Fire, at, Color.Lerp(tint, Color.white, Random.value * 0.4f), 2);
+                else ParticleFX.Fire(at, 2);
             }
 
             if (tick > 0f) { tick -= dt; return; }

@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using HealingKnight.Core.Flow;
 using HealingKnight.Core.Progression;
 using TMPro;
@@ -120,9 +122,21 @@ namespace HealingKnight.UI
 
             if (focus == null) focus = back;
 
-            // FINAL del juego: la primera vez que los cuatro sistemas quedan desinfectados.
-            bool allDone = catalog.systems.Count > 0 && catalog.systems.TrueForAll(sys => sys == null || progress.IsSystemCompleted(sys));
-            if (allDone && !GameSession.Save.endingSeen) BuildEnding(canvas.transform);
+            // JEFE FINAL: el Paciente 000 (arriba). Al terminar los cuatro sistemas sale la ALERTA (una vez) y, al vencerlo,
+            // el FINAL con los créditos.
+            LevelData final = catalog.finalLevel;
+            if (final != null) BuildFinalButton(canvas.transform, final, progress);
+            if (final != null && progress.IsLevelCompleted(final))
+            {
+                if (!GameSession.Save.finalEndingSeen) BuildEnding(canvas.transform, catalog);
+            }
+            else if (final != null && progress.IsFinalUnlocked() && !GameSession.Save.finalAlertSeen) BuildFinalAlert(canvas.transform, final);
+            else if (final == null)
+            {
+                // Sin jefe final en el catálogo (proyecto viejo): el final de siempre al terminar los cuatro sistemas.
+                bool allDone = catalog.systems.Count > 0 && catalog.systems.TrueForAll(sys => sys == null || progress.IsSystemCompleted(sys));
+                if (allDone && !GameSession.Save.endingSeen) BuildEnding(canvas.transform, catalog);
+            }
 
             Image fade = UIFactory.Panel(canvas.transform, "Fundido", Color.black);
             UIFactory.Stretch(fade.rectTransform);
@@ -130,46 +144,299 @@ namespace HealingKnight.UI
             fade.gameObject.AddComponent<UIFadeIn>();
         }
 
+        // ================================================================== jefe final y final del juego
+
+        private static readonly Color FinalPurple = new Color(0.62f, 0.28f, 0.88f);
+
         /// <summary>
-        /// Pantalla del FINAL: el paciente está sano. Cuenta qué hizo el caballero en cada sistema, recuerda que solo un
-        /// médico puede recetar y deja seguir explorando (secretos, bestiario).
+        /// CRÉDITOS del final. Edítalos aquí (cada renglón es una línea; &lt;b&gt;negritas&lt;/b&gt; para los nombres y
+        /// &lt;size=130%&gt; para los títulos). Se ven pasando de abajo hacia arriba al elegir "Créditos".
         /// </summary>
-        private void BuildEnding(Transform parent)
+        public const string Credits =
+            "<size=150%><b>HEALING KNIGHT</b></size>\n" +
+            "Un viaje por el cuerpo humano\n\n\n" +
+            "<size=120%><b>Idea, diseño y dirección</b></size>\n" +
+            "(escribe aquí los nombres del equipo)\n\n" +
+            "<size=120%><b>Programación</b></size>\n" +
+            "(nombres)\n\n" +
+            "<size=120%><b>Arte de personajes, jefes y fondos</b></size>\n" +
+            "(nombres)\n\n" +
+            "<size=120%><b>Música y sonidos</b></size>\n" +
+            "(nombres)\n\n" +
+            "<size=120%><b>Pruebas</b></size>\n" +
+            "(nombres)\n\n" +
+            "<size=120%><b>Gracias a</b></size>\n" +
+            "Todos los que jugaron, probaron y opinaron\n\n\n" +
+            "Información educativa: solo un MÉDICO puede decir qué tienes y qué medicina tomar.\n" +
+            "Nunca te automediques.\n\n\n" +
+            "<size=130%><b>¡Gracias por jugar!</b></size>";
+
+        private Button finalButton;
+
+        /// <summary>
+        /// Botón del PACIENTE 000 (arriba, entre el título y las fórmulas): con candado hasta terminar los cuatro sistemas,
+        /// morado y resaltado cuando se abre, con palomita al vencerlo.
+        /// </summary>
+        private void BuildFinalButton(Transform parent, LevelData final, ProgressService progress)
         {
-            Image shade = UIFactory.Panel(parent, "Final", new Color(0.05f, 0.01f, 0.04f, 0.94f));
+            bool unlocked = progress.IsFinalUnlocked();
+            bool done = progress.IsLevelCompleted(final);
+            Color color = done ? Color.Lerp(FinalPurple, Panel, 0.45f) : unlocked ? FinalPurple : new Color(0.3f, 0.26f, 0.32f);
+            Button button = CartoonUI.Button(parent, "", () => GameSession.StartLevel(final), new Vector2(420f, 84f), color, 26f);
+            UIFactory.Place((RectTransform)button.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(120f, -26f), new Vector2(420f, 84f));
+            button.interactable = unlocked && final.HasScene;
+            finalButton = button;
+            if (unlocked && !done)
+            {
+                CartoonButton juicy = button.GetComponent<CartoonButton>();
+                if (juicy != null) juicy.Highlight = true;
+                focus = button;   // la siguiente misión
+            }
+            Transform body = button.transform.Find("Relleno");
+            if (body == null) return;
+
+            var icon = new GameObject("Icono", typeof(RectTransform));
+            icon.transform.SetParent(body, false);
+            UIFactory.Place(UIFactory.Rect(icon), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(42f, 0f), new Vector2(46f, 46f));
+            if (done) CartoonUI.CheckMark(icon.transform, 40f);
+            else if (!unlocked) CartoonUI.Padlock(icon.transform, 40f, TextDim);
+            else
+            {
+                // El núcleo morado del Homúnculo.
+                Image ring = CartoonUI.Image(icon.transform, "Borde", CartoonUI.Circle, CartoonUI.Outline);
+                UIFactory.Stretch(ring.rectTransform);
+                Image core = CartoonUI.Image(icon.transform, "Nucleo", CartoonUI.Circle, new Color(0.88f, 0.45f, 1f));
+                UIFactory.Stretch(core.rectTransform, 5f);
+            }
+
+            TextMeshProUGUI text = body.GetComponentInChildren<TextMeshProUGUI>();
+            if (text == null) return;
+            text.outlineWidth = 0f;
+            text.fontMaterial.DisableKeyword(ShaderUtilities.Keyword_Underlay);
+            string sub = done ? "Extirpado" : unlocked ? "¡JEFE FINAL!" : "Termina los 4 sistemas";
+            string subColor = done ? "C9FFD8" : unlocked ? "FFE27A" : "DDD5DB";
+            text.text = $"PACIENTE 000\n<size=68%><color=#{subColor}>{sub}</color></size>";
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            text.color = unlocked || done ? Color.white : TextDim;
+            text.rectTransform.offsetMin = new Vector2(80f, 0f);
+            text.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            text.lineSpacing = -12f;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 15f;
+            text.fontSizeMax = 26f;
+        }
+
+        /// <summary>
+        /// ALERTA (una sola vez, al terminar los cuatro sistemas): NODO encontró algo más en los análisis. Abre el jefe final.
+        /// </summary>
+        private void BuildFinalAlert(Transform parent, LevelData final)
+        {
+            Button behind = finalButton != null ? finalButton : focus;
+            Image shade = UIFactory.Panel(parent, "AlertaPaciente000", new Color(0.06f, 0.01f, 0.07f, 0.95f));
+            UIFactory.Stretch(shade.rectTransform);
+            Image glow = CartoonUI.Image(shade.transform, "Luz", CartoonUI.Glow, new Color(0.75f, 0.3f, 1f, 0.35f));
+            UIFactory.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1600f, 900f));
+
+            Sprite face = Resources.Load<Sprite>("Nodo/Nodo_Alerta");
+            if (face != null)
+            {
+                Image nodo = CartoonUI.Image(shade.transform, "Nodo", face, Color.white);
+                nodo.preserveAspect = true;
+                UIFactory.Place(nodo.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(190f, 190f));
+            }
+
+            TextMeshProUGUI title = CartoonUI.Text(shade.transform, "¡ALERTA, CABALLERO!", 72f, new Color(1f, 0.6f, 0.9f), true, TextAlignmentOptions.Center, 0.2f);
+            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -262f), new Vector2(1600f, 100f));
+
+            string story =
+                "Los cuatro sistemas están limpios... pero en los análisis del paciente apareció algo más.\n\n" +
+                "No es un germen y no vino de fuera: son células del PROPIO cuerpo que dejaron de obedecer y no paran de crecer. " +
+                "Y ya mandaron pedacitos a otros órganos.\n\n" +
+                "Le pusimos un nombre: <b><color=#D98CFF>PACIENTE 000</color></b>. Es lo último que falta... y lo más difícil. " +
+                "Ahí vas a necesitar TODO lo que aprendiste en el viaje.";
+            TextMeshProUGUI body = CartoonUI.Text(shade.transform, story, 30f, TextSoft, false, TextAlignmentOptions.Center, 0f);
+            body.enableAutoSizing = true;
+            body.fontSizeMin = 20f;
+            body.fontSizeMax = 30f;
+            UIFactory.Place(body.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(1400f, 380f));
+
+            Button go = CartoonUI.Button(shade.transform, "¡Vamos!", () =>
+            {
+                MarkAlertSeen();
+                GameSession.StartLevel(final);
+            }, new Vector2(360f, 84f), FinalPurple, 34f);
+            UIFactory.Place((RectTransform)go.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-210f, 80f), new Vector2(360f, 84f));
+            Button later = CartoonUI.Button(shade.transform, "Después", () =>
+            {
+                MarkAlertSeen();
+                Destroy(shade.gameObject);
+                UIFactory.Select(behind);
+            }, new Vector2(300f, 84f), new Color(0.42f, 0.25f, 0.4f), 30f);
+            UIFactory.Place((RectTransform)later.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(210f, 80f), new Vector2(300f, 84f));
+            go.interactable = final.HasScene;
+            focus = go;
+        }
+
+        private static void MarkAlertSeen()
+        {
+            GameSession.Save.finalAlertSeen = true;
+            SaveSystem.Write(GameSession.Save);
+        }
+
+        /// <summary>
+        /// Pantalla del FINAL: el paciente está sano. Las luces de los cuatro sistemas (y la del Paciente 000) se encienden
+        /// una por una; cuenta qué hizo el caballero, recuerda que solo un médico puede recetar y ofrece los CRÉDITOS.
+        /// </summary>
+        private void BuildEnding(Transform parent, GameCatalog catalog)
+        {
+            Button behind = finalButton != null ? finalButton : focus;
+            bool withFinal = catalog.finalLevel != null;
+            Image shade = UIFactory.Panel(parent, "Final", new Color(0.05f, 0.01f, 0.04f, 0.95f));
             UIFactory.Stretch(shade.rectTransform);
             Image glow = CartoonUI.Image(shade.transform, "Luz", CartoonUI.Glow, new Color(1f, 0.75f, 0.45f, 0.35f));
             UIFactory.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 160f), new Vector2(1600f, 900f));
 
             TextMeshProUGUI title = CartoonUI.Text(shade.transform, "¡PACIENTE 001: SANO!", 76f, CartoonUI.Cream, true, TextAlignmentOptions.Center, 0.2f);
-            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1600f, 110f));
+            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(1600f, 110f));
+
+            // Las luces de los sistemas (y el Paciente 000) se encienden una por una.
+            var row = new GameObject("LucesSistemas", typeof(RectTransform));
+            row.transform.SetParent(shade.transform, false);
+            UIFactory.Place(UIFactory.Rect(row), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1600f, 150f));
+            UIFactory.HorizontalLayout(row, 24f);
+            var lights = new List<Image>();
+            var colors = new List<Color>();
+            foreach (SystemData s in catalog.systems)
+                if (s != null) AddLight(row.transform, s.displayName.Replace("Sistema ", ""), s.mapColor, lights, colors);
+            if (withFinal) AddLight(row.transform, "Paciente 000", FinalPurple, lights, colors);
+            StartCoroutine(LightUp(lights, colors));
 
             string story =
                 "Los patógenos entraron en cápsulas y se escondieron en todo el cuerpo... y el caballero los fue a buscar uno por uno.\n\n" +
                 "<b>Digestivo:</b> sacaste a H. pylori del estómago, a la tenia y a la lombriz de los intestinos.\n" +
                 "<b>Respiratorio:</b> limpiaste la nariz, la tráquea y los pulmones (¡hasta la tuberculosis!).\n" +
                 "<b>Nervioso:</b> protegiste la médula, el cerebro y el hipocampo de la rabia.\n" +
-                "<b>Circulatorio:</b> filtraste el bazo, diste la vuelta completa por arterias y venas, le devolviste el ritmo al corazón " +
-                "y deshiciste el gran trombo antes de que llegara al cerebro.\n\n" +
-                "Recuerda: en la vida real solo un MÉDICO puede decir qué tienes y qué medicina tomar. Lo demás depende de ti: " +
-                "lávate las manos, come bien, muévete, vacúnate y descansa.";
+                "<b>Circulatorio:</b> filtraste el bazo, le devolviste el ritmo al corazón y deshiciste el gran trombo.\n" +
+                (withFinal ? "<b>Paciente 000:</b> y al final venciste al Homúnculo, un tumor hecho con las células del propio paciente, hasta en sus metástasis.\n" : "") +
+                "\nRecuerda: en la vida real solo un MÉDICO puede decir qué tienes y qué medicina tomar. Lo demás depende de ti: " +
+                "lávate las manos, come bien, muévete, vacúnate, cuídate del sol y descansa.";
             TextMeshProUGUI body = CartoonUI.Text(shade.transform, story, 28f, TextSoft, false, TextAlignmentOptions.Center, 0f);
-            UIFactory.Place(body.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1500f, 560f));
+            body.enableAutoSizing = true;
+            body.fontSizeMin = 18f;
+            body.fontSizeMax = 28f;
+            UIFactory.Place(body.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1500f, 470f));
 
             TextMeshProUGUI thanks = CartoonUI.Text(shade.transform, "¡Gracias por jugar Healing Knight!  ·  Te faltan secretos y fichas del bestiario por encontrar.",
                 24f, CartoonUI.Sky, false, TextAlignmentOptions.Center, 0f);
-            UIFactory.Place(thanks.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(1600f, 40f));
+            UIFactory.Place(thanks.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 180f), new Vector2(1600f, 40f));
 
-            Button close = null;
-            close = CartoonUI.Button(shade.transform, "Seguir explorando", () =>
+            Button credits = CartoonUI.Button(shade.transform, "Créditos", () => ShowCredits(shade.transform), new Vector2(320f, 84f), new Color(0.35f, 0.45f, 0.7f), 32f);
+            UIFactory.Place((RectTransform)credits.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-250f, 70f), new Vector2(320f, 84f));
+            Button close = CartoonUI.Button(shade.transform, "Seguir explorando", () =>
             {
                 GameSession.Save.endingSeen = true;
+                GameSession.Save.finalEndingSeen = true;
                 SaveSystem.Write(GameSession.Save);
                 Destroy(shade.gameObject);
-                UIFactory.Select(focus);
+                UIFactory.Select(behind);
             }, new Vector2(440f, 84f), new Color(0.3f, 0.6f, 0.45f), 34f);
-            UIFactory.Place((RectTransform)close.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 80f), new Vector2(440f, 84f));
+            UIFactory.Place((RectTransform)close.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(170f, 70f), new Vector2(440f, 84f));
             focus = close;
+        }
+
+        /// <summary>Una "luz" del final: círculo apagado con el nombre abajo (LightUp la enciende con su color).</summary>
+        private static void AddLight(Transform row, string label, Color color, List<Image> lights, List<Color> colors)
+        {
+            var item = new GameObject("Luz_" + label, typeof(RectTransform));
+            item.transform.SetParent(row, false);
+            UIFactory.Rect(item).sizeDelta = new Vector2(250f, 150f);
+            Image halo = CartoonUI.Image(item.transform, "Halo", CartoonUI.Glow, new Color(color.r, color.g, color.b, 0f));
+            UIFactory.Place(halo.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(190f, 190f));
+            Image ring = CartoonUI.Image(item.transform, "Borde", CartoonUI.Circle, CartoonUI.Outline);
+            UIFactory.Place(ring.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(92f, 92f));
+            Image fill = CartoonUI.Image(ring.transform, "Luz", CartoonUI.Circle, new Color(0.2f, 0.16f, 0.2f));
+            UIFactory.Stretch(fill.rectTransform, 7f);
+            TextMeshProUGUI name = CartoonUI.Text(item.transform, label, 24f, TextDim, false, TextAlignmentOptions.Center, 0f);
+            name.enableAutoSizing = true;
+            name.fontSizeMin = 16f;
+            name.fontSizeMax = 24f;
+            UIFactory.Place(name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(250f, 40f));
+            lights.Add(fill);
+            colors.Add(color);
+        }
+
+        /// <summary>Enciende las luces una por una (con un saltito y su halo). Corre en tiempo real.</summary>
+        private static IEnumerator LightUp(List<Image> lights, List<Color> colors)
+        {
+            yield return new WaitForSecondsRealtime(0.6f);
+            for (int i = 0; i < lights.Count; i++)
+            {
+                Image fill = lights[i];
+                if (fill == null) yield break;
+                Transform ring = fill.transform.parent;
+                Image halo = ring.parent.Find("Halo")?.GetComponent<Image>();
+                TextMeshProUGUI name = ring.parent.GetComponentInChildren<TextMeshProUGUI>();
+                Color from = fill.color, to = colors[i];
+                float k = 0f;
+                while (k < 1f)
+                {
+                    if (fill == null) yield break;
+                    k = Mathf.Min(1f, k + Time.unscaledDeltaTime / 0.45f);
+                    fill.color = Color.Lerp(from, to, k);
+                    float pop = 1f + Mathf.Sin(k * Mathf.PI) * 0.25f;
+                    ring.localScale = new Vector3(pop, pop, 1f);
+                    if (halo != null) halo.color = new Color(to.r, to.g, to.b, 0.55f * k);
+                    if (name != null) name.color = Color.Lerp(TextDim, CartoonUI.Cream, k);
+                    yield return null;
+                }
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+        }
+
+        /// <summary>Los CRÉDITOS (const Credits) pasando de abajo hacia arriba, con un botón para volver.</summary>
+        private void ShowCredits(Transform parent)
+        {
+            Button behind = focus;
+            Image shade = UIFactory.Panel(parent, "Creditos", new Color(0.03f, 0.01f, 0.03f, 0.97f));
+            UIFactory.Stretch(shade.rectTransform);
+            var view = new GameObject("Vista", typeof(RectTransform));
+            view.transform.SetParent(shade.transform, false);
+            RectTransform vr = UIFactory.Place(UIFactory.Rect(view), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(1400f, 860f));
+            view.AddComponent<RectMask2D>();
+            TextMeshProUGUI roll = CartoonUI.Text(view.transform, Credits, 34f, CartoonUI.Cream, false, TextAlignmentOptions.Top, 0f);
+            RectTransform rr = roll.rectTransform;
+            rr.anchorMin = new Vector2(0f, 1f);
+            rr.anchorMax = new Vector2(1f, 1f);
+            rr.pivot = new Vector2(0.5f, 1f);
+            rr.sizeDelta = new Vector2(0f, 2400f);
+            Button back = null;
+            back = CartoonUI.Button(shade.transform, "Volver", () =>
+            {
+                Destroy(shade.gameObject);
+                UIFactory.Select(behind);
+            }, new Vector2(280f, 80f), new Color(0.42f, 0.25f, 0.4f), 30f);
+            UIFactory.Place((RectTransform)back.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(280f, 80f));
+            UIFactory.Select(back);
+            StartCoroutine(RollCredits(roll, vr));
+        }
+
+        private static IEnumerator RollCredits(TextMeshProUGUI roll, RectTransform view)
+        {
+            yield return null;   // que TMP mida el texto
+            if (roll == null) yield break;
+            float height = Mathf.Max(roll.preferredHeight, 100f);
+            RectTransform rr = roll.rectTransform;
+            rr.sizeDelta = new Vector2(0f, height);
+            float from = -view.rect.height, to = height;   // entra por abajo y sale por arriba
+            float y = from;
+            while (roll != null)
+            {
+                y += 70f * Time.unscaledDeltaTime;
+                if (y > to) y = from;   // vuelve a empezar
+                rr.anchoredPosition = new Vector2(0f, y);
+                yield return null;
+            }
         }
 
         /// <summary>El primer órgano jugable que no se ha completado (en el orden del catálogo).</summary>

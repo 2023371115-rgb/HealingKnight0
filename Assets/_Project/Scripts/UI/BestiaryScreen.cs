@@ -24,10 +24,12 @@ namespace HealingKnight.UI
     {
         public static bool IsOpen { get; private set; }
 
-        private static readonly string[] Systems = { "Digestivo", "Respiratorio", "Nervioso", "Circulatorio" };
+        // La quinta pestaña es la del jefe final (DataSetup.FinalBestiaryTab).
+        private static readonly string[] Systems = { "Digestivo", "Respiratorio", "Nervioso", "Circulatorio", "Paciente 000" };
         private static readonly Color[] SystemColors =
         {
-            new Color(0.95f, 0.55f, 0.3f), new Color(0.4f, 0.75f, 1f), new Color(0.7f, 0.5f, 1f), new Color(1f, 0.35f, 0.4f)
+            new Color(0.95f, 0.55f, 0.3f), new Color(0.4f, 0.75f, 1f), new Color(0.7f, 0.5f, 1f), new Color(1f, 0.35f, 0.4f),
+            new Color(0.75f, 0.38f, 0.95f)
         };
         private static readonly Color Panel = new Color(0.27f, 0.12f, 0.22f, 1f);
         private static readonly Color Dim = new Color(1f, 0.9f, 0.92f, 0.65f);
@@ -132,10 +134,15 @@ namespace HealingKnight.UI
             tabRow.transform.SetParent(canvas.transform, false);
             UIFactory.Place(UIFactory.Rect(tabRow), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -150f), new Vector2(1000f, 80f));
             UIFactory.HorizontalLayout(tabRow, 14f, TextAnchor.MiddleLeft);
+            // El ancho de cada pestaña sale de cuántas hay (caben en la misma fila de 1000).
+            float tabWidth = (1000f - (Systems.Length - 1) * 14f) / Systems.Length;
             for (int i = 0; i < Systems.Length; i++)
             {
                 int captured = i;
-                tabs.Add(CartoonUI.Button(tabRow.transform, Systems[i], () => ShowTab(captured), new Vector2(238f, 72f), SystemColors[i] * 0.75f, 27f));
+                Button tabButton = CartoonUI.Button(tabRow.transform, Systems[i], () => ShowTab(captured), new Vector2(tabWidth, 72f), SystemColors[i] * 0.75f, 25f);
+                TextMeshProUGUI tabText = tabButton.GetComponentInChildren<TextMeshProUGUI>();
+                if (tabText != null) { tabText.enableAutoSizing = true; tabText.fontSizeMin = 16f; tabText.fontSizeMax = 25f; tabText.textWrappingMode = TextWrappingModes.NoWrap; }
+                tabs.Add(tabButton);
             }
 
             // Cuadrícula de fichas.
@@ -228,6 +235,9 @@ namespace HealingKnight.UI
 
         private int TabOfCurrentLevel()
         {
+            // En la pelea final (pausa): la pestaña del Paciente 000.
+            if (GameSession.Catalog != null && GameSession.CurrentLevel != null && GameSession.CurrentLevel == GameSession.Catalog.finalLevel)
+                return Systems.Length - 1;
             SystemData sys = GameSession.CurrentSystem;
             if (sys == null) return 0;
             for (int i = 0; i < Systems.Length; i++)

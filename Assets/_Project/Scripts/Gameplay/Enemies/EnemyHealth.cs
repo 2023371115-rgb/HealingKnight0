@@ -37,6 +37,13 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>La vida no baja de este valor (0..1 de la vida máxima). Lo usa un jefe que huye en vez de morir.</summary>
         public float HealthFloor01 { get; set; }
 
+        /// <summary>
+        /// Multiplicador extra para cada golpe (después de la tabla de efectividad). Lo usan los jefes con PUNTO DÉBIL o
+        /// RESISTENCIA (el Homúnculo: el núcleo recibe todo, el resto la mitad; el medicamento resistido, un cuarto).
+        /// null = sin cambio. Si devuelve 0, el golpe rebota como si fuera ineficaz.
+        /// </summary>
+        public Func<DamageInfo, float> DamageScale { get; set; }
+
         /// <summary>MARCADO por un anticuerpo (opsonizado): mientras dure, tus golpes y balas le hacen el DOBLE.</summary>
         public bool IsMarked => Time.time < markedUntil;
         private float markedUntil;
@@ -138,6 +145,7 @@ namespace HealingKnight.Gameplay.Enemies
             }
 
             if (amount > 0f && IsMarked && info.sourceTeam == Team.Player) amount *= 2f;   // marcado: el doble
+            if (amount > 0f && DamageScale != null) amount *= Mathf.Max(0f, DamageScale(info));
 
             if (amount <= 0f)
             {

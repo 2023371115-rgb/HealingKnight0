@@ -129,6 +129,30 @@ namespace HealingKnight.Tests
         }
 
         [Test]
+        public void JefeFinal_SeAbreSoloAlTerminarTodosLosSistemas()
+        {
+            LevelData final = Level("final", "Final_Homunculo");
+            catalog.finalLevel = final;
+            var save = new SaveData();
+            var progress = new ProgressService(catalog, save);
+
+            Assert.IsFalse(progress.IsLevelPlayable(final));
+            progress.CompleteLevel(boca);
+            progress.CompleteLevel(estomago);
+            Assert.IsFalse(progress.IsLevelPlayable(final), "Falta el segundo sistema");
+
+            // La tráquea no tiene escena; para el sistema cuenta igual al marcarla completada.
+            save.MarkLevelCompleted("traquea");
+            Assert.IsTrue(progress.IsFinalUnlocked());
+            Assert.IsTrue(progress.IsLevelPlayable(final));
+            Assert.AreEqual(final, catalog.FindLevelByScene("Final_Homunculo"));
+            Assert.IsNull(catalog.FindSystemOf(final), "El jefe final no es de ningún sistema");
+
+            Assert.IsTrue(progress.CompleteLevel(final));
+            Assert.IsTrue(progress.IsLevelCompleted(final));
+        }
+
+        [Test]
         public void Guardado_SobreviveSerializacionJson()
         {
             var save = new SaveData();
@@ -136,8 +160,12 @@ namespace HealingKnight.Tests
             save.AddFormula("digestivo");
             save.prologueSeen = true;
             save.AddSecret("pasaje");
+            save.finalAlertSeen = true;
+            save.finalEndingSeen = true;
 
             SaveData loaded = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(save));
+            Assert.IsTrue(loaded.finalAlertSeen);
+            Assert.IsTrue(loaded.finalEndingSeen);
             Assert.IsTrue(loaded.IsLevelCompleted("boca"));
             Assert.IsTrue(loaded.prologueSeen);
             CollectionAssert.Contains(loaded.formulas, "digestivo");

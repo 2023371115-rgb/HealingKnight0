@@ -33,7 +33,7 @@ namespace HealingKnight.Gameplay.Audio
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (mode == LoadSceneMode.Additive) return;
-            string name = scene.name ?? "";
+            string name = Music.AudioSceneFor(scene.name ?? "");
             int cut = name.IndexOf('_');
             string system = cut > 0 ? name.Substring(0, cut) : name;
             target = Sfx.LoadFirst("Ambiente_" + name, "Ambiente_" + system);

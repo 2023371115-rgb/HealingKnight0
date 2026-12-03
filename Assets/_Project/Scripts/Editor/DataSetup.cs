@@ -36,6 +36,8 @@ namespace HealingKnight.EditorTools
         public EnemyData Embolo, GranTromboJefe;
         public EnemyData EColi, CalculoJefe, Leptospira, Cercaria, Proteus, ProteusColonia;
         public LevelData CirculatorioBazo, CirculatorioArteriasVenas, CirculatorioCorazon, CirculatorioRinon;
+        public EnemyData HomunculoJefe, HomunculoClon, HomunculoSemilla, HomunculoNodulo, HomunculoVasoNodo;
+        public LevelData FinalPaciente000;
 
         public void Run()
         {
@@ -52,6 +54,7 @@ namespace HealingKnight.EditorTools
             CreateHeartEnemies();
             CreateThrombusEnemies();
             CreateKidneyEnemies();
+            CreateFinalEnemies();
             CreateOffspring();
             CreateRunStats();
             CreateCatalog();
@@ -853,6 +856,78 @@ namespace HealingKnight.EditorTools
             });
         }
 
+        /// <summary>
+        /// JEFE FINAL (Paciente 000): el Homúnculo, los clones de su mitosis, las semillas de la metástasis, los nódulos de la
+        /// arteria y los nodos de sus vasos. Son células del propio paciente: TODA cápsula sirve; lo que importa es DÓNDE pegas.
+        /// </summary>
+        private void CreateFinalEnemies()
+        {
+            HomunculoJefe = Enemy("Jefe_Homunculo", e =>
+            {
+                e.displayName = "Homúnculo (Paciente 000)";
+                e.threat = ThreatType.Inflamacion;
+                e.biologia = "Un TUMOR: células del propio cuerpo que dejaron de obedecer y se dividen sin parar. No viene de fuera, por eso " +
+                    "al cuerpo le cuesta reconocerlo. Crece, MUTA (aprende a resistir un medicamento), se fabrica vasos para robar sangre " +
+                    "(angiogénesis) y manda pedacitos a otros órganos (metástasis). En el juego todo medicamento le sirve, pero solo en el " +
+                    "NÚCLEO le haces el daño completo.";
+                e.maxHealth = 2000f;
+                e.meleeDamageTakenMultiplier = 0.6f;
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 8;
+                e.attackDamage = 12f;
+                e.projectileColor = new Color(0.72f, 0.3f, 1f);
+                e.tint = new Color(0.8f, 0.45f, 0.85f);
+                AllMedications(e, Effectiveness.Effective, null);
+            });
+            HomunculoClon = Enemy("Homunculo_Clon", e =>
+            {
+                e.displayName = "Clon del Homúnculo";
+                e.threat = ThreatType.Inflamacion;
+                e.biologia = "MITOSIS: una célula se parte en dos copias iguales. Las del tumor lo hacen sin parar. En el juego los clones " +
+                    "regresan a la masa para hacerla crecer (y curarla): revéntalos antes.";
+                e.maxHealth = 14f;
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 0;
+                e.attackDamage = 6f;
+                e.tint = new Color(0.85f, 0.5f, 0.8f);
+                AllMedications(e, Effectiveness.Effective, null);
+            });
+            HomunculoSemilla = Enemy("Homunculo_Semilla", e =>
+            {
+                e.displayName = "Semilla de metástasis";
+                e.threat = ThreatType.Inflamacion;
+                e.biologia = "Células del tumor que viajaron por la sangre o la linfa a otro órgano y empezaron a crecer allá: eso es la " +
+                    "METÁSTASIS. Revienta la semilla para limpiar el órgano. La tos o el ácido no le hacen nada: hay que dispararle.";
+                e.maxHealth = 60f;
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 2;
+                e.attackDamage = 8f;
+                e.tint = new Color(0.8f, 0.45f, 0.85f);
+                AllMedications(e, Effectiveness.Effective, null);
+            });
+            HomunculoNodulo = Enemy("Homunculo_Nodulo", e =>
+            {
+                e.displayName = "Nódulo flotante";
+                e.threat = ThreatType.Inflamacion;
+                e.biologia = "Una semilla de metástasis que viaja con la sangre de la arteria. Flota y dispara a la nave.";
+                e.maxHealth = 30f;
+                e.movement = EnemyMovement.Flying;
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 1;
+                e.attackDamage = 8f;
+                e.tint = new Color(0.8f, 0.45f, 0.85f);
+                AllMedications(e, Effectiveness.Effective, null);
+            });
+            HomunculoVasoNodo = Enemy("Homunculo_VasoNodo", e =>
+            {
+                e.displayName = "Nodo del vaso";
+                e.threat = ThreatType.Inflamacion;
+                e.biologia = "ANGIOGÉNESIS: el tumor se fabrica sus propios vasos sanguíneos para robar sangre y crecer. Corta el vaso en su " +
+                    "nodo y deja de curarse (algunas medicinas reales hacen justo eso: no dejan que el tumor haga vasos).";
+                e.maxHealth = 35f;
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 0;
+                e.attackDamage = 0f;
+                e.tint = new Color(0.85f, 0.2f, 0.3f);
+                AllMedications(e, Effectiveness.Effective, null);
+            });
+        }
+
         /// <summary>El gran trombo (jefe del sistema) y los émbolos que suelta.</summary>
         private void CreateThrombusEnemies()
         {
@@ -1279,6 +1354,16 @@ namespace HealingKnight.EditorTools
                 UnityEditor.EditorUtility.SetDirty(circulatorio);
             }
 
+            // JEFE FINAL: no es de ningún sistema; se abre al terminar los cuatro (ProgressService.IsFinalUnlocked).
+            FinalPaciente000 = SetupUtils.LoadOrCreate<LevelData>($"{DataFolder}/Final/Final_Paciente000.asset", l =>
+            {
+                l.id = "final_paciente000";
+                l.displayName = "Paciente 000";
+                l.sceneName = FinalSceneName;
+                l.grantsFormula = false;
+                l.objective = FinalObjective;
+            });
+
             Catalog = SetupUtils.LoadOrCreate<GameCatalog>($"{DataFolder}/Resources/{GameCatalog.ResourcePath}.asset", c =>
             {
                 c.systems = new List<SystemData> { digestivo, respiratorio, nervioso, circulatorio };
@@ -1288,7 +1373,16 @@ namespace HealingKnight.EditorTools
                 Catalog.runStats = RunStats;
                 EditorUtility.SetDirty(Catalog);
             }
+            if (Catalog.finalLevel != FinalPaciente000)
+            {
+                Catalog.finalLevel = FinalPaciente000;
+                EditorUtility.SetDirty(Catalog);
+            }
         }
+
+        public const string FinalSceneName = "Final_Homunculo";
+        private const string FinalObjective = "JEFE FINAL. El Homúnculo: un tumor hecho con las células del propio paciente. Pégale en el NÚCLEO, " +
+            "entra a los portales de la METÁSTASIS, corta sus vasos y arma la FÓRMULA OMEGA con los cuatro orbes.";
 
         // ---------- Puntaje, vidas y canales de eventos (ScriptableObjects) ----------
 
@@ -1320,6 +1414,9 @@ namespace HealingKnight.EditorTools
 
         public Bestiary Bestiary;
 
+        /// <summary>La pestaña del bestiario del jefe final (BestiaryScreen la agrega como quinta).</summary>
+        public const string FinalBestiaryTab = "Paciente 000";
+
         private const string EnemyArt = "Assets/_Project/Art/Enemigos";
         private const string BossArt = "Assets/_Project/Art/Jefes";
 
@@ -1344,7 +1441,7 @@ namespace HealingKnight.EditorTools
             Bestiary = SetupUtils.LoadOrCreate<Bestiary>($"{DataFolder}/Resources/{Bestiary.ResourcePath}.asset", null);
             Bestiary.table = Table;
             Bestiary.medications = new List<MedicationData> { Antibiotico, Antiviral, Antiparasitario, Antiinflamatorio, Antihistaminico, Mucolitico, Anticonvulsivo, Anticoagulante };
-            const string D = "Digestivo", R = "Respiratorio", N = "Nervioso", C = "Circulatorio";
+            const string D = "Digestivo", R = "Respiratorio", N = "Nervioso", C = "Circulatorio", F = FinalBestiaryTab;
             const string CircArt = EnemyArt + "/Circulatorio";
             var list = new List<BestiaryEntry>
             {
@@ -1601,6 +1698,14 @@ namespace HealingKnight.EditorTools
                     "Antibióticos por más tiempo y, si hay una sonda o una piedra, cambiarla o quitarla.",
                     "Higiene, tomar agua y que las sondas se usen solo el tiempo necesario.",
                     ProteusColonia),
+
+                // ---- Paciente 000 (jefe final) ----
+                Ficha(F, "Paciente 000 (jefe final)", "Homúnculo", "Tumor maligno (cáncer)", "Jefe final · células propias", $"{BossArt}/Homunculo/Homunculo1_Normal01.png",
+                    "CÁNCER: células del propio cuerpo que dejan de seguir las reglas, se dividen sin parar y forman una masa (un tumor). No es un germen: NO se contagia.",
+                    "Hay muchísimos tipos de cáncer y son más comunes en adultos mayores (en niños es raro). Un tumor maligno puede mandar células a otros órganos: eso es la METÁSTASIS. Para crecer se fabrica vasos sanguíneos (angiogénesis).",
+                    "Lo atiende un equipo de médicos: cirugía para quitarlo, quimioterapia, radioterapia o medicinas que ayudan a las defensas a reconocerlo. Muchos se curan, sobre todo si se detectan a tiempo.",
+                    "No fumar, cuidarse del sol, comer frutas y verduras, hacer ejercicio, ponerse las vacunas (la del VPH y la de la hepatitis B evitan algunos cánceres) e ir a revisiones.",
+                    HomunculoJefe, HomunculoClon, HomunculoSemilla, HomunculoNodulo, HomunculoVasoNodo),
             };
             foreach (BestiaryEntry e in list)
             {

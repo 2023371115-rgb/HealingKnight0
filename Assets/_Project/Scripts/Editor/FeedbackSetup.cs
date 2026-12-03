@@ -49,6 +49,8 @@ namespace HealingKnight.EditorTools
                 case "Respiratorio": bloomIntensity = 0.7f; bloomTint = new Color(0.8f, 0.92f, 1f); vignetteColor = new Color(0.03f, 0.06f, 0.14f); saturation = 6f; break;
                 case "Nervioso": bloomIntensity = 0.95f; bloomTint = new Color(0.9f, 0.75f, 1f); vignetteColor = new Color(0.08f, 0.02f, 0.14f); vignetteIntensity = 0.32f; break;
                 case "Circulatorio": bloomIntensity = 0.8f; bloomTint = new Color(1f, 0.8f, 0.8f); vignetteColor = new Color(0.16f, 0f, 0.03f); vignetteIntensity = 0.3f; break;
+                // Jefe final (Paciente 000): todo un poco más morado y oscuro en las orillas.
+                case "Final": bloomIntensity = 1f; bloomTint = new Color(0.95f, 0.7f, 1f); vignetteColor = new Color(0.14f, 0.02f, 0.16f); vignetteIntensity = 0.36f; saturation = 12f; break;
             }
 
             Bloom bloom = Add<Bloom>(profile);

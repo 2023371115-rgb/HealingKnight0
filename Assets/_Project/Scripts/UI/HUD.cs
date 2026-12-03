@@ -71,6 +71,7 @@ namespace HealingKnight.UI
             GameplayEvents.ArenaStarted += OnArenaStarted;
             GameplayEvents.BossStarted += OnBossStarted;
             GameplayEvents.BossEnded += OnBossEnded;
+            GameplayEvents.BossNameChanged += OnBossNameChanged;
             PlayerControls.Changed += RefreshControlsHint;
             if (PlayerController.Current != null) Bind(PlayerController.Current);
 
@@ -96,6 +97,7 @@ namespace HealingKnight.UI
             GameplayEvents.ArenaStarted -= OnArenaStarted;
             GameplayEvents.BossStarted -= OnBossStarted;
             GameplayEvents.BossEnded -= OnBossEnded;
+            GameplayEvents.BossNameChanged -= OnBossNameChanged;
             PlayerControls.Changed -= RefreshControlsHint;
             if (stats != null)
             {
@@ -200,6 +202,11 @@ namespace HealingKnight.UI
             bossRoot = bossPanel.gameObject;
             bossNameText = UIFactory.Text(bossPanel.transform, "", 30f, new Color(1f, 0.8f, 0.6f));
             UIFactory.Place(bossNameText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(1000f, 36f));
+            // Nombres largos (las fases del jefe final, su resistencia con color) se achican en vez de salirse.
+            bossNameText.richText = true;
+            bossNameText.enableAutoSizing = true;
+            bossNameText.fontSizeMin = 16f;
+            bossNameText.fontSizeMax = 30f;
             bossBar = UIFactory.Bar(bossPanel.transform, "BossHealth", new Color(0.95f, 0.45f, 0.2f), new Vector2(1060f, 30f));
             UIFactory.Place((RectTransform)bossBar.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(1060f, 30f));
             bossRoot.SetActive(false);
@@ -361,6 +368,12 @@ namespace HealingKnight.UI
             bossNameText.text = bossName;
             bossBar.SetValue(1f, true);
             bossRoot.SetActive(true);
+        }
+
+        /// <summary>El jefe cambia el texto de su barra (fase, resistencia) sin volver a llenarla.</summary>
+        private void OnBossNameChanged(string bossName)
+        {
+            if (bossNameText != null) bossNameText.text = bossName;
         }
 
         private void OnBossEnded()

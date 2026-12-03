@@ -34,10 +34,20 @@ namespace HealingKnight.Gameplay.Level
         private float baseCameraY;
         private bool hasBaseY;
 
+        [Tooltip("Solo se ve mientras la cámara está entre levelStartX y levelEndX (el fondo de cada sala de metástasis).")]
+        [SerializeField] private bool onlyInside;
+
         public void Configure(float startX, float endX)
         {
             levelStartX = startX;
             levelEndX = endX;
+        }
+
+        /// <summary>Fondo de una ZONA (una sala): se desliza dentro de [startX, endX] y solo se ve con la cámara ahí.</summary>
+        public void ConfigureZone(float startX, float endX)
+        {
+            Configure(startX, endX);
+            onlyInside = true;
         }
 
         private void Awake()
@@ -53,6 +63,14 @@ namespace HealingKnight.Gameplay.Level
                 if (cam == null || spriteRenderer.sprite == null) return;
             }
             if (!hasBaseY) { baseCameraY = cam.transform.position.y; hasBaseY = true; }
+
+            if (onlyInside)
+            {
+                float cx = cam.transform.position.x;
+                bool inside = cx >= levelStartX - 0.5f && cx <= levelEndX + 0.5f;
+                if (spriteRenderer.enabled != inside) spriteRenderer.enabled = inside;
+                if (!inside) return;
+            }
 
             // Tamaño: que cubra la pantalla con margen.
             float viewH = cam.orthographicSize * 2f;

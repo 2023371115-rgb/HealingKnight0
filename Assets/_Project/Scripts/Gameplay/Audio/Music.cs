@@ -46,10 +46,17 @@ namespace HealingKnight.Gameplay.Audio
         private static AudioClip Load(string name) =>
             string.IsNullOrEmpty(name) ? null : Resources.Load<AudioClip>($"{Folder}/{name}");
 
+        /// <summary>
+        /// El jefe final (escena "Final_...") no es de ningún sistema: usa el sonido del OJO (inquietante) y, al empezar
+        /// la pelea, la canción de jefe del Sistema Nervioso. Las demás escenas se quedan con su nombre.
+        /// </summary>
+        public static string AudioSceneFor(string sceneName) =>
+            sceneName != null && sceneName.StartsWith("Final_") ? "Nervioso_Ojo" : sceneName;
+
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (mode == LoadSceneMode.Additive) return;
-            string name = scene.name ?? "";
+            string name = AudioSceneFor(scene.name ?? "");
             int cut = name.IndexOf('_');
             string system = cut > 0 ? name.Substring(0, cut) : name;
 
