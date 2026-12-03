@@ -1,6 +1,7 @@
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Core.Damage;
 using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Effects;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
 
@@ -40,6 +41,7 @@ namespace HealingKnight.Gameplay.Hazards
         private float timer;
         private float strikeX;
         private bool hitThisStrike;
+        private LightningBolt bolt, boltB;   // el rayo en zigzag que tiembla (encima del dibujo de siempre)
 
         /// <summary>false = solo cae cuando alguien lo pide (el jefe rabia controla sus rayos).</summary>
         public bool AutoStrikes { get; set; } = true;
@@ -64,6 +66,8 @@ namespace HealingKnight.Gameplay.Hazards
         private void Start()
         {
             timer = Random.Range(2f, minInterval);
+            bolt = LightningBolt.Create(transform, new Color(0.85f, 0.6f, 1f, 0.6f), 26, 11, 3, 0.7f, 0.9f, 0.14f);
+            boltB = LightningBolt.Create(transform, new Color(0.6f, 0.85f, 1f, 0.45f), 25, 9, 2, 0.9f, 0.6f, 0.07f);
             Show(false, false);
         }
 
@@ -99,12 +103,16 @@ namespace HealingKnight.Gameplay.Hazards
                         hitThisStrike = false;
                         Show(false, true);
                         Sfx.EffectAt("Rayo_Cae", new Vector2(strikeX, floorY + 2f));
+                        ParticleFX.Electric(new Vector2(strikeX, floorY + 0.2f), 30);
+                        ParticleFX.Play(ParticleFX.Kind.Burst, new Vector2(strikeX, floorY + 0.3f), new Color(0.85f, 0.6f, 1f), 14);
                     }
                     break;
 
                 case State.Striking:
                     if (!hitThisStrike && player != null) TryHit(player);
-                    if (boltRenderer != null) boltRenderer.transform.localScale = new Vector3(width * Random.Range(0.6f, 1f), columnHeight, 1f);
+                    if (boltRenderer != null) boltRenderer.transform.localScale = new Vector3(width * Random.Range(0.3f, 0.55f), columnHeight, 1f);
+                    if (bolt != null) bolt.SetAlpha(Mathf.Clamp01(timer / strikeTime + 0.3f));
+                    if (Random.value < 0.5f) ParticleFX.Electric(new Vector2(strikeX + Random.Range(-0.6f, 0.6f), floorY + 0.2f), 3);
                     if (timer <= 0f)
                     {
                         state = State.Waiting;
@@ -147,12 +155,18 @@ namespace HealingKnight.Gameplay.Hazards
             }
             if (boltRenderer != null) boltRenderer.transform.position = new Vector3(strikeX, floorY, 0f);
             if (groundGlow != null) groundGlow.transform.position = new Vector3(strikeX, floorY, 0f);
+            Vector2 top = new Vector2(strikeX + Random.Range(-0.8f, 0.8f), floorY + columnHeight);
+            Vector2 ground = new Vector2(strikeX, floorY);
+            if (bolt != null) { bolt.SetEnds(top, ground); bolt.SetAlpha(1f); }
+            if (boltB != null) boltB.SetEnds(top + Vector2.right * 0.3f, ground + Vector2.left * 0.2f);
         }
 
         private void Show(bool warning, bool bolt)
         {
             if (warningRenderer != null) warningRenderer.enabled = warning;
             if (boltRenderer != null) boltRenderer.enabled = bolt;
+            if (this.bolt != null) this.bolt.Show(bolt);
+            if (boltB != null) boltB.Show(bolt);
             if (groundGlow != null) groundGlow.enabled = warning || bolt;
         }
 

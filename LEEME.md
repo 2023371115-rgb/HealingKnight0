@@ -293,26 +293,40 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
   - La de abajo es fácil, pero está llena de CO₂.
 - Al final hay un **viaje en glóbulo rojo** por un capilar (arte `GloboRojo.png`). El glóbulo espera a que te subas.
 
-**Médula (235):**
-- Tormentas.
-- **Arco reflejo** (`ReflexPad`): al pisarlo te lanza sobre una pared.
-- **Surfear el impulso nervioso** por un axón (arte `Impulso.png`).
-- **Conducción saltatoria** (`SaltatoryNodes`): los nodos de Ranvier se encienden en orden y solo el encendido es sólido.
-- **Ganglio de la raíz dorsal:** arena de herpes zóster (el virus de la varicela se esconde ahí por años).
-- **Saltatoria rápida:** fibras más gruesas = nodos que se encienden más seguido, sobre un hueco largo; un último arco
-  reflejo te lanza hacia la salida.
+**Médula (370): la mecánica es SURFEAR el impulso nervioso** (`AxonSurf`).
+- **Surf:** te subes al impulso (un rayo que corre por el axón) y vas pegado a él sobre un hueco largo; saltas y caes
+  en la tabla. → acelera, ← frena. Si te caes, regresas al inicio del surf.
+  - **Lesiones** (placas sin mielina, como en la esclerosis múltiple): hay que saltarlas.
+  - **Gérmenes flotantes:** te pegan si saltas debajo; se revientan con tus disparos.
+  - **Descargas:** columnas de rayo que se prenden y apagan (con aviso); se cruzan frenando o acelerando.
+  - **Neurotransmisores** dorados: puntos (25 c/u, +500 si juntas todos) y cada 5 te curan un poco.
+  - Al final, la **sinapsis** te avienta a tierra firme.
+  - Tres surfs: tutorial (9 u/s), medio (11 u/s, con gérmenes) y final (13 u/s, todo junto).
+- **El rayo se ve como rayo:** `LightningBolt` dibuja zigzags que cambian varias veces por segundo (con ramitas y
+  resplandor), más chispas (`ParticleFX.Kind.Electric`). Lo usan el impulso y las tormentas. Si existen
+  `Art/Nervioso/Impulso01..NN.png`, el impulso los anima.
+- Tormentas, **arco reflejo** (`ReflexPad`), **conducción saltatoria** (`SaltatoryNodes`, normal y rápida) y el
+  **ganglio de la raíz dorsal** (arena de herpes zóster).
 
-**Cerebro (190):** cada lóbulo tiene su regla.
+**Cerebro (230):** cada lóbulo tiene su regla.
 - **Occipital** (`DarknessZone`): todo está oscuro y solo destellos de neuronas muestran el camino.
 - **Temporal** (`BeatPlatforms`): las plataformas aparecen al ritmo.
+- **Frontal, control** (`MindPuzzle` modo Stroop): la palabra dice un color y está pintada de otro; la pregunta
+  alterna entre el COLOR y la PALABRA.
 - **Cerebelo** (`TiltPlatform`): las plataformas son subibajas y te resbalas si te vas a la orilla.
-- **Frontal** (`SequencePuzzle`): las neuronas se encienden en un orden y hay que tocarlas en ese mismo orden para abrir la compuerta.
+- **Frontal, planear** (`SequencePuzzle`): las neuronas se encienden en un orden y hay que tocarlas igual. El orden
+  sale al azar y cambia cada vez que te equivocas.
+- **Parietal, números** (`MindPuzzle` modo Números): cuentas rápidas y series ("2, 4, 6, ?").
+- Los retos mentales (`MindPuzzle`): pizarra + 3 repisas; te paras medio segundo en la respuesta. Hay que acertar 3;
+  cada pregunta es nueva y al azar, y si fallas te dice cuál era y pierdes un acierto.
 
-**Hipocampo (195):**
+**Hipocampo (217):**
 - **Burbujas de memoria** (`FadingPlatform`): se revientan si te quedas quieto encima.
 - **Río de recuerdos:** burbujas en escalera sobre un hueco largo... bajo una tormenta (no te detengas, pero mira dónde cae el rayo).
-- **Recordar el camino** (`SequencePuzzle` con su propio mensaje): los recuerdos se encienden en un orden y hay que
-  tocarlos igual, pero cada uno flota sobre una burbuja de memoria que se olvida si te detienes.
+- **Recordar el camino** (`SequencePuzzle` con su propio mensaje): los recuerdos se encienden en un orden (al azar) y
+  hay que tocarlos igual, pero cada uno flota sobre una burbuja de memoria que se olvida si te detienes.
+- **Memoria de trabajo** (`MindPuzzle` modo Memoria): 4 colores en fila, se tapan y te pregunta uno (cada vez se ven
+  menos tiempo).
 - **Fragmentos de memoria** (`MemoryFragment`, arte `FragmentoMemoria.png`): se apagan si tardas. Si salvas los 6, ganas una bomba.
 - **Jefe rabia con hidrofobia:** reventar una **burbuja de agua** (`WaterBubble`, arte `BurbujaAgua.png`) cerca de sus cadenas las paraliza 3 s.
 

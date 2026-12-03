@@ -10,7 +10,8 @@ namespace HealingKnight.Gameplay.Level
     /// <summary>
     /// LÓBULO FRONTAL (planear, decidir, recordar pasos): un circuito de neuronas cierra el paso.
     /// Al acercarte, las neuronas se encienden en un ORDEN (demostración). Tócalas en ese mismo orden para abrir la
-    /// compuerta (como "Simón dice"). Si te equivocas te da un toque, se apagan todas y repite la demostración.
+    /// compuerta (como "Simón dice"). El orden sale AL AZAR cada vez que juegas, y si te equivocas te da un toque y
+    /// arma una combinación NUEVA (no se puede pasar a puro intento y error).
     /// </summary>
     public class SequencePuzzle : MonoBehaviour
     {
@@ -44,6 +45,7 @@ namespace HealingKnight.Gameplay.Level
 
         private void Start()
         {
+            NewOrder();
             Sprite c = CodeSprites.Circle;
             for (int i = 0; i < neurons.Length; i++)
             {
@@ -154,11 +156,45 @@ namespace HealingKnight.Gameplay.Level
                     DamageInfo info = DamageInfo.Create(5f, DamageKind.Contact, Team.Enemy, neurons[i]);
                     info.knockback = 5f;
                     player.Health.ApplyDamage(info);
-                    GameplayEvents.RaiseMessage("Orden equivocado. Mira otra vez.");
-                    StartDemo(1.2f);
+                    NewOrder();
+                    GameplayEvents.RaiseMessage("Orden equivocado. ¡Ahora es OTRA combinación: mira bien!");
+                    StartDemo(1.4f);
                 }
                 return;
             }
+        }
+
+        /// <summary>
+        /// Orden nuevo al azar (del mismo largo que el configurado), distinto del anterior. Usa cada neurona a lo más
+        /// una vez si alcanzan; si el orden es más largo que las neuronas, se pueden repetir (pero nunca dos seguidas).
+        /// </summary>
+        private void NewOrder()
+        {
+            int n = neurons != null ? neurons.Length : 0;
+            int length = order != null && order.Length > 0 ? order.Length : Mathf.Min(4, n);
+            if (n < 2 || length < 1) return;
+            int[] previous = order != null ? (int[])order.Clone() : null;
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                var next = new int[length];
+                var pool = new List<int>();
+                for (int i = 0; i < length; i++)
+                {
+                    if (pool.Count == 0) for (int k = 0; k < n; k++) pool.Add(k);
+                    int pick;
+                    do { pick = pool[Random.Range(0, pool.Count)]; } while (pool.Count > 1 && i > 0 && pick == next[i - 1]);
+                    pool.Remove(pick);
+                    next[i] = pick;
+                }
+                order = next;
+                if (previous == null || previous.Length != next.Length || !Same(previous, next)) return;
+            }
+        }
+
+        private static bool Same(int[] a, int[] b)
+        {
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
         }
 
         /// <summary>Cada neurona tiene su nota (Secuencia_Nota_0..4): así el orden también se aprende de oído.</summary>

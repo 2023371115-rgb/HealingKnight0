@@ -2938,6 +2938,26 @@ namespace HealingKnight.EditorTools
             p.ConfigureRide(style, wave, message);
         }
 
+        /// <summary>
+        /// Surf del impulso nervioso sobre un hueco [fromX, toX]. El dibujo es Art/Nervioso/Impulso.png; si existen
+        /// Impulso01..NN.png, se animan. Los gérmenes flotantes usan el dibujo del meningococo.
+        /// </summary>
+        private AxonSurf Surf(float fromX, float toX, float cruise, string message)
+        {
+            AxonSurf surf = Node("SurfImpulso", fromX, FloorY).AddComponent<AxonSurf>();
+            surf.Configure(fromX, toX, FloorY + 0.5f, FloorY, cruise, message);
+            var frames = new List<Sprite>();
+            for (int i = 1; i <= 24; i++)
+            {
+                Sprite f = PrefabSetup.ArtByWidth($"{NerveArt}/Impulso{i:00}.png", 3.6f);
+                if (f == null) break;
+                frames.Add(f);
+            }
+            surf.SetArt(PrefabSetup.ArtByWidth($"{NerveArt}/Impulso.png", 3.6f), frames.ToArray(),
+                PrefabSetup.ArtByWidth("Assets/_Project/Art/Enemigos/Nervioso/Meningococo_Normal.png", 1.2f));
+            return surf;
+        }
+
         /// <summary>Capilar: hueco lleno de sangre (rojo) que se cruza en un glóbulo rojo.</summary>
         private void BloodPit(float fromX, float width)
         {
@@ -2979,6 +2999,14 @@ namespace HealingKnight.EditorTools
             for (int i = 0; i < neurons.Length; i++) world[i] = new Vector2(neurons[i].x, FloorY + neurons[i].y);
             SequencePuzzle puzzle = Node("LobuloFrontal", gateX, FloorY).AddComponent<SequencePuzzle>();
             puzzle.Configure(world, order, gateX);
+            return puzzle;
+        }
+
+        /// <summary>Reto mental (Stroop, números o memoria): pizarra + 3 repisas de respuesta + compuerta en gateX.</summary>
+        private MindPuzzle Mind(MindPuzzle.Mode mode, float centerX, float gateX, string message, int rounds = 3)
+        {
+            MindPuzzle puzzle = Node("RetoMental_" + mode, centerX, FloorY).AddComponent<MindPuzzle>();
+            puzzle.Configure(mode, centerX, FloorY, gateX, rounds, message, signFont);
             return puzzle;
         }
 
@@ -3028,9 +3056,9 @@ namespace HealingKnight.EditorTools
 
         private void BuildHipocampo()
         {
-            // Rediseño (195 u): burbujas de memoria que se desvanecen si te quedas quieto, fragmentos de memoria que la
-            // rabia borra si tardas, y el jefe rabia con HIDROFOBIA (burbujas de agua que lo paralizan). Ver LEEME "Hipocampo".
-            LevelManager manager = BuildLevelBase(195f, new LevelStyle
+            // Rediseño (217 u): burbujas de memoria que se desvanecen si te quedas quieto, fragmentos de memoria que la
+            // rabia borra si tardas, reto de memoria de trabajo, y el jefe rabia con HIDROFOBIA (burbujas de agua que lo paralizan). Ver LEEME "Hipocampo".
+            LevelManager manager = BuildLevelBase(217f, new LevelStyle
             {
                 background = new Color(0.05f, 0.02f, 0.1f),
                 wall = new Color(0.22f, 0.07f, 0.3f),
@@ -3119,8 +3147,14 @@ namespace HealingKnight.EditorTools
             MemoryBubble(136.5f, 3.4f, 1.8f);
             Checkpoint(141.5f);
 
+            // RETO MENTAL · MEMORIA DE TRABAJO: se muestran colores en fila, se tapan y te pregunta uno.
+            Tip(142.5f, "MEMORIA", "MEMORIA DE TRABAJO: el hipocampo guarda lo que acabas de ver. Memoriza los colores EN ORDEN antes de que se tapen.");
+            Mind(MindPuzzle.Mode.Memory, 151f, 158.5f,
+                "NODO: Reto de MEMORIA. Mira la fila de colores... se va a tapar y te voy a preguntar por uno.");
+            Checkpoint(160f);
+
             // Arena del jefe: rieles de axones, neuronas sanas y BURBUJAS DE AGUA (hidrofobia).
-            const float arenaX = 149f, arenaW = 34f;
+            const float arenaX = 171f, arenaW = 34f;
             float left = arenaX - 3f, right = arenaX - 3f + arenaW;
             AxonRail(left, right, 6.2f);
             AxonRail(left, right, 4.4f);
@@ -3155,9 +3189,10 @@ namespace HealingKnight.EditorTools
 
         private void BuildMedula()
         {
-            // Rediseño (235 u): tormentas, ARCO REFLEJO (te lanza), surfear el IMPULSO NERVIOSO por un axón y la
-            // CONDUCCIÓN SALTATORIA (nodos de Ranvier que se encienden en orden). Ver LEEME "Médula".
-            BuildLevelBase(235f, new LevelStyle
+            // Rediseño 2 (370 u): la mecánica de la médula es SURFEAR EL IMPULSO NERVIOSO. Tres surfs largos (tutorial,
+            // medio y final a toda velocidad) separados por peleas, tormentas, arcos reflejos y conducción saltatoria.
+            // Ver LEEME "Médula".
+            BuildLevelBase(370f, new LevelStyle
             {
                 background = new Color(0.05f, 0.02f, 0.12f),
                 wall = new Color(0.2f, 0.08f, 0.32f),
@@ -3174,8 +3209,9 @@ namespace HealingKnight.EditorTools
                 liquidSurface = new Color(0.3f, 0.82f, 0.92f, 0.8f),
                 liquidOutline = new Color(0.03f, 0.08f, 0.2f, 1f),
                 liquidCrest = new Color(0.75f, 1f, 1f, 0.95f)
-            }, "NODO: Sistema nervioso. Entraste por la médula espinal: la infección sube hacia el cerebro.",
-                new Vector2(30f, 3.5f), new Vector2(44f, 4f), new Vector2(68f, 14f), new Vector2(88f, 18f), new Vector2(146f, 4f), new Vector2(190f, 16f));
+            }, "NODO: Sistema nervioso. Entraste por la médula espinal: la infección sube hacia el cerebro. Aquí se viaja SURFEANDO el impulso nervioso.",
+                new Vector2(30f, 3.5f), new Vector2(44f, 4f), new Vector2(68f, 50f), new Vector2(124f, 18f), new Vector2(182f, 4f),
+                new Vector2(189f, 62f), new Vector2(277f, 16f), new Vector2(298f, 50f));
 
             Platform(2f, 2.4f, 3f);
 
@@ -3200,63 +3236,98 @@ namespace HealingKnight.EditorTools
             Reflex(56.5f, 0f, 7f);
             SolidBlock(60f, 64f, FloorY + 5.6f);
 
-            // Surfear el impulso nervioso por un axón (hueco largo).
-            Tip(65f, "IMPULSO", "Súbete al IMPULSO NERVIOSO: corre por el axón a más de 100 km/h. ¡No te caigas!", FloorY, Signpost.Kind.ArrowRight);
-            AxonRail(66f, 84f, 1.6f);
-            Ride("Impulso", new Vector2(66.8f, FloorY + 2.2f), new Vector2(83.6f, FloorY + 2.2f), 6.5f, 2.2f,
-                MovingPlatform.Style.Impulse, 1.2f, null, PrefabSetup.ArtByWidth($"{NerveArt}/Impulso.png", 2.4f));
-            Checkpoint(85f);
+            // SURF 1 (tutorial): lesiones sueltas para saltar, neurotransmisores y una descarga para aprender a frenar.
+            Tip(65f, "SURF", "Súbete al IMPULSO NERVIOSO y surféalo por el axón. → ACELERA, ← FRENA, salta las LESIONES y recoge NEUROTRANSMISORES.", FloorY, Signpost.Kind.ArrowRight);
+            AxonSurf surf1 = Surf(68f, 118f, 9f, "¡SURF! → acelera, ← frena. Salta las LESIONES (placas sin mielina). Recoge los NEUROTRANSMISORES dorados.");
+            surf1.AddLine(73f, 77f, 4);
+            surf1.AddLesion(82f);
+            surf1.AddArc(80.5f, 83.5f, 4, 1.6f);
+            surf1.AddLesion(91f);
+            surf1.AddArc(89.5f, 92.5f, 4, 1.6f);
+            surf1.AddDischarge(100f, 2.4f, 1f);
+            surf1.AddLine(103f, 107f, 4);
+            surf1.AddLesion(111f, 1.2f);
+            surf1.AddArc(109.5f, 112.5f, 4, 1.8f);
+            Checkpoint(121f);
 
             // Conducción saltatoria: los nodos de Ranvier se encienden en orden; solo el encendido es sólido.
-            Tip(85f, "SALTATORIA", "Conducción SALTATORIA: el impulso salta de nodo en nodo (nodos de Ranvier) y por eso es tan rápido. Solo el nodo ENCENDIDO es sólido: síguelo.");
-            SaltatoryAt(0.9f, new Vector2(89.5f, 1.8f), new Vector2(93f, 2.6f), new Vector2(96.5f, 1.8f), new Vector2(100f, 2.6f), new Vector2(103.5f, 1.8f));
-            Checkpoint(107f);
+            Tip(121.5f, "SALTATORIA", "Conducción SALTATORIA: el impulso salta de nodo en nodo (nodos de Ranvier) y por eso es tan rápido. Solo el nodo ENCENDIDO es sólido: síguelo.");
+            SaltatoryAt(0.9f, new Vector2(125.5f, 1.8f), new Vector2(129f, 2.6f), new Vector2(132.5f, 1.8f), new Vector2(136f, 2.6f), new Vector2(139.5f, 1.8f));
+            Checkpoint(143f);
 
-            Arena("Arena_2_Poliovirus", 114f, 20f, "Poliovirus: sus disparos te paralizan un momento. Antiviral. La rabia muerde en ráfaga: Anticonvulsivo. ¡Pelea bajo la tormenta!",
+            Arena("Arena_2_Poliovirus", 150f, 20f, "Poliovirus: sus disparos te paralizan un momento. Antiviral. La rabia muerde en ráfaga: Anticonvulsivo. ¡Pelea bajo la tormenta!",
                 W(0.6f, E(prefabs.Rabia, data.Rabia, 2), E(prefabs.Meningococo, data.Meningococo, 2, SpawnSide.Left)),
                 W(1.0f, E(prefabs.Poliovirus, data.Poliovirus, 2), E(prefabs.Rabia, data.Rabia, 1)));
-            Storm(110f, 133f);
-            Platform(117f, 2.4f, 2.6f);
-            Platform(123f, 3.8f, 2.6f);
-            Platform(129f, 2.4f, 2.6f);
-            Checkpoint(134f);
+            Storm(146f, 169f);
+            Platform(153f, 2.4f, 2.6f);
+            Platform(159f, 3.8f, 2.6f);
+            Platform(165f, 2.4f, 2.6f);
+            Checkpoint(170f);
 
             // Segundo arco reflejo sobre una pared y luego un hueco.
-            Reflex(137f, 0f, 7f);
-            SolidBlock(140f, 143.5f, FloorY + 5.8f);
-            Platform(148f, 2.4f, 1.6f);
+            Reflex(173f, 0f, 7f);
+            SolidBlock(176f, 179.5f, FloorY + 5.8f);
+            Platform(184f, 2.4f, 1.6f);
 
-            // Recta bajo la tormenta.
-            Storm(152f, 165f);
-            Platform(155f, 2.4f, 2.4f);
-            Platform(159f, 3.8f, 2.4f);
-            Platform(163f, 2.4f, 2.4f);
-            Checkpoint(167f);
+            // SURF 2: gérmenes flotando (no saltes debajo... o dispárales), lesiones dobles y descargas más rápidas.
+            Tip(186.3f, "SURF 2", "Ahora hay GÉRMENES flotando: si saltas debajo te pegan. Dispárales mientras surfeas. Las descargas van más rápido.", FloorY, Signpost.Kind.Warning);
+            AxonSurf surf2 = Surf(189f, 251f, 11f, "¡Gérmenes en el axón! Dispárales o no saltes debajo de ellos.");
+            surf2.AddLesion(196f);
+            surf2.AddArc(194.5f, 197.5f, 4, 1.6f);
+            surf2.AddGerm(203f, 2.7f);
+            surf2.AddLine(201.5f, 204.5f, 3);
+            surf2.AddLesion(209f);
+            surf2.AddLesion(212.5f);
+            surf2.AddDischarge(218f, 1.8f, 0.8f);
+            surf2.AddArc(222.5f, 226f, 5, 2f);
+            surf2.AddGerm(230f, 2.6f);
+            surf2.AddLesion(234f, 1.2f);
+            surf2.AddDischarge(239f, 1.6f, 0.7f, 0.5f);
+            surf2.AddLine(241f, 244f, 3);
+            surf2.AddLesion(246f, 1.4f);
+            surf2.AddArc(244.5f, 248f, 4, 2.1f);
+            Checkpoint(254f);
 
             // Ganglio de la raíz dorsal: donde se esconde el virus de la varicela y regresa como herpes zóster.
-            Tip(167.5f, "GANGLIO", "GANGLIO de la raíz dorsal: aquí se esconde el virus de la VARICELA por años y puede volver como HERPES ZÓSTER (culebrilla). Antiviral.");
-            Arena("Arena_3_Ganglio", 171f, 18f, "¡Herpes zóster despertó en el ganglio! Antiviral. El meningococo cruza rápido: Antibiótico.",
+            Tip(254.5f, "GANGLIO", "GANGLIO de la raíz dorsal: aquí se esconde el virus de la VARICELA por años y puede volver como HERPES ZÓSTER (culebrilla). Antiviral.");
+            Arena("Arena_3_Ganglio", 258f, 18f, "¡Herpes zóster despertó en el ganglio! Antiviral. El meningococo cruza rápido: Antibiótico.",
                 W(0.6f, E(prefabs.Herpes, data.Herpes, 2), E(prefabs.Meningococo, data.Meningococo, 1, SpawnSide.Left)),
                 W(1.0f, E(prefabs.Herpes, data.Herpes, 1), E(prefabs.Poliovirus, data.Poliovirus, 2), E(prefabs.Rabia, data.Rabia, 1, SpawnSide.Left)));
-            Platform(174f, 2.4f, 2.6f);
-            Platform(180f, 3.8f, 2.6f);
-            Checkpoint(187f);
+            Platform(261f, 2.4f, 2.6f);
+            Platform(267f, 3.8f, 2.6f);
+            Checkpoint(274f);
 
             // Saltatoria rápida: el impulso ya va con prisa (nodos más seguidos) sobre un hueco largo.
-            Tip(187.5f, "MÁS RÁPIDO", "Fibras más gruesas = impulso más rápido: ahora los nodos se encienden más seguido. ¡No te quedes atrás!", FloorY, Signpost.Kind.Warning);
-            SaltatoryAt(0.7f, new Vector2(192f, 1.8f), new Vector2(195.5f, 2.6f), new Vector2(199f, 1.8f), new Vector2(202.5f, 2.6f), new Vector2(205.5f, 1.8f));
-            Checkpoint(208f);
+            Tip(274.5f, "MÁS RÁPIDO", "Fibras más gruesas = impulso más rápido: ahora los nodos se encienden más seguido. ¡No te quedes atrás!", FloorY, Signpost.Kind.Warning);
+            SaltatoryAt(0.7f, new Vector2(279f, 1.8f), new Vector2(282.5f, 2.6f), new Vector2(286f, 1.8f), new Vector2(289.5f, 2.6f), new Vector2(292.5f, 1.8f));
+            Checkpoint(295f);
 
-            // Último arco reflejo: te lanza hacia la salida, rumbo al cerebro.
-            Reflex(210f, 0f, 7f);
-            SolidBlock(213f, 217f, FloorY + 5.8f);
+            // SURF 3 (final): a toda velocidad rumbo al cerebro. Todo junto y más seguido.
+            Tip(295.5f, "¡A TODA VELOCIDAD!", "Último surf: fibras gruesas con mucha mielina = el impulso más rápido. Lesiones, gérmenes y descargas seguidos. ¡Al cerebro!", FloorY, Signpost.Kind.Warning);
+            AxonSurf surf3 = Surf(298f, 348f, 13f, "¡A toda velocidad! Frena antes de las descargas si hace falta.");
+            surf3.AddLesion(304f);
+            surf3.AddArc(302.5f, 305.5f, 4, 1.7f);
+            surf3.AddGerm(309f, 2.7f);
+            surf3.AddDischarge(313f, 1.5f, 0.6f);
+            surf3.AddLesion(317f);
+            surf3.AddLesion(320f, 1.2f);
+            surf3.AddArc(318f, 321.5f, 5, 2.2f);
+            surf3.AddGerm(324.5f, 2.5f);
+            surf3.AddDischarge(329f, 1.4f, 0.6f, 0.3f);
+            surf3.AddLesion(333f, 1.3f);
+            surf3.AddLine(335.5f, 337f, 3);
+            surf3.AddDischarge(339f, 1.3f, 0.55f, 0.8f);
+            surf3.AddLesion(343f, 1.4f);
+            surf3.AddArc(341.5f, 345.5f, 5, 2.3f);
+            Checkpoint(351f);
         }
 
         private void BuildCerebro()
         {
-            // Rediseño (190 u): cada lóbulo tiene su regla. Occipital (vista): oscuridad con destellos. Temporal (oído):
-            // plataformas al ritmo. Cerebelo (equilibrio): subibajas. Frontal (planear): neuronas en orden. Ver LEEME "Cerebro".
-            LevelManager manager = BuildLevelBase(190f, new LevelStyle
+            // Rediseño (230 u): cada lóbulo tiene su regla. Occipital (vista): oscuridad con destellos. Temporal (oído):
+            // plataformas al ritmo. Frontal (control): reto Stroop. Cerebelo (equilibrio): subibajas. Frontal (planear):
+            // neuronas en orden (al azar). Parietal (números): cuentas y series. Ver LEEME "Cerebro".
+            LevelManager manager = BuildLevelBase(230f, new LevelStyle
             {
                 background = new Color(0.04f, 0.02f, 0.1f),
                 wall = new Color(0.16f, 0.07f, 0.3f),
@@ -3275,7 +3346,7 @@ namespace HealingKnight.EditorTools
                 liquidOutline = new Color(0.12f, 0.03f, 0.16f, 1f),
                 liquidCrest = new Color(1f, 0.8f, 0.96f, 0.95f)
             }, "NODO: Cerebro. Protege las neuronas azules: los disparos ENEMIGOS las dañan y las infectan. Las tuyas las atraviesan.",
-                new Vector2(36f, 3f), new Vector2(44f, 3.5f), new Vector2(53f, 3f), new Vector2(66f, 22f), new Vector2(118f, 20f));
+                new Vector2(36f, 3f), new Vector2(44f, 3.5f), new Vector2(53f, 3f), new Vector2(66f, 22f), new Vector2(138f, 20f));
 
             new GameObject("SaludDelCerebro").AddComponent<BrainHealth>();
             Tip(1f, "ANTICONVULSIVO", "Tu cápsula regional es el ANTICONVULSIVO: calma neuronas rojas. Su bomba ({bomba}) protege a las neuronas 8 s.");
@@ -3316,54 +3387,66 @@ namespace HealingKnight.EditorTools
                  new[] { new Vector3(70.2f, 2.6f, 2f), new Vector3(75.7f, 1.8f, 2f), new Vector3(81.2f, 2.6f, 2f), new Vector3(86.6f, 1.8f, 2f) }, 1.25f);
             Checkpoint(89f);
 
+            // RETO MENTAL 1 · LÓBULO FRONTAL (control): Stroop. La palabra dice un color y está pintada de otro.
+            Tip(90.5f, "CONTROL", "Lóbulo FRONTAL: el CONTROL. Tu cerebro lee solo, aunque no quieras. Contesta lo que te PREGUNTAN, no lo primero que veas. Párate en la repisa para contestar.");
+            Mind(MindPuzzle.Mode.Stroop, 98f, 105.5f,
+                "NODO: Reto de CONTROL (efecto Stroop). Lee bien la pregunta: a veces es el COLOR de la tinta y a veces lo que DICE la palabra.");
+            Checkpoint(107f);
+
             // Tramo 2: pelea bajo la tormenta con neuronas en medio.
-            Arena("Tramo_2_Encefalitis", 94f, 22f, "Herpes (encefalitis): se vuelve latente (invisible) y reaparece disparando en ráfaga. Antiviral.",
+            Arena("Tramo_2_Encefalitis", 114f, 22f, "Herpes (encefalitis): se vuelve latente (invisible) y reaparece disparando en ráfaga. Antiviral.",
                 W(0.6f, E(prefabs.Herpes, data.Herpes, 2), E(prefabs.Rabia, data.Rabia, 2, SpawnSide.Left)),
                 W(1.0f, E(prefabs.Meningococo, data.Meningococo, 3, SpawnSide.Both), E(prefabs.Poliovirus, data.Poliovirus, 1)));
-            Storm(91f, 114f);
-            Neuron(99f, 1.1f);
-            Neuron(104.5f, 3.4f);
-            Neuron(110f, 1.8f);
-            RedNeuron(96.5f, 3.6f);
-            Platform(98f, 2.6f, 2.6f);
-            Platform(103f, 4.4f, 2.6f);
-            Platform(108.5f, 2.6f, 2.6f);
-            Checkpoint(115f);
+            Storm(111f, 134f);
+            Neuron(119f, 1.1f);
+            Neuron(124.5f, 3.4f);
+            Neuron(130f, 1.8f);
+            RedNeuron(116.5f, 3.6f);
+            Platform(118f, 2.6f, 2.6f);
+            Platform(123f, 4.4f, 2.6f);
+            Platform(128.5f, 2.6f, 2.6f);
+            Checkpoint(135f);
 
             // CEREBELO: subibajas sobre un hueco.
-            Tip(115f, "CEREBELO", "CEREBELO: controla el equilibrio. Las plataformas son SUBIBAJAS: si te vas a la orilla se ladean y te resbalas. Cruza por el centro.");
-            Tilt(121f, 2.2f, 4f);
-            Tilt(127.5f, 3f, 4f);
-            Tilt(134f, 2.2f, 4f);
-            Checkpoint(139f);
+            Tip(135f, "CEREBELO", "CEREBELO: controla el equilibrio. Las plataformas son SUBIBAJAS: si te vas a la orilla se ladean y te resbalas. Cruza por el centro.");
+            Tilt(141f, 2.2f, 4f);
+            Tilt(147.5f, 3f, 4f);
+            Tilt(154f, 2.2f, 4f);
+            Checkpoint(159f);
 
-            // LÓBULO FRONTAL: el circuito de neuronas abre la compuerta.
-            FrontalPuzzle(156f, new[] { 2, 0, 3, 1 },
-                new Vector2(143f, 3.2f), new Vector2(146.5f, 4.4f), new Vector2(150f, 3.2f), new Vector2(153.5f, 4.4f));
+            // LÓBULO FRONTAL (planear): el circuito de neuronas abre la compuerta. El orden sale al azar cada vez.
+            FrontalPuzzle(176f, new[] { 2, 0, 3, 1 },
+                new Vector2(163f, 3.2f), new Vector2(166.5f, 4.4f), new Vector2(170f, 3.2f), new Vector2(173.5f, 4.4f));
             // Cada neurona tiene su repisa (en el piso no se tocan por accidente).
-            Platform(143f, 2.2f, 1.6f);
-            Platform(146.5f, 3.4f, 1.6f);
-            Platform(150f, 2.2f, 1.6f);
-            Platform(153.5f, 3.4f, 1.6f);
-            Checkpoint(157f);
+            Platform(163f, 2.2f, 1.6f);
+            Platform(166.5f, 3.4f, 1.6f);
+            Platform(170f, 2.2f, 1.6f);
+            Platform(173.5f, 3.4f, 1.6f);
+            Checkpoint(177f);
+
+            // RETO MENTAL 2 · LÓBULO PARIETAL (números): cuentas rápidas y series.
+            Tip(178f, "NÚMEROS", "Lóbulo PARIETAL: aquí se hacen las CUENTAS y se ubican las cosas en el espacio. Resuelve y párate en la respuesta.");
+            Mind(MindPuzzle.Mode.Numbers, 186f, 193.5f,
+                "NODO: Reto de NÚMEROS. Cuentas y series: ¿qué número sigue? Cada pregunta es nueva.");
+            Checkpoint(195f);
 
             // Tramo 3 (clímax): la corteza.
-            Arena("Tramo_3_Corteza", 162f, 24f, "NODO: Última zona antes del hipocampo. Muchos virus apuntando a las neuronas: sé rápido.",
+            Arena("Tramo_3_Corteza", 202f, 24f, "NODO: Última zona antes del hipocampo. Muchos virus apuntando a las neuronas: sé rápido.",
                 W(0.6f, E(prefabs.Meningococo, data.Meningococo, 4, SpawnSide.Both)),
                 W(1.0f, E(prefabs.Herpes, data.Herpes, 2), E(prefabs.Rabia, data.Rabia, 2, SpawnSide.Left)),
                 W(1.2f, E(prefabs.Herpes, data.Herpes, 1), E(prefabs.Poliovirus, data.Poliovirus, 3), E(prefabs.Meningococo, data.Meningococo, 2, SpawnSide.Left)));
-            Storm(159f, 183f);
-            Neuron(165f, 1.8f);
-            Neuron(169.5f, 3.6f);
-            Neuron(173.5f, 1.1f);
-            Neuron(177.5f, 3.4f);
-            Neuron(181f, 2f);
-            RedNeuron(167.5f, 4.6f);
-            RedNeuron(178.5f, 1.2f);
-            Platform(167.5f, 2.6f, 2.4f);
-            Platform(172f, 4.4f, 2.4f);
-            Platform(176.5f, 2.6f, 2.4f);
-            Platform(180.5f, 4.4f, 2.4f);
+            Storm(199f, 223f);
+            Neuron(205f, 1.8f);
+            Neuron(209.5f, 3.6f);
+            Neuron(213.5f, 1.1f);
+            Neuron(217.5f, 3.4f);
+            Neuron(221f, 2f);
+            RedNeuron(207.5f, 4.6f);
+            RedNeuron(218.5f, 1.2f);
+            Platform(207.5f, 2.6f, 2.4f);
+            Platform(212f, 4.4f, 2.4f);
+            Platform(216.5f, 2.6f, 2.4f);
+            Platform(220.5f, 4.4f, 2.4f);
 
             SetupUtils.SetString(manager, "completeMessage",
                 "NODO: Cerebro despejado... pero algo corre por los nervios hacia el hipocampo.");
