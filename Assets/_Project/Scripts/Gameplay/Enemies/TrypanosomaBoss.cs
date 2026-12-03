@@ -4,6 +4,7 @@ using HealingKnight.Core.Damage;
 using HealingKnight.Core.Pooling;
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Effects;
 using HealingKnight.Gameplay.Flight;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
@@ -13,9 +14,13 @@ using UnityEngine;
 namespace HealingKnight.Gameplay.Enemies
 {
     /// <summary>
-    /// JEFE del Corazón: el TRYPANOSOMA CRUZI (enfermedad de Chagas). Un parásito largo con un látigo (flagelo) y una
-    /// membrana que ondula. Nada por la cámara del corazón.
-    /// - Nada en ocho, se LANZA hacia ti (antes parpadea) y escupe parásitos chiquitos.
+    /// JEFE del Corazón: T. CRUZI, EL DRAGÓN DE CHAGAS. El parásito (largo, con flagelo y membrana ondulante) convertido
+    /// en dragón: la membrana son sus alas, el flagelo su cola-látigo y su FUEGO es la INFLAMACIÓN del músculo del
+    /// corazón (miocarditis).
+    /// - Vuela en ocho y se LANZA hacia ti (antes parpadea).
+    /// - BOLAS DE FUEGO: escupe 3 (5 enojado) en arco a donde estás; al caer dejan fuego en el piso un rato.
+    /// - LLAMARADA: sube a un lado, abre el hocico (brilla) y barre el piso con un lanzallamas. ¡Salta sobre el fuego!
+    ///   Enojado (≤35 %) barre de ida y vuelta.
     /// - ARRITMIA (desde 65 % y luego cada rato): se mete al músculo del corazón (no le haces nada) y el latido se
     ///   vuelve DESORDENADO. En cada latido el piso da TOQUE: brilla justo antes, ¡salta! Hay que leer el ritmo nuevo.
     /// Se trata con antiparasitario. Biología: lo pasa la chinche besucona (triatomino); se esconde en el músculo del
@@ -24,9 +29,9 @@ namespace HealingKnight.Gameplay.Enemies
     [RequireComponent(typeof(EnemyHealth))]
     public class TrypanosomaBoss : MonoBehaviour
     {
-        private enum State { Swim, Aim, Lunge, Burrowed, Dead }
+        private enum State { Swim, Aim, Lunge, Fireballs, BreathRise, BreathCharge, Breath, Burrowed, Dead }
 
-        [SerializeField] private string bossName = "TRYPANOSOMA CRUZI";
+        [SerializeField] private string bossName = "T. CRUZI, EL DRAGÓN DE CHAGAS";
         [SerializeField] private Transform visual;
         [SerializeField] private Projectile projectilePrefab;
         [SerializeField] private float swimHeight = 4.2f;
@@ -35,6 +40,12 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float shockDamage = 8f;
         [SerializeField] private float arrhythmiaEvery = 15f;
         [SerializeField] private float arrhythmiaTime = 8f;
+        [Header("Fuego")]
+        [SerializeField] private float fireballDamage = 10f;
+        [SerializeField] private float breathDamage = 11f;
+        [SerializeField] private float breathHeight = 6.5f;
+        [SerializeField] private float breathSweepTime = 2.4f;
+        [SerializeField] private Vector2 mouthOffset = new Vector2(2.6f, 0.5f);
 
         private EnemyHealth health;
         private ComponentPool<Projectile> pool;
@@ -45,6 +56,13 @@ namespace HealingKnight.Gameplay.Enemies
         private readonly List<Transform> segments = new List<Transform>();
         private readonly List<SpriteRenderer> floorGlow = new List<SpriteRenderer>();
         private int facing = -1;
+        private int fireballsLeft, sweepsLeft;
+        private float breathCooldown, breathTick, breathFrom, breathTo, breathEmit;
+        private bool toldBreath, toldFireballs;
+        private SpriteRenderer mouthGlow;
+        private readonly List<SpriteRenderer> beam = new List<SpriteRenderer>();
+        private const int BeamPieces = 9;
+        private bool Angry => health.Health01 <= 0.35f;
 
         private BossPoses poses;
 
@@ -62,6 +80,8 @@ namespace HealingKnight.Gameplay.Enemies
             if (!dead) GameplayEvents.RaiseBossEnded();
             if (Heartbeat.Current != null) Heartbeat.Current.Irregular = 0f;
             pool?.Clear();
+            foreach (SpriteRenderer r in beam) if (r != null) Destroy(r.gameObject);
+            foreach (SpriteRenderer r in floorGlow) if (r != null) Destroy(r.transform.parent != null ? r.transform.parent.gameObject : r.gameObject);
         }
 
         private void Start()
@@ -78,8 +98,18 @@ namespace HealingKnight.Gameplay.Enemies
                 SpriteRenderer r = CodeSprites.Add(g.transform, CodeSprites.Glow, new Color(1f, 0.95f, 0.4f, 0f), 45, Vector2.zero, new Vector2(2.2f, 1f), "Toque");
                 floorGlow.Add(r);
             }
+            // Fuego del hocico y del lanzallamas (se prenden solo al usarlos).
+            mouthGlow = CodeSprites.Add(transform, CodeSprites.Glow, new Color(1f, 0.6f, 0.15f, 0f), 49, Vector2.zero, Vector2.one * 2.2f, "Hocico");
+            for (int i = 0; i < BeamPieces; i++)
+            {
+                var g = new GameObject("Llamarada");
+                SpriteRenderer r = CodeSprites.Add(g.transform, CodeSprites.Glow, new Color(1f, 0.55f, 0.12f, 0f), 48, Vector2.zero, Vector2.one, "Fuego");
+                beam.Add(r);
+            }
+            breathCooldown = 5f;
             GameplayEvents.RaiseBossStarted(bossName, health);
-            GameplayEvents.RaiseMessage("¡El TRYPANOSOMA CRUZI (Chagas)! Se lanza contra ti y se esconde en el músculo del corazón. ANTIPARASITARIO.");
+            GameplayEvents.RaiseMessage("¡T. CRUZI se volvió DRAGÓN! Su fuego es la INFLAMACIÓN que el Chagas causa en el corazón. " +
+                "Esquiva las bolas de fuego y salta su llamarada. ANTIPARASITARIO.");
             timer = 1.5f;
             transform.position = new Vector3(transform.position.x, floorY + swimHeight, 0f);
         }
@@ -91,12 +121,13 @@ namespace HealingKnight.Gameplay.Enemies
             t += dt;
             if (contactCooldown > 0f) contactCooldown -= dt;
             if (shockCooldown > 0f) shockCooldown -= dt;
+            if (breathCooldown > 0f) breathCooldown -= dt;
             PlayerController player = PlayerController.Current;
             bool alive = player != null && player.Health.IsAlive;
             float minX = WalkableArea.MinX + 2f, maxX = WalkableArea.MaxX - 2f;
 
             // La arritmia llega a partir del 65 % y luego cada rato.
-            if (state != State.Burrowed && health.Health01 <= 0.65f)
+            if (state != State.Burrowed && !Breathing && health.Health01 <= 0.65f)
             {
                 arrhythmiaTimer -= dt;
                 if (!toldArrhythmia || arrhythmiaTimer <= 0f) StartArrhythmia();
@@ -113,10 +144,61 @@ namespace HealingKnight.Gameplay.Enemies
                     Vector2 next = Vector2.Lerp(pos, new Vector2(x, y), 1f - Mathf.Exp(-2f * dt));
                     facing = next.x < pos.x ? -1 : 1;
                     pos = next;
-                    if (timer <= 0f && alive)
+                    if (timer <= 0f && alive) ChooseAttack();
+                    break;
+                }
+                case State.Fireballs:
+                    // Se queda flotando y escupe la ráfaga de bolas, una tras otra.
+                    pos = Vector2.Lerp(pos, new Vector2(pos.x, floorY + swimHeight + 0.5f), 1f - Mathf.Exp(-3f * dt));
+                    if (alive) facing = player.Position.x < pos.x ? -1 : 1;
+                    if (timer <= 0f)
                     {
-                        if (Random.value < 0.6f) { state = State.Aim; timer = 0.7f; if (poses != null) poses.Show(BossPoses.Pose.Attack, 1.4f); }
-                        else { Spit(player); timer = 2f; }
+                        if (fireballsLeft > 0 && alive) { ShootFireball(player); fireballsLeft--; timer = 0.25f; }
+                        else { state = State.Swim; timer = Random.Range(1.4f, 2.2f); }
+                    }
+                    break;
+                case State.BreathRise:
+                {
+                    // Sube a un lado de la arena, viendo hacia el centro.
+                    Vector2 spot = new Vector2(breathFrom < breathTo ? minX : maxX, floorY + breathHeight);
+                    pos = Vector2.Lerp(pos, spot, 1f - Mathf.Exp(-4f * dt));
+                    facing = breathFrom < breathTo ? 1 : -1;
+                    if (timer <= 0f || (pos - spot).sqrMagnitude < 0.05f)
+                    {
+                        state = State.BreathCharge;
+                        timer = 1f;
+                        if (poses != null) poses.Show(BossPoses.Pose.Attack, 1f + breathSweepTime * sweepsLeft);
+                        Sfx.EffectAt("Acido_Burbujeo", pos, 0.8f);
+                    }
+                    break;
+                }
+                case State.BreathCharge:
+                {
+                    // Aviso: el hocico se pone al rojo y echa humo.
+                    Vector2 mouth = Mouth(pos);
+                    SetMouthGlow(1f - timer, mouth);
+                    if (Random.value < 0.4f) ParticleFX.Fire(mouth, 1);
+                    if (timer <= 0f) { state = State.Breath; timer = breathSweepTime; breathTick = 0f; ScreenFeedback.Blast(0.4f); }
+                    break;
+                }
+                case State.Breath:
+                {
+                    float k = 1f - Mathf.Clamp01(timer / breathSweepTime);
+                    float hitX = Mathf.Lerp(breathFrom, breathTo, Mathf.SmoothStep(0f, 1f, k));
+                    Vector2 mouth = Mouth(pos);
+                    SetMouthGlow(1f, mouth);
+                    DrawBeam(mouth, new Vector2(hitX, floorY));
+                    BreathDamage(player, hitX);
+                    if (timer <= 0f)
+                    {
+                        sweepsLeft--;
+                        if (sweepsLeft > 0)
+                        {
+                            // De regreso (enojado).
+                            float a = breathFrom; breathFrom = breathTo; breathTo = a;
+                            timer = breathSweepTime;
+                        }
+                        else EndBreath();
                     }
                     break;
                 }
@@ -145,6 +227,7 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
             }
             transform.position = new Vector3(pos.x, pos.y, 0f);
+            if (!Breathing) { HideBeam(); SetMouthGlow(0f, Mouth(pos)); }
             Animate();
             UpdateFloorGlow();
             if (state != State.Burrowed) TryContact(player);
@@ -154,9 +237,9 @@ namespace HealingKnight.Gameplay.Enemies
         private void Animate()
         {
             if (visual == null) return;
-            // La figura nada con el flagelo por delante (como el de verdad); el dibujo mira hacia donde va.
-            visual.localScale = new Vector3(poses != null ? facing : -facing, 1f, 1f);
-            if (poses != null) poses.SetAngry(arrhythmia || health.Health01 <= 0.35f);
+            // El dragón (figura y dibujo) mira a la derecha: vuela con la cabeza por delante para escupir fuego.
+            visual.localScale = new Vector3(facing, 1f, 1f);
+            if (poses != null) poses.SetAngry(arrhythmia || Angry);
             for (int i = 0; i < segments.Count; i++)
             {
                 Vector3 p = segments[i].localPosition;
@@ -226,25 +309,117 @@ namespace HealingKnight.Gameplay.Enemies
             if (Heartbeat.Current != null) Heartbeat.Current.Irregular = 0f;
         }
 
-        private void Spit(PlayerController player)
+        private bool Breathing => state == State.BreathRise || state == State.BreathCharge || state == State.Breath;
+
+        private Vector2 Mouth(Vector2 pos) => pos + new Vector2(mouthOffset.x * facing, mouthOffset.y);
+
+        /// <summary>Elige ataque: embestida, bolas de fuego o llamarada (esta no más de una vez cada 6 s).</summary>
+        private void ChooseAttack()
         {
-            if (pool == null || player == null) return;
-            if (poses != null) poses.Show(BossPoses.Pose.Attack);
-            Vector2 from = transform.position;
-            Vector2 dir = (player.Position + Vector2.up * 0.8f - from).normalized;
-            float baseA = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            for (int i = -1; i <= 1; i++)
+            float r = Random.value;
+            bool canBreath = breathCooldown <= 0f;
+            if (canBreath && r < 0.3f) { StartBreath(); return; }
+            if (r < (canBreath ? 0.65f : 0.5f)) { state = State.Aim; timer = 0.7f; if (poses != null) poses.Show(BossPoses.Pose.Attack, 1.4f); return; }
+            state = State.Fireballs;
+            fireballsLeft = Angry ? 5 : 3;
+            timer = 0.45f;
+            if (poses != null) poses.Show(BossPoses.Pose.Attack, 0.45f + fireballsLeft * 0.25f);
+            if (!toldFireballs)
             {
-                float a = (baseA + i * 18f) * Mathf.Deg2Rad;
-                Projectile p = pool.Get();
-                p.Launch(new ProjectileShot
-                {
-                    origin = from, direction = new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed = 7f, range = 22f, damage = 9f,
-                    knockback = 2.5f, radius = 0.24f, sourceTeam = Team.Enemy, targetTeam = Team.Player,
-                    color = new Color(0.55f, 0.85f, 0.95f), groundMask = 1 << PhysicsLayers.Ground
-                }, done => pool.Release(done));
+                toldFireballs = true;
+                GameplayEvents.RaiseMessage("¡BOLAS DE FUEGO! Caen donde estabas y dejan el piso ardiendo un rato: ¡muévete o cúbrete con el escudo!");
             }
+        }
+
+        private void ShootFireball(PlayerController player)
+        {
+            Vector2 from = Mouth(transform.position);
+            // Apunta adelantándose un poco a donde vas; las últimas caen más lejos para cerrarte el paso.
+            Vector2 target = new Vector2(player.Position.x + player.Motor.Velocity.x * 0.35f + Random.Range(-1.2f, 1.2f), floorY);
+            target.x = Mathf.Clamp(target.x, WalkableArea.MinX + 0.5f, WalkableArea.MaxX - 0.5f);
+            DragonFireball.Launch(from, target, Random.Range(0.95f, 1.2f), floorY, fireballDamage, Angry);
+            ParticleFX.Fire(from, 6);
             Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), from, CombatAudio.Enemies);
+        }
+
+        private void StartBreath()
+        {
+            state = State.BreathRise;
+            timer = 1.6f;
+            sweepsLeft = Angry ? 2 : 1;
+            breathCooldown = 6f + breathSweepTime * sweepsLeft;
+            // Empieza en el lado más cercano y barre hacia el otro.
+            bool fromLeft = transform.position.x < (WalkableArea.MinX + WalkableArea.MaxX) * 0.5f;
+            float near = fromLeft ? WalkableArea.MinX + 3.5f : WalkableArea.MaxX - 3.5f;
+            float far = fromLeft ? WalkableArea.MaxX - 0.8f : WalkableArea.MinX + 0.8f;
+            breathFrom = near; breathTo = far;
+            if (!toldBreath)
+            {
+                toldBreath = true;
+                GameplayEvents.RaiseMessage("¡LLAMARADA! Va a barrer el piso con fuego: cuando el chorro llegue a ti, ¡SALTA sobre él!");
+            }
+            SpeedBanner.Show("¡LLAMARADA!", new Color(1f, 0.55f, 0.15f), 1.2f);
+        }
+
+        private void EndBreath()
+        {
+            state = State.Swim;
+            timer = Random.Range(1.2f, 1.8f);
+            HideBeam();
+        }
+
+        private void SetMouthGlow(float amount, Vector2 at)
+        {
+            if (mouthGlow == null) return;
+            mouthGlow.transform.position = new Vector3(at.x, at.y, 0f);
+            float flicker = amount > 0f ? 0.85f + Mathf.Sin(Time.time * 30f) * 0.15f : 0f;
+            mouthGlow.transform.localScale = Vector3.one * (1.2f + amount * 1.4f) * flicker;
+            Color c = mouthGlow.color; c.a = Mathf.Clamp01(amount) * 0.9f; mouthGlow.color = c;
+        }
+
+        /// <summary>El chorro de fuego: manchas de luz del hocico al piso que crecen hacia abajo, más partículas.</summary>
+        private void DrawBeam(Vector2 mouth, Vector2 hit)
+        {
+            for (int i = 0; i < beam.Count; i++)
+            {
+                SpriteRenderer r = beam[i];
+                if (r == null) continue;
+                float k = (i + 0.5f) / beam.Count;
+                Vector2 p = Vector2.Lerp(mouth, hit, k) + Random.insideUnitCircle * 0.12f;
+                r.transform.position = new Vector3(p.x, p.y, 0f);
+                float size = Mathf.Lerp(0.9f, 2.4f, k) * (0.85f + Mathf.Sin(Time.time * 35f + i) * 0.15f);
+                r.transform.localScale = new Vector3(size, size, 1f);
+                r.color = Color.Lerp(new Color(1f, 0.9f, 0.45f, 0.95f), new Color(1f, 0.4f, 0.1f, 0.85f), k);
+            }
+            breathEmit -= Time.deltaTime;
+            if (breathEmit <= 0f)
+            {
+                breathEmit = 0.03f;
+                ParticleFX.Fire(hit + new Vector2(Random.Range(-0.8f, 0.8f), 0.2f), 3);
+                ParticleFX.Fire(Vector2.Lerp(mouth, hit, Random.value), 1);
+            }
+        }
+
+        private void HideBeam()
+        {
+            foreach (SpriteRenderer r in beam)
+            {
+                if (r == null || r.color.a <= 0f) continue;
+                Color c = r.color; c.a = 0f; r.color = c;
+            }
+        }
+
+        private void BreathDamage(PlayerController player, float hitX)
+        {
+            breathTick -= Time.deltaTime;
+            if (player == null || !player.Health.IsAlive || breathTick > 0f) return;
+            Hurtbox box = player.GetComponent<Hurtbox>();
+            var zone = new Rect(hitX - 1.1f, floorY, 2.2f, 2.4f);
+            if (box == null || !box.IsAlive || !box.OverlapsRect(zone)) return;
+            DamageInfo info = DamageInfo.Create(breathDamage, DamageKind.Projectile, Team.Enemy, new Vector2(hitX, floorY + 1f));
+            info.knockback = 6f;
+            box.Damageable.ApplyDamage(info);
+            breathTick = 0.4f;
         }
 
         private void TryContact(PlayerController player)
@@ -265,8 +440,11 @@ namespace HealingKnight.Gameplay.Enemies
             if (poses != null) poses.Show(BossPoses.Pose.Defeated);
             if (Heartbeat.Current != null) Heartbeat.Current.Irregular = 0f;
             foreach (SpriteRenderer r in floorGlow) if (r != null) Destroy(r.gameObject);
+            foreach (SpriteRenderer r in beam) if (r != null) Destroy(r.gameObject);
+            if (mouthGlow != null) mouthGlow.enabled = false;
+            ParticleFX.Explosion(transform.position, new Color(1f, 0.55f, 0.15f));
             GameplayEvents.RaiseBossEnded();
-            GameplayEvents.RaiseMessage("¡T. cruzi vencido y el corazón vuelve a su ritmo! El Chagas se previene sellando las grietas de la casa " +
+            GameplayEvents.RaiseMessage("¡El dragón T. cruzi cayó y la inflamación se apaga: el corazón vuelve a su ritmo! El Chagas se previene sellando las grietas de la casa " +
                 "(ahí se esconde la chinche) y usando pabellón. Se trata con medicinas que receta un médico.");
         }
     }

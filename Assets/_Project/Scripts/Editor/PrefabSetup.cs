@@ -1884,7 +1884,8 @@ namespace HealingKnight.EditorTools
             return go;
         }
 
-        /// <summary>T. cruzi (jefe del Corazón): cuerpo largo en segmentos que ondulan, flagelo y ojos enojados.</summary>
+        /// <summary>T. cruzi, el dragón de Chagas (jefe del Corazón): cuerpo largo en segmentos que ondulan, alas (la
+        /// membrana ondulante), cola-látigo (el flagelo), cuernos y ojos enojados. Mira a la derecha.</summary>
         private GameObject BuildTCruzi()
         {
             EnemyData d = data.TCruziJefe;
@@ -1904,16 +1905,29 @@ namespace HealingKnight.EditorTools
             for (int i = 0; i < 5; i++)
                 SetupUtils.SpriteChild(v, "Flagelo" + i, PlaceholderArt.Circle, line, new Vector3(-2.2f - i * 0.35f, Mathf.Sin(i) * 0.15f, 0f), Vector2.one * 0.16f, 1);
             SetupUtils.SpriteChild(v, "Cinetoplasto", PlaceholderArt.Circle, new Color(0.15f, 0.25f, 0.45f), new Vector3(-0.9f, 0f, 0f), Vector2.one * 0.3f, 3);
+            // Alas de dragón (la membrana ondulante) y cuernos.
+            for (int w = 0; w < 2; w++)
+            {
+                var wing = SetupUtils.SpriteChild(v, "Ala" + w, PlaceholderArt.Circle, new Color(0.55f, 0.8f, 0.95f, 0.6f),
+                    new Vector3(0.2f - w * 0.9f, 1.1f + w * 0.1f, 0f), new Vector2(1.6f, 0.7f), -1);
+                wing.transform.localRotation = Quaternion.Euler(0f, 0f, 25f + w * 15f);
+            }
+            for (int h = 0; h < 2; h++)
+            {
+                var horn = SetupUtils.SpriteChild(v, "Cuerno" + h, PlaceholderArt.SquareCentered, new Color(0.95f, 0.85f, 0.6f),
+                    new Vector3(1.45f + h * 0.15f, 0.6f, 0f), new Vector2(0.12f, 0.5f), 3);
+                horn.transform.localRotation = Quaternion.Euler(0f, 0f, 30f - h * 20f);
+            }
             for (int s = -1; s <= 1; s += 2)
             {
                 SetupUtils.SpriteChild(v, "Ojo", PlaceholderArt.Circle, Color.white, new Vector3(1.75f, s * 0.2f, 0f), new Vector2(0.32f, 0.36f), 4);
                 SetupUtils.SpriteChild(v, "Pupila", PlaceholderArt.Circle, line, new Vector3(1.82f, s * 0.19f, 0f), Vector2.one * 0.16f, 5);
             }
-            bool drawing = DrawBoss(root, v, "TCruzi", "TCruzi", 4.6f, new Vector2(0.5f, 0.5f), 3, out SpriteRenderer drawn) != null;
+            bool drawing = DrawBoss(root, v, "TCruzi", "TCruzi", 6.4f, new Vector2(0.5f, 0.5f), 3, out SpriteRenderer drawn) != null;
             if (drawing) body = new System.Collections.Generic.List<Object> { drawn };
             SetupUtils.SetRefArray(health, "flashRenderers", body.ToArray());
-            // El dibujo es más alto que la figura (el cuerpo en C con su membrana): le cabe un cuerpo más grande.
-            SetHurtbox(root.AddComponent<Hurtbox>(), Vector2.zero, drawing ? new Vector2(3.8f, 2f) : new Vector2(3.6f, 1.2f));
+            // El dragón dibujado es grande (alas y cola): le cabe un cuerpo más grande.
+            SetHurtbox(root.AddComponent<Hurtbox>(), Vector2.zero, drawing ? new Vector2(5.2f, 3f) : new Vector2(3.8f, 1.6f));
             var boss = root.AddComponent<TrypanosomaBoss>();
             SetupUtils.SetRef(boss, "visual", v);
             SetupUtils.SetRef(boss, "projectilePrefab", EnemyProjectile);

@@ -11,8 +11,8 @@ namespace HealingKnight.Gameplay.Effects
     /// </summary>
     public static class ParticleFX
     {
-        public enum Kind { Hit, Burst, Hurt, Heal, Explosion, Sparkle }
-        private const int KindCount = 6;
+        public enum Kind { Hit, Burst, Hurt, Heal, Explosion, Sparkle, Fire }
+        private const int KindCount = 7;
 
         private static Transform root;
         private static ParticleSystem[] systems;
@@ -32,6 +32,9 @@ namespace HealingKnight.Gameplay.Effects
         public static void Heal(Vector2 at) => Play(Kind.Heal, at, new Color(0.5f, 1f, 0.6f), 12);
         public static void Explosion(Vector2 at, Color color) => Play(Kind.Explosion, at, color, 40);
         public static void Sparkle(Vector2 at, Color color) => Play(Kind.Sparkle, at, color, 10);
+        /// <summary>Llamas que suben (fuego del dragón del corazón).</summary>
+        public static void Fire(Vector2 at, int count = 3) =>
+            Play(Kind.Fire, at, Color.Lerp(new Color(1f, 0.85f, 0.25f), new Color(1f, 0.35f, 0.1f), Random.value), count);
 
         public static void Play(Kind kind, Vector2 at, Color color, int count)
         {
@@ -82,6 +85,7 @@ namespace HealingKnight.Gameplay.Effects
                 case Kind.Hurt: lifeMin = 0.3f; lifeMax = 0.55f; speedMin = 2.5f; speedMax = 5.5f; sizeMin = 0.1f; sizeMax = 0.22f; gravity = 0.8f; radius = 0.3f; break;
                 case Kind.Heal: lifeMin = 0.6f; lifeMax = 1.1f; speedMin = 0.6f; speedMax = 1.6f; sizeMin = 0.12f; sizeMax = 0.26f; gravity = -0.35f; radius = 0.5f; break;
                 case Kind.Explosion: lifeMin = 0.35f; lifeMax = 0.75f; speedMin = 4f; speedMax = 11f; sizeMin = 0.18f; sizeMax = 0.45f; gravity = 0.15f; radius = 0.4f; break;
+                case Kind.Fire: lifeMin = 0.25f; lifeMax = 0.55f; speedMin = 0.5f; speedMax = 2.2f; sizeMin = 0.3f; sizeMax = 0.7f; gravity = -0.9f; radius = 0.45f; break;
                 case Kind.Sparkle: lifeMin = 0.4f; lifeMax = 0.8f; speedMin = 0.8f; speedMax = 2.5f; sizeMin = 0.1f; sizeMax = 0.2f; gravity = -0.2f; radius = 0.3f; break;
             }
 
@@ -89,7 +93,7 @@ namespace HealingKnight.Gameplay.Effects
             main.playOnAwake = false;
             main.loop = true;                      // siempre "encendido" (sin emisión propia) para que Emit funcione
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = kind == Kind.Explosion ? 400 : 250;
+            main.maxParticles = kind == Kind.Explosion || kind == Kind.Fire ? 500 : 250;
             main.startLifetime = new ParticleSystem.MinMaxCurve(lifeMin, lifeMax);
             main.startSpeed = new ParticleSystem.MinMaxCurve(speedMin, speedMax);
             main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
