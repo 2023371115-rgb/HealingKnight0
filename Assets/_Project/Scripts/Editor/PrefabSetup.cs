@@ -1948,11 +1948,11 @@ namespace HealingKnight.EditorTools
                 SetupUtils.SpriteChild(v, "Ojo", PlaceholderArt.Circle, Color.white, new Vector3(1.75f, s * 0.2f, 0f), new Vector2(0.32f, 0.36f), 4);
                 SetupUtils.SpriteChild(v, "Pupila", PlaceholderArt.Circle, line, new Vector3(1.82f, s * 0.19f, 0f), Vector2.one * 0.16f, 5);
             }
-            bool drawing = DrawBoss(root, v, "TCruzi", "TCruzi", 6.4f, new Vector2(0.5f, 0.5f), 3, out SpriteRenderer drawn) != null;
+            bool drawing = DrawBoss(root, v, "TCruzi", "TCruzi", 8f, new Vector2(0.5f, 0.5f), 3, out SpriteRenderer drawn) != null;
             if (drawing) body = new System.Collections.Generic.List<Object> { drawn };
             SetupUtils.SetRefArray(health, "flashRenderers", body.ToArray());
             // El dragón dibujado es grande (alas y cola): le cabe un cuerpo más grande.
-            SetHurtbox(root.AddComponent<Hurtbox>(), Vector2.zero, drawing ? new Vector2(5.2f, 3f) : new Vector2(3.8f, 1.6f));
+            SetHurtbox(root.AddComponent<Hurtbox>(), Vector2.zero, drawing ? new Vector2(4.4f, 3.2f) : new Vector2(3.8f, 1.6f));
             var boss = root.AddComponent<TrypanosomaBoss>();
             SetupUtils.SetRef(boss, "visual", v);
             SetupUtils.SetRef(boss, "projectilePrefab", EnemyProjectile);

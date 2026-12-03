@@ -20,7 +20,8 @@ namespace HealingKnight.Gameplay.Enemies
     /// - Vuela en ocho y se LANZA hacia ti (antes parpadea).
     /// - BOLAS DE FUEGO: escupe 3 (5 enojado) en arco a donde estás; al caer dejan fuego en el piso un rato.
     /// - LLAMARADA: sube a un lado, abre el hocico (brilla) y barre el piso con un lanzallamas. ¡Salta sobre el fuego!
-    ///   Enojado (≤35 %) barre de ida y vuelta.
+    /// - FASE 2 (≤50 %): se oscurece a tonos violeta, vuela más rápido, escupe 5 bolas y su llamarada se vuelve
+    ///   blanca-cian y barre de ida y vuelta.
     /// - ARRITMIA (desde 65 % y luego cada rato): se mete al músculo del corazón (no le haces nada) y el latido se
     ///   vuelve DESORDENADO. En cada latido el piso da TOQUE: brilla justo antes, ¡salta! Hay que leer el ritmo nuevo.
     /// Se trata con antiparasitario. Biología: lo pasa la chinche besucona (triatomino); se esconde en el músculo del
@@ -31,7 +32,7 @@ namespace HealingKnight.Gameplay.Enemies
     {
         private enum State { Swim, Aim, Lunge, Fireballs, BreathRise, BreathCharge, Breath, Burrowed, Dead }
 
-        [SerializeField] private string bossName = "T. CRUZI, EL DRAGÓN DE CHAGAS";
+        [SerializeField] private string bossName = "CRUZI, EL DRAGÓN DE CHAGAS";
         [SerializeField] private Transform visual;
         [SerializeField] private Projectile projectilePrefab;
         [SerializeField] private float swimHeight = 4.2f;
@@ -45,7 +46,7 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float breathDamage = 11f;
         [SerializeField] private float breathHeight = 6.5f;
         [SerializeField] private float breathSweepTime = 2.4f;
-        [SerializeField] private Vector2 mouthOffset = new Vector2(2.6f, 0.5f);
+        [SerializeField] private Vector2 mouthOffset = new Vector2(2.05f, -0.15f);
 
         private EnemyHealth health;
         private ComponentPool<Projectile> pool;
@@ -62,7 +63,8 @@ namespace HealingKnight.Gameplay.Enemies
         private SpriteRenderer mouthGlow;
         private readonly List<SpriteRenderer> beam = new List<SpriteRenderer>();
         private const int BeamPieces = 9;
-        private bool Angry => health.Health01 <= 0.35f;
+        private bool Angry => health.Health01 <= 0.5f;
+        private bool phaseTwo;
 
         private BossPoses poses;
 
@@ -118,10 +120,11 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (dead) return;
             float dt = Time.deltaTime;
-            t += dt;
+            t += phaseTwo ? dt * 1.4f : dt;   // en fase 2 vuela más rápido
             if (contactCooldown > 0f) contactCooldown -= dt;
             if (shockCooldown > 0f) shockCooldown -= dt;
             if (breathCooldown > 0f) breathCooldown -= dt;
+            if (!phaseTwo && Angry) StartPhaseTwo();
             PlayerController player = PlayerController.Current;
             bool alive = player != null && player.Health.IsAlive;
             float minX = WalkableArea.MinX + 2f, maxX = WalkableArea.MaxX - 2f;
@@ -346,6 +349,22 @@ namespace HealingKnight.Gameplay.Enemies
             Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), from, CombatAudio.Enemies);
         }
 
+        /// <summary>Fase 2: el cuerpo se oscurece a violeta (el núcleo y el cinetoplasto "arden") y todo va más fuerte.</summary>
+        private void StartPhaseTwo()
+        {
+            phaseTwo = true;
+            SpriteRenderer art = poses != null ? poses.Target : null;
+            if (art != null)
+            {
+                art.color = new Color(0.78f, 0.68f, 1f);
+                health.SetFlashRenderers(art);   // que el parpadeo de daño regrese a este color
+            }
+            ParticleFX.Explosion(transform.position, new Color(0.6f, 0.4f, 1f));
+            ScreenFeedback.Blast(0.6f);
+            SpeedBanner.Show("¡FASE 2!", new Color(0.75f, 0.55f, 1f), 1.4f);
+            GameplayEvents.RaiseMessage("¡CRUZI se enfurece! Su llamarada ahora es BLANCA y barre de ida y vuelta. ¡No te quedes en el piso!");
+        }
+
         private void StartBreath()
         {
             state = State.BreathRise;
@@ -394,7 +413,7 @@ namespace HealingKnight.Gameplay.Enemies
                 r.transform.position = new Vector3(p.x, p.y, 0f);
                 float size = Mathf.Lerp(0.9f, 2.4f, k) * (0.85f + Mathf.Sin(Time.time * 35f + i) * 0.15f);
                 r.transform.localScale = new Vector3(size, size, 1f);
-                r.color = Color.Lerp(new Color(0.85f, 0.97f, 1f, 0.95f), new Color(0.2f, 0.5f, 1f, 0.85f), k);
+                r.color = Color.Lerp(new Color(0.9f, 0.98f, 1f, 0.95f), phaseTwo ? new Color(0.55f, 0.95f, 1f, 0.9f) : new Color(0.2f, 0.5f, 1f, 0.85f), k);
             }
             breathEmit -= Time.deltaTime;
             if (breathEmit <= 0f)
