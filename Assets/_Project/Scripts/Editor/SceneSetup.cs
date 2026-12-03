@@ -2949,7 +2949,8 @@ namespace HealingKnight.EditorTools
             var frames = new List<Sprite>();
             for (int i = 1; i <= 24; i++)
             {
-                Sprite f = PrefabSetup.ArtByWidth($"{NerveArt}/Impulso{i:00}.png", 3.6f);
+                // Los cuadros vienen en un lienzo común; el pivote va en la orilla de arriba del impulso (donde te paras).
+                Sprite f = PrefabSetup.ArtByWidth($"{NerveArt}/Impulso{i:00}.png", 3.6f, new Vector2(0.5f, 0.70f));
                 if (f == null) break;
                 frames.Add(f);
             }

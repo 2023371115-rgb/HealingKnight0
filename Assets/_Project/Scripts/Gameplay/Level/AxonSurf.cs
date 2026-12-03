@@ -172,7 +172,9 @@ namespace HealingKnight.Gameplay.Level
             if (first != null)
             {
                 boardSprite = CodeSprites.Art(board, first, boardWidth * 1.15f, -4, Vector2.zero);
-                boardSprite.transform.localPosition = new Vector3(0f, 0.05f - boardSprite.bounds.size.y * 0.5f, 0f);
+                // Cuadros animados: su pivote ya está en la orilla de arriba. El dibujo suelto viene centrado.
+                bool animated = boardFrames != null && boardFrames.Length > 1;
+                boardSprite.transform.localPosition = new Vector3(0f, animated ? 0.06f : 0.05f - boardSprite.bounds.size.y * 0.5f, 0f);
             }
             else
             {
