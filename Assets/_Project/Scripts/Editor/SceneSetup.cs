@@ -592,6 +592,7 @@ namespace HealingKnight.EditorTools
             environment = new GameObject("Environment").transform;
             currentLakes.Clear();
             new GameObject("PremiosSecretos").AddComponent<SecretRewards>();   // linfocito aliado y escáner (si ya los ganaste)
+            new GameObject("NodoComentarios").AddComponent<NodoQuips>();       // NODO opina de cada jefe y de tu vida baja
             LoadLevelTissue(style.tissue);
             Sprite backdrop = LoadBackdrop(style.backdrop);
             if (backdrop != null)

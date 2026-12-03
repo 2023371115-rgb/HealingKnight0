@@ -38,7 +38,7 @@ namespace HealingKnight.Gameplay.Hazards
         private float meter, timer;
         private Transform hud, hudFill;
         private Transform[] streaks;
-        private bool explained;
+        private bool explained, explainedUse;
 
         public void Configure(float from, float to, bool sneeze, EnemyData pollenData, float period, int dir, string warnText, string blastText)
         {
@@ -99,6 +99,7 @@ namespace HealingKnight.Gameplay.Hazards
                         if (!string.IsNullOrEmpty(blastMessage) && !explained) { explained = true; GameplayEvents.RaiseMessage(blastMessage); }
                         Sfx.Effect(useMeter ? "Estornudo" : "Tos_Rafaga", 1f);
                         Shake(0.3f, duration);
+                        BlowEverything(player);
                     }
                     break;
 
@@ -122,6 +123,41 @@ namespace HealingKnight.Gameplay.Hazards
                 hud.localPosition = new Vector3(0f, HudY() + (state == State.Warning ? Mathf.Sin(Time.time * 40f) * 0.05f : 0f), 10f);
             }
             UpdateStreaks(dt);
+        }
+
+        /// <summary>
+        /// El ¡ACHÚ! (y la tos) también sirve: avienta y lastima a los gérmenes cercanos (al polen casi lo saca de la
+        /// nariz: para eso estornudamos) y revienta las bolas de moco. Los jefes no se mueven.
+        /// </summary>
+        private void BlowEverything(PlayerController player)
+        {
+            if (player == null) return;
+            float cx = player.Position.x;
+            float from = Mathf.Max(minX, cx - 16f), to = Mathf.Min(maxX, cx + 16f);
+            int hit = 0;
+            var targets = new List<EnemyHealth>();
+            foreach (EnemyHealth e in EnemyHealth.Active)
+                if (e != null && e.IsAlive && e.Data != null && !e.Data.name.StartsWith("Jefe")
+                    && e.transform.position.x >= from && e.transform.position.x <= to) targets.Add(e);
+            foreach (EnemyHealth e in targets)
+            {
+                Vector2 at = e.transform.position;
+                float amount = pollen != null && e.Data == pollen ? 40f : 10f;
+                var info = HealingKnight.Core.Damage.DamageInfo.Create(amount, HealingKnight.Core.Damage.DamageKind.Environment,
+                    HealingKnight.Core.Damage.Team.Player, at - new Vector2(direction * 2f, 0f));
+                info.knockback = 11f;
+                e.ApplyDamage(info);
+                Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, at, new Color(0.85f, 0.95f, 1f), 6);
+                hit++;
+            }
+            hit += MucusCannon.BlowAway(from, to);
+            if (hit > 0 && !explainedUse)
+            {
+                explainedUse = true;
+                GameplayEvents.RaiseMessage(useMeter
+                    ? "¡El ACHÚ también avienta a los gérmenes (el polen casi sale volando) y revienta el moco! Úsalo a tu favor."
+                    : "¡La tos también avienta a los gérmenes y revienta el moco! Para eso tosemos.");
+            }
         }
 
         private void StartWarning()

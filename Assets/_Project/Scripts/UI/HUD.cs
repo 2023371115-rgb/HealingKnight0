@@ -41,7 +41,8 @@ namespace HealingKnight.UI
         private TextMeshProUGUI bossNameText;
         private EnemyHealth boss;
 
-        private TextMeshProUGUI livesText, scoreText;
+        private TextMeshProUGUI livesText, scoreText, timerText;
+        private int shownSeconds = -1;
         private RectTransform popupLayer;
         private RunStats stats;
         private int shownScore, targetScore;
@@ -137,6 +138,10 @@ namespace HealingKnight.UI
             UIFactory.Place(livesText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -10f), new Vector2(220f, 40f));
             scoreText = UIFactory.Text(panel.transform, "PUNTOS 000000", 30f, new Color(1f, 0.85f, 0.4f), TextAlignmentOptions.Right);
             UIFactory.Place(scoreText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(240f, -10f), new Vector2(300f, 40f));
+
+            // CONTRARRELOJ: el tiempo del nivel, abajo del panel.
+            timerText = UIFactory.Text(root, "", 26f, new Color(0.85f, 0.9f, 1f), TextAlignmentOptions.Left);
+            UIFactory.Place(timerText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -262f), new Vector2(260f, 34f));
 
             healthBar = UIFactory.Bar(panel.transform, "Health", new Color(0.9f, 0.2f, 0.3f), new Vector2(520f, 34f));
             UIFactory.Place((RectTransform)healthBar.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -55f), new Vector2(520f, 34f));
@@ -380,6 +385,18 @@ namespace HealingKnight.UI
             float dt = Time.unscaledDeltaTime;
 
             if (boss != null) bossBar.SetValue(boss.Health01);
+
+            // Contrarreloj (solo cambia el texto cuando cambia el segundo).
+            if (timerText != null)
+            {
+                LevelManager lm = LevelManager.Current;
+                int secs = lm != null ? Mathf.FloorToInt(lm.Elapsed) : -1;
+                if (secs != shownSeconds)
+                {
+                    shownSeconds = secs;
+                    timerText.text = secs >= 0 ? "TIEMPO " + GameSession.FormatTime(secs) : "";
+                }
+            }
 
             // El puntaje sube contando (no de golpe) y los textos "brincan" al cambiar.
             if (shownScore != targetScore && scoreText != null)

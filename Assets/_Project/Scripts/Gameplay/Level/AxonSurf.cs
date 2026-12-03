@@ -29,7 +29,8 @@ namespace HealingKnight.Gameplay.Level
     ///  - → ACELERA, ← FRENA (sirve para cruzar las DESCARGAS cuando están apagadas).
     ///  - LESIONES (placas sin mielina, como en la esclerosis múltiple): sáltalas.
     ///  - GÉRMENES flotando: no saltes debajo de ellos... o dispárales.
-    ///  - NEUROTRANSMISORES: recógelos (puntos; cada 5 te curan un poco).
+    ///  - NEUROTRANSMISORES: recógelos (puntos; cada 5 te curan un poco). Seguidos hacen COMBO (x2, x3, x4...).
+    ///  - Caer en la tabla después de un salto da un ACELERÓN (aterrizaje perfecto).
     ///  - Al final, la SINAPSIS te lanza a tierra firme.
     /// Si te caes, regresas al inicio del surf. Biología: el impulso corre por el axón; la mielina lo hace rapidísimo
     /// (hasta 120 m/s) y salta de nodo en nodo (nodos de Ranvier).
@@ -55,7 +56,9 @@ namespace HealingKnight.Gameplay.Level
         private Vector3 boardSpriteScale;
         private const float LaunchDuration = 0.55f;
         private bool attached, said;
-        private int collected, total;
+        private int collected, total, combo, bestCombo;
+        private float comboTimer, airTime, boost;
+        private bool wasGrounded = true;
         private Transform board;
         private SpriteRenderer boardSprite, halo;
         private LightningBolt arcTop, arcLow, legBack, legFront;
@@ -263,6 +266,9 @@ namespace HealingKnight.Gameplay.Level
             boardX = StartBoardX;
             speed = 0f;
             collected = 0;
+            combo = bestCombo = 0;
+            comboTimer = airTime = boost = 0f;
+            wasGrounded = true;
             foreach (ObstacleView v in views)
             {
                 v.hit = false;
@@ -299,7 +305,9 @@ namespace HealingKnight.Gameplay.Level
                 {
                     float input = alive && player.Input != null ? player.Input.Move.x : 0f;
                     float target = input > 0.3f ? MaxSpeed : input < -0.3f ? MinSpeed : cruise;
-                    speed = Mathf.MoveTowards(speed, target, 14f * dt);
+                    if (boost > 0f) { boost -= dt; target = MaxSpeed * 1.2f; }   // acelerón del aterrizaje perfecto
+                    speed = Mathf.MoveTowards(speed, target, (boost > 0f ? 30f : 14f) * dt);
+                    if (comboTimer > 0f) { comboTimer -= dt; if (comboTimer <= 0f) combo = 0; }
                     boardX += speed * dt;
                     if (boardX >= EndBoardX) { boardX = EndBoardX; Finish(player); }
                     break;
@@ -332,7 +340,11 @@ namespace HealingKnight.Gameplay.Level
                     Vector2 v = body.linearVelocity;
                     body.linearVelocity = new Vector2(0f, v.y);
                     player.Motor.SetFacing(1);
-                    if (state == State.Riding) CheckHazards(player);
+                    if (state == State.Riding)
+                    {
+                        CheckLanding(player, dt);
+                        CheckHazards(player);
+                    }
                 }
             }
 
@@ -387,7 +399,7 @@ namespace HealingKnight.Gameplay.Level
                 launchTime = LaunchDuration;
                 player.Motor.SetVelocity(new Vector2(0f, 9f));
             }
-            string msg = total > 0 ? $"¡SINAPSIS! El impulso pasó a la siguiente neurona. Neurotransmisores: {collected}/{total}." : "¡SINAPSIS! El impulso pasó a la siguiente neurona.";
+            string msg = total > 0 ? $"¡SINAPSIS! El impulso pasó a la siguiente neurona. Neurotransmisores: {collected}/{total} (mejor combo: {bestCombo})." : "¡SINAPSIS! El impulso pasó a la siguiente neurona.";
             if (total > 0 && collected == total)
             {
                 msg += " ¡TODOS!";
@@ -536,6 +548,9 @@ namespace HealingKnight.Gameplay.Level
                 player.Health.ApplyDamage(info);
                 ScreenFeedback.Blast(0.3f);
                 ParticleFX.Electric(feet + Vector2.up * 0.8f, 14);
+                combo = 0;
+                comboTimer = 0f;
+                boost = 0f;
                 if (v.data.kind == SurfObstacle.Kind.Germ) Pop(v);
                 speed = Mathf.Max(MinSpeed, speed * 0.7f);   // el golpe te frena
             }
@@ -547,11 +562,35 @@ namespace HealingKnight.Gameplay.Level
                 o.taken = true;
                 o.root.gameObject.SetActive(false);
                 collected++;
+                // COMBO: neurotransmisores seguidos (sin dejar pasar 1.2 s) multiplican los puntos, hasta x5.
+                combo = comboTimer > 0f ? combo + 1 : 1;
+                comboTimer = 1.2f;
+                bestCombo = Mathf.Max(bestCombo, combo);
+                int mult = Mathf.Min(5, 1 + (combo - 1) / 2);
                 ParticleFX.Sparkle(o.pos, new Color(1f, 0.85f, 0.35f));
                 Sfx.Effect("Recoger_Capsula", 0.35f);
-                AddScore(25, o.pos);
+                AddScore(25 * mult, o.pos);
+                if (combo >= 3 && combo % 2 == 1) SpeedBanner.Show($"COMBO x{mult}", new Color(1f, 0.85f, 0.35f), 0.7f);
                 if (collected % 5 == 0) { player.Health.Heal(6f); ParticleFX.Play(ParticleFX.Kind.Heal, center, new Color(0.5f, 1f, 0.6f), 10); }
             }
+        }
+
+        /// <summary>Aterrizaje perfecto: caer en la tabla después de un salto de verdad da un acelerón corto.</summary>
+        private void CheckLanding(PlayerController player, float dt)
+        {
+            bool grounded = player.Motor.IsGrounded;
+            if (!grounded) airTime += dt;
+            else if (!wasGrounded)
+            {
+                if (airTime > 0.35f)
+                {
+                    boost = 0.7f;
+                    ParticleFX.Electric(player.Position, 12);
+                    Sfx.Effect("Jugador_Dash", 0.5f);
+                }
+                airTime = 0f;
+            }
+            wasGrounded = grounded;
         }
 
         private static void AddScore(int points, Vector2 at)

@@ -74,6 +74,18 @@ actual, más grande) con las teclas para ir hacia adelante y hacia atrás.
 
 La tabla de efectividad no cambia: el estilo se suma a lo de siempre (el medicamento equivocado sigue rebotando).
 
+**Mejoras rápidas (dic 2026):**
+- **Estornudo y tos útiles** (`WindBlast.BlowEverything`): el ¡ACHÚ! y la tos también avientan y lastiman a los gérmenes
+  cercanos (al polen casi lo sacan: 40 de daño) y revientan las bolas de moco (`MucusCannon.BlowAway`). Los jefes no.
+- **El macrófago del Bazo come gérmenes** (`MacrophageChase.EatEnemies`): se come a los que alcanza (fagocitosis);
+  llévalo hacia ellos.
+- **Surf con combos** (`AxonSurf`): neurotransmisores seguidos (sin dejar pasar 1.2 s) multiplican los puntos hasta
+  x5; caer en la tabla después de un salto da un acelerón de 0.7 s. Un golpe corta el combo.
+- **NODO con personalidad** (`NodoQuips`, uno por nivel): comenta a cada jefe al aparecer y te avisa cuando tienes poca
+  vida (cada 45 s como máximo).
+- **Contrarreloj:** el HUD muestra el TIEMPO del nivel (la pausa no cuenta, `LevelManager.Elapsed`). Al terminar dice tu
+  tiempo y si es récord; el mapa muestra tu mejor tiempo en cada nivel (`SaveData.BestTime` / `RecordTime`).
+
 Los controles se definen en `Scripts/Gameplay/Player/PlayerControls.cs` (el menú está en `UI/ControlsScreen.cs`).
 En los mensajes de NODO escribe `{saltar}`, `{disparar}`, `{fijar}`, `{dash}`, `{bomba}`, `{escudo}`, `{medicamento}`,
 `{herramienta}`, `{mover}`, `{arriba}`, `{abajo}` o `{pausa}` y el juego pone la tecla o el botón que tenga el jugador.

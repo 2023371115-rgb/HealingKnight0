@@ -51,6 +51,10 @@ namespace HealingKnight.Gameplay.Level
         private PlayerController player;
         private float checkpointX;
         private bool completed;
+        private float elapsed;
+
+        /// <summary>CONTRARRELOJ: segundos jugados en este nivel (la pausa no cuenta).</summary>
+        public float Elapsed => elapsed;
 
         public static LevelManager Current { get; private set; }
         public Rect LevelBounds => levelBounds;
@@ -126,6 +130,7 @@ namespace HealingKnight.Gameplay.Level
             // Recuerda a qué altura estabas parado por última vez: al reaparecer se busca el piso más parecido (y no,
             // por ejemplo, la parte de ARRIBA de la encía del techo en la Boca).
             if (player != null && player.Health.IsAlive && player.Motor.IsGrounded) lastSafeY = player.Position.y;
+            if (!completed) elapsed += Time.deltaTime;
             if (completed || player == null || !player.Health.IsAlive) return;
             if (player.Position.x < exitX) return;
             if (ExitBlockers.Count > 0) return;   // algo del nivel todavía no termina (ej. la lombriz no ha huido)
@@ -220,6 +225,12 @@ namespace HealingKnight.Gameplay.Level
             player.Motor.SetHorizontalVelocity(0f);
             GameplayEvents.RaiseLevelCompleted();
             if (!string.IsNullOrEmpty(completeMessage)) GameplayEvents.RaiseMessage(completeMessage);
+            // Contrarreloj: tu tiempo y si es récord.
+            GameSession.ReportLevelTime(elapsed);
+            float best = GameSession.CurrentLevel != null ? GameSession.Save.BestTime(GameSession.CurrentLevel.id) : 0f;
+            bool record = GameSession.CurrentLevel != null && (best <= 0f || elapsed < best);
+            GameplayEvents.RaiseMessage($"Tiempo: {GameSession.FormatTime(elapsed)}" +
+                (record ? (best > 0f ? $"  ¡NUEVO RÉCORD! (antes {GameSession.FormatTime(best)})" : "  ¡Primer récord!") : $"  (récord: {GameSession.FormatTime(best)})"));
 
             yield return new WaitForSeconds(completeDelay);
 

@@ -43,6 +43,27 @@ namespace HealingKnight.Gameplay.Hazards
         }
 
         private readonly List<Ball> balls = new List<Ball>();
+        private static readonly List<MucusCannon> all = new List<MucusCannon>();
+
+        private void OnEnable() => all.Add(this);
+        private void OnDisable() => all.Remove(this);
+
+        /// <summary>El estornudo (o la tos) revienta las bolas de moco que estén entre minX y maxX. Devuelve cuántas.</summary>
+        public static int BlowAway(float minX, float maxX)
+        {
+            int n = 0;
+            foreach (MucusCannon c in all)
+                foreach (Ball b in c.balls)
+                {
+                    if (!(b.flying || b.stuck)) continue;
+                    float x = b.root.position.x;
+                    if (x < minX || x > maxX) continue;
+                    Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, b.root.position, new Color(0.78f, 0.86f, 0.34f), 10);
+                    c.Pop(b);
+                    n++;
+                }
+            return n;
+        }
         private float timer;
         private Transform glandVisual;
         private int groundMask;

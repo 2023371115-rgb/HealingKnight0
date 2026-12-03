@@ -61,6 +61,20 @@ namespace HealingKnight.Core.Flow
         public static int LastLevelScore { get; private set; }
         public static bool LastLevelWasRecord { get; private set; }
 
+        /// <summary>CONTRARRELOJ: tiempo con que se terminó el último nivel y si fue récord.</summary>
+        public static float LastLevelTime { get; private set; }
+        public static bool LastLevelTimeWasRecord { get; private set; }
+
+        /// <summary>El LevelManager avisa cuánto tardaste justo antes de completar el nivel.</summary>
+        public static void ReportLevelTime(float seconds) => LastLevelTime = seconds;
+
+        /// <summary>3:07 (o 1:02:07 si pasa de una hora).</summary>
+        public static string FormatTime(float seconds)
+        {
+            int s = Mathf.Max(0, Mathf.FloorToInt(seconds));
+            return s >= 3600 ? $"{s / 3600}:{s / 60 % 60:00}:{s % 60:00}" : $"{s / 60}:{s % 60:00}";
+        }
+
         public static SystemData CurrentSystem => Catalog != null ? Catalog.FindSystemOf(CurrentLevel) : null;
 
         // Con "Enter Play Mode Options" (sin recarga de dominio) los estáticos sobreviven entre ejecuciones.
@@ -73,6 +87,8 @@ namespace HealingKnight.Core.Flow
             CurrentLevel = null;
             LastLevelScore = 0;
             LastLevelWasRecord = false;
+            LastLevelTime = 0f;
+            LastLevelTimeWasRecord = false;
         }
 
         /// <summary>Lo llama cada escena de nivel al cargar, para saber en qué nivel estamos aunque se abra directo desde el Editor.</summary>
@@ -98,6 +114,7 @@ namespace HealingKnight.Core.Flow
             Progress.CompleteLevel(CurrentLevel);
             LastLevelScore = Stats != null ? Stats.Score : 0;
             LastLevelWasRecord = Save.RecordScore(CurrentLevel.id, LastLevelScore);
+            LastLevelTimeWasRecord = Save.RecordTime(CurrentLevel.id, LastLevelTime);
             SaveSystem.Write(Save);
         }
 

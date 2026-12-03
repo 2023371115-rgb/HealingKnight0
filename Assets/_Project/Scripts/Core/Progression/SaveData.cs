@@ -47,6 +47,31 @@ namespace HealingKnight.Core.Progression
             return score > 0;
         }
 
+        /// <summary>Mejor tiempo del nivel en segundos (0 = todavía no hay).</summary>
+        public float BestTime(string levelId)
+        {
+            if (records == null || string.IsNullOrEmpty(levelId)) return 0f;
+            foreach (LevelRecord r in records)
+                if (r != null && r.levelId == levelId) return r.bestTime;
+            return 0f;
+        }
+
+        /// <summary>Guarda el tiempo si es el mejor de ese nivel (CONTRARRELOJ). Devuelve true si fue récord.</summary>
+        public bool RecordTime(string levelId, float seconds)
+        {
+            if (string.IsNullOrEmpty(levelId) || seconds <= 0f) return false;
+            if (records == null) records = new List<LevelRecord>();
+            foreach (LevelRecord r in records)
+            {
+                if (r == null || r.levelId != levelId) continue;
+                if (r.bestTime > 0f && seconds >= r.bestTime) return false;
+                r.bestTime = seconds;
+                return true;
+            }
+            records.Add(new LevelRecord { levelId = levelId, bestTime = seconds });
+            return true;
+        }
+
         public int TotalBestScore()
         {
             int total = 0;

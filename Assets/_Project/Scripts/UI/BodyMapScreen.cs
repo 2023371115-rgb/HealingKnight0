@@ -88,7 +88,9 @@ namespace HealingKnight.UI
             // Puntaje: suma de los mejores puntajes de cada nivel y, si vienes de terminar uno, cuánto hiciste.
             string scoreLine = $"Puntaje total (récords): {GameSession.Save.TotalBestScore():000000}";
             if (GameSession.LastLevelScore > 0)
-                scoreLine += $"   ·   Último nivel: {GameSession.LastLevelScore:000000}" + (GameSession.LastLevelWasRecord ? "  <color=#FFD54A>¡NUEVO RÉCORD!</color>" : "");
+                scoreLine += $"   ·   Último nivel: {GameSession.LastLevelScore:000000}" + (GameSession.LastLevelWasRecord ? "  <color=#FFD54A>¡NUEVO RÉCORD!</color>" : "") +
+                    (GameSession.LastLevelTime > 0f ? $"   ·   Tiempo: {GameSession.FormatTime(GameSession.LastLevelTime)}" +
+                        (GameSession.LastLevelTimeWasRecord ? "  <color=#FFD54A>¡RÉCORD DE TIEMPO!</color>" : "") : "");
             TextMeshProUGUI scoreText = CartoonUI.Text(canvas.transform, scoreLine, 22f, CartoonUI.Yellow, false, TextAlignmentOptions.Left, 0f);
             UIFactory.Place(scoreText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(252f, -120f), new Vector2(1100f, 34f));
 
@@ -305,6 +307,8 @@ namespace HealingKnight.UI
 
             string label = level.hidden ? "Secreto: " + level.displayName : level.displayName;
             string sub = done ? "Completado" : next ? "Siguiente" : systemUnlocked && !level.HasScene ? "Próximamente" : !playable ? "Bloqueado" : "Disponible";
+            float bestTime = GameSession.Save.BestTime(level.id);
+            if (bestTime > 0f) sub += "  ·  " + GameSession.FormatTime(bestTime);   // contrarreloj: tu mejor tiempo
 
             LevelData captured = level;
             Color color = done ? Color.Lerp(tone, Panel, 0.45f) : Color.Lerp(tone, CartoonUI.Red, 0.3f);

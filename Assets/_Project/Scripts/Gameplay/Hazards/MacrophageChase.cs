@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using HealingKnight.Core.Damage;
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Enemies;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
@@ -25,7 +26,7 @@ namespace HealingKnight.Gameplay.Hazards
         [SerializeField] private float damage = 14f;
         [SerializeField] private float floorY;
 
-        private bool running, done;
+        private bool running, done, toldEat;
         private float x, hurtCooldown;
         private Transform art, mouth;
         private SpriteRenderer drawing;
@@ -101,6 +102,35 @@ namespace HealingKnight.Gameplay.Hazards
             return list.ToArray();
         }
 
+        /// <summary>
+        /// Se come a los gérmenes que alcanza (los macrófagos "comen" microbios: fagocitosis). Llévalo hacia ellos.
+        /// Los jefes no.
+        /// </summary>
+        private void EatEnemies()
+        {
+            List<EnemyHealth> eaten = null;
+            foreach (EnemyHealth e in EnemyHealth.Active)
+            {
+                if (e == null || !e.IsAlive || e.Data == null || e.Data.name.StartsWith("Jefe")) continue;
+                Vector2 p = e.transform.position;
+                if (p.x < x - 2.4f || p.x > x + 2.4f || p.y > floorY + 4.4f || p.y < floorY - 1f) continue;
+                if (eaten == null) eaten = new List<EnemyHealth>();
+                eaten.Add(e);
+            }
+            if (eaten == null) return;
+            foreach (EnemyHealth e in eaten)
+            {
+                Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, e.transform.position, new Color(1f, 0.85f, 0.7f), 12);
+                e.Kill();
+            }
+            Sfx.Effect("Colmena_Enjambre", 0.4f);
+            if (!toldEat)
+            {
+                toldEat = true;
+                GameplayEvents.RaiseMessage("¡El macrófago se COMIÓ a los gérmenes! (fagocitosis). Llévalo hacia ellos: es tu aliado... si no te alcanza.");
+            }
+        }
+
         /// <summary>Pone el cuadro y lo acomoda con los pies en el piso (cada cuadro puede tener otro recorte).</summary>
         private void SetDrawing(Sprite sprite)
         {
@@ -147,6 +177,7 @@ namespace HealingKnight.Gameplay.Hazards
                 GameplayEvents.RaiseMessage("Se quedó atrás, comiéndose glóbulos viejos. ¡Uf!");
                 return;
             }
+            EatEnemies();
             if (hurtCooldown > 0f) { hurtCooldown -= dt; return; }
             if (!player.Health.IsAlive) return;
             if (player.Position.x < x + 2.2f && player.Position.x > x - 2.4f && player.Position.y < floorY + 4.4f)
