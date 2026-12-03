@@ -15,6 +15,8 @@ Qué hace:
   3. Si ya existe <Prefijo>_Normal.png, NO lo reemplaza: escala las demás poses para que el personaje mida lo mismo
      que en esa Normal (con --reemplazar sí guarda la Normal de la hoja).
   4. --max N: lo más grande que puede medir una pose, en px (por omisión 512; para jefes usa 900).
+  6. --centrar: para ANIMACIONES (cuadros que se pasan rápido, como Normal01..06). Pone todos los cuadros en un
+     lienzo del mismo tamaño con el centro del dibujo en el mismo punto, para que no "brinque" al animarse.
   5. Una pose llamada "-" se ignora (sirve para no reemplazar una que ya te gusta, por ejemplo:
      ... Ateroma Normal Ataca - Derrotado deja el Ateroma_Enojado.png que ya tienes).
 Si encuentra más o menos dibujos que poses, avisa: pide la hoja con más espacio entre las poses.
@@ -68,9 +70,11 @@ def manchas(alfa, celda, juntar=2):
 
 def main():
     args = sys.argv[1:]
-    maximo, reemplazar = 512, "--reemplazar" in args
+    maximo, reemplazar, centrar = 512, "--reemplazar" in args, "--centrar" in args
     if reemplazar:
         args.remove("--reemplazar")
+    if centrar:
+        args.remove("--centrar")
     if "--max" in args:
         i = args.index("--max")
         maximo = int(args[i + 1])
@@ -139,12 +143,29 @@ def main():
     if k is None:
         k = min(1.0, maximo / max(max(r.size) for r in recortes))
     prefijo.parent.mkdir(parents=True, exist_ok=True)
+    if abs(k - 1.0) > 1e-3:
+        recortes = [r.resize((max(1, round(r.width * k)), max(1, round(r.height * k))), Image.LANCZOS) for r in recortes]
+    if centrar:
+        # Centro de cada dibujo = promedio de sus pixeles visibles; todos van al centro de un lienzo común.
+        centros = []
+        for r in recortes:
+            a = np.asarray(r.getchannel("A")) > 100
+            ys, xs = np.nonzero(a)
+            centros.append((xs.mean() if len(xs) else r.width / 2, ys.mean() if len(ys) else r.height / 2))
+        mx = max(max(cx, r.width - cx) for r, (cx, cy) in zip(recortes, centros))
+        my = max(max(cy, r.height - cy) for r, (cx, cy) in zip(recortes, centros))
+        W, H = int(np.ceil(mx * 2)) + 2, int(np.ceil(my * 2)) + 2
+        lienzos = []
+        for r, (cx, cy) in zip(recortes, centros):
+            l = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            l.paste(r, (round(W / 2 - cx), round(H / 2 - cy)))
+            lienzos.append(l)
+        recortes = lienzos
+        print(f"Cuadros centrados en un lienzo de {W}x{H}.")
     for pose, r in zip(poses, recortes):
         destino = prefijo.parent / f"{prefijo.name}_{pose}.png"
         if pose == "-" or (pose == "Normal" and existente.exists() and not reemplazar):
             continue
-        if abs(k - 1.0) > 1e-3:
-            r = r.resize((max(1, round(r.width * k)), max(1, round(r.height * k))), Image.LANCZOS)
         r.save(destino)
         print("listo:", destino, r.size)
     return 0

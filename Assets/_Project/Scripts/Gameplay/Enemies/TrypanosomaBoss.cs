@@ -167,7 +167,7 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         state = State.BreathCharge;
                         timer = 1f;
-                        if (poses != null) poses.Show(BossPoses.Pose.Attack, 1f + breathSweepTime * sweepsLeft);
+                        if (poses != null) { poses.Show(BossPoses.Pose.Attack, 1f + breathSweepTime * sweepsLeft); poses.HoldIntro = true; }   // toma aire
                         Sfx.EffectAt("Acido_Burbujeo", pos, 0.8f);
                     }
                     break;
@@ -178,7 +178,11 @@ namespace HealingKnight.Gameplay.Enemies
                     Vector2 mouth = Mouth(pos);
                     SetMouthGlow(1f - timer, mouth);
                     if (Random.value < 0.4f) ParticleFX.Fire(mouth, 1);
-                    if (timer <= 0f) { state = State.Breath; timer = breathSweepTime; breathTick = 0f; ScreenFeedback.Blast(0.4f); }
+                    if (timer <= 0f)
+                    {
+                        state = State.Breath; timer = breathSweepTime; breathTick = 0f; ScreenFeedback.Blast(0.4f);
+                        if (poses != null) poses.HoldIntro = false;   // ¡suelta el fuego!
+                    }
                     break;
                 }
                 case State.Breath:
@@ -366,6 +370,7 @@ namespace HealingKnight.Gameplay.Enemies
             state = State.Swim;
             timer = Random.Range(1.2f, 1.8f);
             HideBeam();
+            if (poses != null) poses.HoldIntro = false;
         }
 
         private void SetMouthGlow(float amount, Vector2 at)
@@ -437,7 +442,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             dead = true;
             state = State.Dead;
-            if (poses != null) poses.Show(BossPoses.Pose.Defeated);
+            if (poses != null) { poses.HoldIntro = false; poses.Show(BossPoses.Pose.Defeated); }
             if (Heartbeat.Current != null) Heartbeat.Current.Irregular = 0f;
             foreach (SpriteRenderer r in floorGlow) if (r != null) Destroy(r.gameObject);
             foreach (SpriteRenderer r in beam) if (r != null) Destroy(r.gameObject);

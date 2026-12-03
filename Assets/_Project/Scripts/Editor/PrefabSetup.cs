@@ -1589,16 +1589,39 @@ namespace HealingKnight.EditorTools
             SpriteRenderer renderer = null)
         {
             string dir = $"Assets/_Project/Art/Jefes/{folder}";
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{prefix}_Normal.png");
+            // Animado: los cuadros Normal01.. mandan la escala (todos vienen del mismo lienzo).
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{prefix}_Normal01.png");
+            bool animated = tex != null;
+            if (!animated) tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{prefix}_Normal.png");
             if (tex == null) return null;
             float ppu = tex.width / width;
             var sprites = new Sprite[4];
             string[] names = { "Normal", "Ataca", "Enojado", "Derrotado" };
-            for (int i = 0; i < names.Length; i++) sprites[i] = LoadArtSprite($"{dir}/{prefix}_{names[i]}.png", ppu, pivot);
+            for (int i = 0; i < names.Length; i++)
+                if (!animated || i == 3) sprites[i] = LoadArtSprite($"{dir}/{prefix}_{names[i]}.png", ppu, pivot);
             var poses = go.AddComponent<BossPoses>();
             poses.Configure(sprites[0], sprites[1], sprites[2], sprites[3], renderer, order);
+            if (animated)
+            {
+                Sprite[] idle = LoadBossFrames(dir, prefix + "_Normal", ppu, pivot);
+                Sprite[] attackAnim = LoadBossFrames(dir, prefix + "_Ataca", ppu, pivot);
+                poses.SetFrames(idle, attackAnim, 10f, 12f, attackAnim.Length >= 4 ? 2 : 0);
+                sprites[0] = idle[0];
+            }
             if (renderer != null) renderer.sprite = sprites[0];
             return poses;
+        }
+
+        private static Sprite[] LoadBossFrames(string dir, string prefix, float ppu, Vector2 pivot)
+        {
+            var list = new System.Collections.Generic.List<Sprite>();
+            for (int i = 1; i <= 24; i++)
+            {
+                Sprite s = LoadArtSprite($"{dir}/{prefix}{i:00}.png", ppu, pivot);
+                if (s == null) break;
+                list.Add(s);
+            }
+            return list.ToArray();
         }
 
         /// <summary>
@@ -1609,7 +1632,9 @@ namespace HealingKnight.EditorTools
             out SpriteRenderer drawn)
         {
             drawn = null;
-            if (AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/_Project/Art/Jefes/{folder}/{prefix}_Normal.png") == null) return null;
+            string dir = $"Assets/_Project/Art/Jefes/{folder}";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{prefix}_Normal.png") == null &&
+                AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{prefix}_Normal01.png") == null) return null;
             var old = new System.Collections.Generic.List<GameObject>();
             foreach (Transform child in v) old.Add(child.gameObject);
             foreach (GameObject go in old) Object.DestroyImmediate(go);
