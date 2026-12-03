@@ -880,8 +880,8 @@ namespace HealingKnight.EditorTools
                 e.displayName = "Trypanosoma cruzi";
                 e.threat = ThreatType.Parasito;
                 e.biologia = "El parásito de la enfermedad de CHAGAS. Lo pasa la chinche besucona (triatomino), común en México y " +
-                    "Latinoamérica. Se esconde en el músculo del corazón y con los años causa arritmias. En el juego es un DRAGÓN: su fuego " +
-                    "es la INFLAMACIÓN (miocarditis) que el parásito le provoca al corazón.";
+                    "Latinoamérica. Se esconde en el músculo del corazón y con los años causa arritmias. En el juego es un DRAGÓN: sus llamas " +
+                    "azules son la INFLAMACIÓN (miocarditis) que el parásito le provoca al corazón.";
                 e.maxHealth = 560f;
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;

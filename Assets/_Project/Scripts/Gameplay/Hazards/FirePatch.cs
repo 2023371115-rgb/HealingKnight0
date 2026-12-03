@@ -10,7 +10,7 @@ using UnityEngine;
 namespace HealingKnight.Gameplay.Hazards
 {
     /// <summary>
-    /// Fuego en el piso (llamas de INFLAMACIÓN del dragón del corazón): quema mientras estés encima y se apaga solo.
+    /// Llamas AZULES en el piso (no es fuego de verdad: la INFLAMACIÓN del dragón del corazón): quema mientras estés encima y se apaga solo.
     /// Lo dejan las bolas de fuego al caer.
     /// </summary>
     public class FirePatch : MonoBehaviour
@@ -20,7 +20,7 @@ namespace HealingKnight.Gameplay.Hazards
 
         public static FirePatch Spawn(Vector2 floorPoint, float width, float duration, float damage)
         {
-            var go = new GameObject("Fuego en el piso");
+            var go = new GameObject("Llamas azules en el piso");
             go.transform.position = new Vector3(floorPoint.x, floorPoint.y, 0f);
             var f = go.AddComponent<FirePatch>();
             f.width = width; f.life = f.maxLife = duration; f.damage = damage;
@@ -33,7 +33,7 @@ namespace HealingKnight.Gameplay.Hazards
             for (int i = 0; i < flames.Length; i++)
             {
                 float x = Mathf.Lerp(-width * 0.4f, width * 0.4f, i / 3f);
-                flames[i] = CodeSprites.Add(transform, CodeSprites.Glow, new Color(1f, 0.55f, 0.15f, 0.85f), 46,
+                flames[i] = CodeSprites.Add(transform, CodeSprites.Glow, new Color(0.3f, 0.7f, 1f, 0.85f), 46,
                     new Vector2(x, 0.6f), new Vector2(width * 0.45f, 1.6f), "Llama");
             }
         }

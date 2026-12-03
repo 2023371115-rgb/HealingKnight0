@@ -15,8 +15,8 @@ namespace HealingKnight.Gameplay.Enemies
 {
     /// <summary>
     /// JEFE del Corazón: T. CRUZI, EL DRAGÓN DE CHAGAS. El parásito (largo, con flagelo y membrana ondulante) convertido
-    /// en dragón: la membrana son sus alas, el flagelo su cola-látigo y su FUEGO es la INFLAMACIÓN del músculo del
-    /// corazón (miocarditis).
+    /// en dragón: la membrana es su ala, el flagelo su bigote-látigo y sus LLAMAS AZULES (no es fuego de verdad, es un
+    /// ataque que lo parece) son la INFLAMACIÓN del músculo del corazón (miocarditis).
     /// - Vuela en ocho y se LANZA hacia ti (antes parpadea).
     /// - BOLAS DE FUEGO: escupe 3 (5 enojado) en arco a donde estás; al caer dejan fuego en el piso un rato.
     /// - LLAMARADA: sube a un lado, abre el hocico (brilla) y barre el piso con un lanzallamas. ¡Salta sobre el fuego!
@@ -99,17 +99,17 @@ namespace HealingKnight.Gameplay.Enemies
                 floorGlow.Add(r);
             }
             // Fuego del hocico y del lanzallamas (se prenden solo al usarlos).
-            mouthGlow = CodeSprites.Add(transform, CodeSprites.Glow, new Color(1f, 0.6f, 0.15f, 0f), 49, Vector2.zero, Vector2.one * 2.2f, "Hocico");
+            mouthGlow = CodeSprites.Add(transform, CodeSprites.Glow, new Color(0.35f, 0.75f, 1f, 0f), 49, Vector2.zero, Vector2.one * 2.2f, "Hocico");
             for (int i = 0; i < BeamPieces; i++)
             {
                 var g = new GameObject("Llamarada");
-                SpriteRenderer r = CodeSprites.Add(g.transform, CodeSprites.Glow, new Color(1f, 0.55f, 0.12f, 0f), 48, Vector2.zero, Vector2.one, "Fuego");
+                SpriteRenderer r = CodeSprites.Add(g.transform, CodeSprites.Glow, new Color(0.3f, 0.65f, 1f, 0f), 48, Vector2.zero, Vector2.one, "Llama");
                 beam.Add(r);
             }
             breathCooldown = 5f;
             GameplayEvents.RaiseBossStarted(bossName, health);
-            GameplayEvents.RaiseMessage("¡T. CRUZI se volvió DRAGÓN! Su fuego es la INFLAMACIÓN que el Chagas causa en el corazón. " +
-                "Esquiva las bolas de fuego y salta su llamarada. ANTIPARASITARIO.");
+            GameplayEvents.RaiseMessage("¡T. CRUZI se volvió DRAGÓN! Sus llamas azules son la INFLAMACIÓN que el Chagas causa en el corazón. " +
+                "Esquiva sus bolas de llama y salta su llamarada. ANTIPARASITARIO.");
             timer = 1.5f;
             transform.position = new Vector3(transform.position.x, floorY + swimHeight, 0f);
         }
@@ -331,7 +331,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (!toldFireballs)
             {
                 toldFireballs = true;
-                GameplayEvents.RaiseMessage("¡BOLAS DE FUEGO! Caen donde estabas y dejan el piso ardiendo un rato: ¡muévete o cúbrete con el escudo!");
+                GameplayEvents.RaiseMessage("¡BOLAS DE LLAMA AZUL! Caen donde estabas y dejan el piso ardiendo un rato: ¡muévete o cúbrete con el escudo!");
             }
         }
 
@@ -360,9 +360,9 @@ namespace HealingKnight.Gameplay.Enemies
             if (!toldBreath)
             {
                 toldBreath = true;
-                GameplayEvents.RaiseMessage("¡LLAMARADA! Va a barrer el piso con fuego: cuando el chorro llegue a ti, ¡SALTA sobre él!");
+                GameplayEvents.RaiseMessage("¡LLAMARADA AZUL! Va a barrer el piso con sus llamas: cuando el chorro llegue a ti, ¡SALTA sobre él!");
             }
-            SpeedBanner.Show("¡LLAMARADA!", new Color(1f, 0.55f, 0.15f), 1.2f);
+            SpeedBanner.Show("¡LLAMARADA!", new Color(0.4f, 0.8f, 1f), 1.2f);
         }
 
         private void EndBreath()
@@ -394,7 +394,7 @@ namespace HealingKnight.Gameplay.Enemies
                 r.transform.position = new Vector3(p.x, p.y, 0f);
                 float size = Mathf.Lerp(0.9f, 2.4f, k) * (0.85f + Mathf.Sin(Time.time * 35f + i) * 0.15f);
                 r.transform.localScale = new Vector3(size, size, 1f);
-                r.color = Color.Lerp(new Color(1f, 0.9f, 0.45f, 0.95f), new Color(1f, 0.4f, 0.1f, 0.85f), k);
+                r.color = Color.Lerp(new Color(0.85f, 0.97f, 1f, 0.95f), new Color(0.2f, 0.5f, 1f, 0.85f), k);
             }
             breathEmit -= Time.deltaTime;
             if (breathEmit <= 0f)
@@ -447,7 +447,7 @@ namespace HealingKnight.Gameplay.Enemies
             foreach (SpriteRenderer r in floorGlow) if (r != null) Destroy(r.gameObject);
             foreach (SpriteRenderer r in beam) if (r != null) Destroy(r.gameObject);
             if (mouthGlow != null) mouthGlow.enabled = false;
-            ParticleFX.Explosion(transform.position, new Color(1f, 0.55f, 0.15f));
+            ParticleFX.Explosion(transform.position, new Color(0.35f, 0.75f, 1f));
             GameplayEvents.RaiseBossEnded();
             GameplayEvents.RaiseMessage("¡El dragón T. cruzi cayó y la inflamación se apaga: el corazón vuelve a su ritmo! El Chagas se previene sellando las grietas de la casa " +
                 "(ahí se esconde la chinche) y usando pabellón. Se trata con medicinas que receta un médico.");

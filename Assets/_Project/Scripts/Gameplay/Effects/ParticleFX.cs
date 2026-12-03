@@ -32,9 +32,9 @@ namespace HealingKnight.Gameplay.Effects
         public static void Heal(Vector2 at) => Play(Kind.Heal, at, new Color(0.5f, 1f, 0.6f), 12);
         public static void Explosion(Vector2 at, Color color) => Play(Kind.Explosion, at, color, 40);
         public static void Sparkle(Vector2 at, Color color) => Play(Kind.Sparkle, at, color, 10);
-        /// <summary>Llamas que suben (fuego del dragón del corazón).</summary>
+        /// <summary>Llamas AZULES que suben (la "llamarada" de inflamación del dragón del corazón).</summary>
         public static void Fire(Vector2 at, int count = 3) =>
-            Play(Kind.Fire, at, Color.Lerp(new Color(1f, 0.85f, 0.25f), new Color(1f, 0.35f, 0.1f), Random.value), count);
+            Play(Kind.Fire, at, Color.Lerp(new Color(0.8f, 0.96f, 1f), new Color(0.2f, 0.5f, 1f), Random.value), count);
 
         public static void Play(Kind kind, Vector2 at, Color color, int count)
         {

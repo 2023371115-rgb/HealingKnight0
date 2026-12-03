@@ -12,8 +12,9 @@ using UnityEngine;
 namespace HealingKnight.Gameplay.Enemies
 {
     /// <summary>
-    /// Bola de fuego del dragón (T. cruzi): vuela en ARCO hasta donde estabas. Si te pega quema; si cae al piso revienta
-    /// y deja FUEGO un rato (FirePatch). El escudo la bloquea.
+    /// Bola de LLAMA AZUL del dragón (T. cruzi): no es fuego de verdad, es energía de inflamación que parece fuego.
+    /// Vuela en ARCO hasta donde estabas. Si te pega quema; si cae al piso revienta y deja llamas azules un rato
+    /// (FirePatch). El escudo la bloquea.
     /// </summary>
     public class DragonFireball : MonoBehaviour
     {
@@ -26,7 +27,7 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>Lanza una bola desde 'from' para caer en 'target' en 'flightTime' segundos.</summary>
         public static DragonFireball Launch(Vector2 from, Vector2 target, float flightTime, float floorY, float damage, bool angry)
         {
-            var go = new GameObject("Bola de fuego");
+            var go = new GameObject("Bola de llama azul");
             go.transform.position = from;
             var b = go.AddComponent<DragonFireball>();
             float t = Mathf.Max(0.4f, flightTime);
@@ -37,8 +38,8 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void Start()
         {
-            glow = CodeSprites.Add(transform, CodeSprites.Glow, new Color(1f, 0.45f, 0.1f, 0.8f), 47, Vector2.zero, Vector2.one * 1.8f, "Resplandor");
-            core = CodeSprites.Add(transform, CodeSprites.Circle, new Color(1f, 0.9f, 0.45f), 48, Vector2.zero, Vector2.one * 0.6f, "Bola");
+            glow = CodeSprites.Add(transform, CodeSprites.Glow, new Color(0.25f, 0.6f, 1f, 0.8f), 47, Vector2.zero, Vector2.one * 1.8f, "Resplandor");
+            core = CodeSprites.Add(transform, CodeSprites.Circle, new Color(0.85f, 0.97f, 1f), 48, Vector2.zero, Vector2.one * 0.6f, "Bola");
         }
 
         private void Update()
@@ -71,7 +72,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void Burst(Vector2 at, bool leaveFire)
         {
-            ParticleFX.Explosion(at, new Color(1f, 0.55f, 0.15f));
+            ParticleFX.Explosion(at, new Color(0.35f, 0.75f, 1f));
             Sfx.EffectAt("Gas_Revienta", at, 0.35f);
             if (leaveFire && WalkableArea.MinX < at.x && at.x < WalkableArea.MaxX)
                 FirePatch.Spawn(at, angry ? 2.4f : 1.9f, angry ? 2f : 1.5f, 6f);
