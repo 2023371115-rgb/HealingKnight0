@@ -17,8 +17,8 @@ namespace HealingKnight.Gameplay.Level
     {
         [SerializeField] private EnemyData[] sources;
         [SerializeField] private int maxOnGround = 5;
-        [SerializeField] private int maxCarried = 3;
-        [SerializeField, TextArea] private string firstDrop = "¡Un ANTÍGENO! Es una muestra del germen. Tócalo para recogerlo (puedes llevar 3) y llévalo al CENTRO GERMINAL: cada uno = un linfocito B aliado.";
+        [SerializeField] private int maxCarried = 2;
+        [SerializeField, TextArea] private string firstDrop = "¡Un ANTÍGENO! Es una muestra del germen. Tócalo para recogerlo (puedes llevar 2) y llévalo al CENTRO GERMINAL: cada uno = un linfocito B aliado.";
 
         private readonly List<Antigen> active = new List<Antigen>();
         private readonly List<Antigen> carried = new List<Antigen>();
@@ -74,7 +74,7 @@ namespace HealingKnight.Gameplay.Level
             carried.RemoveAll(x => x == null);
             if (carried.Count >= maxCarried)
             {
-                if (!toldFull) { toldFull = true; GameplayEvents.RaiseMessage("Ya llevas 3 antígenos: entrégalos en el CENTRO GERMINAL."); }
+                if (!toldFull) { toldFull = true; GameplayEvents.RaiseMessage($"Ya llevas {maxCarried} antígenos: entrégalos en el CENTRO GERMINAL."); }
                 return false;
             }
             carried.Add(a);

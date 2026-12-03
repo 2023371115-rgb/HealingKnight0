@@ -446,8 +446,8 @@ namespace HealingKnight.EditorTools
                 e.displayName = "El Absceso";
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Absceso periamigdalino: una bolsa cerrada de pus junto a la amígdala. El medicamento casi no entra: " +
-                    "solo le hacen daño los anticuerpos de los linfocitos B.";
-                e.maxHealth = 260f;
+                    "solo cuando los anticuerpos de los linfocitos B lo MARCAN le entran tus disparos.";
+                e.maxHealth = 400f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 0;
                 e.tint = new Color(1f, 0.75f, 0.7f);
             });

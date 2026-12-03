@@ -36,6 +36,26 @@ namespace HealingKnight.Gameplay.Enemies
 
         /// <summary>La vida no baja de este valor (0..1 de la vida máxima). Lo usa un jefe que huye en vez de morir.</summary>
         public float HealthFloor01 { get; set; }
+
+        /// <summary>MARCADO por un anticuerpo (opsonizado): mientras dure, tus golpes y balas le hacen el DOBLE.</summary>
+        public bool IsMarked => Time.time < markedUntil;
+        private float markedUntil;
+        private Coroutine markRoutine;
+
+        public void Mark(float seconds)
+        {
+            if (dead) return;
+            markedUntil = Mathf.Max(markedUntil, Time.time + seconds);
+            if (markRoutine == null) markRoutine = StartCoroutine(MarkRoutine());
+        }
+
+        private IEnumerator MarkRoutine()
+        {
+            SetTint(new Color(1f, 0.9f, 0.3f), 0.45f);
+            while (!dead && Time.time < markedUntil) yield return null;
+            if (!dead) SetTint(Color.white, 0f);
+            markRoutine = null;
+        }
         public Team Team => Team.Enemy;
         public bool IsAlive => !dead;
         public float Health01 => data != null && data.maxHealth > 0f ? current / data.maxHealth : 0f;
@@ -116,6 +136,8 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 amount *= Shelled ? 0f : data.meleeDamageTakenMultiplier;
             }
+
+            if (amount > 0f && IsMarked && info.sourceTeam == Team.Player) amount *= 2f;   // marcado: el doble
 
             if (amount <= 0f)
             {

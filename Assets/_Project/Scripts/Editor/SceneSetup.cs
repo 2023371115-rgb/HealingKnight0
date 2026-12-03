@@ -2644,18 +2644,18 @@ namespace HealingKnight.EditorTools
                 liquidSurface = new Color(0.9f, 0.8f, 0.95f, 0.75f),
                 liquidOutline = new Color(0.25f, 0.15f, 0.3f, 1f),
                 liquidCrest = new Color(1f, 1f, 1f, 0.95f)
-            }, "NIVEL SECRETO · AMÍGDALAS. NODO: Estreptococos en la garganta. Aquí no basta con disparar: hay que fabricar anticuerpos.",
+            }, "NIVEL SECRETO · AMÍGDALAS. NODO: Estreptococos en la garganta. Aquí no basta con disparar: hay que fabricar anticuerpos y cuidar dónde se fabrican.",
                 new Vector2(30f, 3f), new Vector2(52f, 3.5f), new Vector2(112f, 4f), new Vector2(144f, 3f));
 
             Antigens(data.SPyogenes, data.Rinovirus);
 
             // Paso a paso (cada letrero explica UNA cosa): 1) los gérmenes sueltan antígenos, 2) el centro germinal los
             // vuelve linfocitos B que te siguen, 3) el absceso solo se daña cuando un anticuerpo lo marca.
-            Arena("Arena_1_Garganta", 6f, 14f, "PASO 1: el S. pyogenes (faringitis) al morir suelta un ANTÍGENO. Tócalo para recogerlo: puedes llevar 3 sin dejar de disparar.",
+            Arena("Arena_1_Garganta", 6f, 14f, "PASO 1: el S. pyogenes (faringitis) al morir suelta un ANTÍGENO. Tócalo para recogerlo: puedes llevar 2 sin dejar de disparar.",
                 W(0.6f, E(prefabs.SPyogenes, data.SPyogenes, 2)),
                 W(1.0f, E(prefabs.SPyogenes, data.SPyogenes, 2, SpawnSide.Left)));
             Platform(10f, 2.4f, 2.4f);
-            Tip(20.5f, "PASO 2", "PASO 2: pasa por el CENTRO GERMINAL con tus antígenos. Cada uno se vuelve un LINFOCITO B que te sigue y dispara ANTICUERPOS.");
+            Tip(20.5f, "PASO 2", "PASO 2: pasa por el CENTRO GERMINAL con tus antígenos y DEFIÉNDELO mientras fabrica. Cada uno se vuelve un LINFOCITO B cuyos ANTICUERPOS MARCAN a los gérmenes: marcados les haces el DOBLE.");
             Germinal(22f);
 
             // Amígdala izquierda: criptas (túneles) llenas de estreptococos.
@@ -2672,7 +2672,7 @@ namespace HealingKnight.EditorTools
             Checkpoint(63f);
 
             // Amígdala derecha: oleadas que atacan; el centro germinal en medio de la pelea.
-            Arena("Arena_2_AmigdalaDerecha", 70f, 22f, "¡Oleada! Usa los antígenos para fabricar linfocitos B mientras peleas.",
+            Arena("Arena_2_AmigdalaDerecha", 70f, 22f, "¡Oleada! Los gérmenes van a ir por el centro germinal mientras fabrica: ¡no los dejes llegar!",
                 W(0.6f, E(prefabs.SPyogenes, data.SPyogenes, 3, SpawnSide.Both)),
                 W(1.0f, E(prefabs.SPyogenes, data.SPyogenes, 2), E(prefabs.Rinovirus, data.Rinovirus, 2)),
                 W(1.0f, E(prefabs.SPyogenes, data.SPyogenes, 4, SpawnSide.Both)));
@@ -2706,7 +2706,7 @@ namespace HealingKnight.EditorTools
             Checkpoint(150f);
 
             // Jefe: el Absceso. Tus balas rebotan... hasta que un anticuerpo lo MARCA.
-            Tip(153.5f, "PASO 3", "PASO 3: el ABSCESO es una bolsa cerrada: tus balas rebotan. Cuando un anticuerpo lo MARCA (brilla amarillo), ¡dispárale con todo!", FloorY, Signpost.Kind.Warning);
+            Tip(153.5f, "PASO 3", "PASO 3: el ABSCESO es una bolsa cerrada: tus balas rebotan. Cuando un anticuerpo lo MARCA (brilla amarillo), ¡dispárale con todo! Cuida el centro germinal: le escupe pus para apagarlo.", FloorY, Signpost.Kind.Warning);
             Arena("Arena_Absceso", 156f, 26f, null,
                 W(1.2f, E(prefabs.AbscesoJefe, data.AbscesoJefe, 1)));
             Germinal(158f);

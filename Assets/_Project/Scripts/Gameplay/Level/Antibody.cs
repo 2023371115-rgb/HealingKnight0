@@ -5,16 +5,23 @@ using UnityEngine;
 
 namespace HealingKnight.Gameplay.Level
 {
-    /// <summary>Anticuerpo en forma de Y que vuela al enemigo y le hace daño al llegar.</summary>
+    /// <summary>
+    /// Anticuerpo en forma de Y que vuela al enemigo. Normal: le hace daño. markOnly (los del centro germinal): NO lo
+    /// mata, lo MARCA (opsonización) unos segundos y tus golpes le hacen el doble; así funcionan de verdad: marcan al
+    /// germen para que otros lo destruyan.
+    /// </summary>
     public class Antibody : MonoBehaviour
     {
         private EnemyHealth target;
         private float damage, life = 2.5f;
         private Vector2 lastTargetPos;
+        private bool markOnly;
+        private static bool toldMark;
+        public const float MarkSeconds = 4f;
 
-        public void Launch(EnemyHealth enemy, float amount)
+        public void Launch(EnemyHealth enemy, float amount, bool onlyMark = false)
         {
-            target = enemy; damage = amount;
+            target = enemy; damage = amount; markOnly = onlyMark;
             lastTargetPos = enemy.transform.position;
             Sprite sq = CodeSprites.Square;
             Color col = new Color(1f, 0.92f, 0.4f);
@@ -39,7 +46,16 @@ namespace HealingKnight.Gameplay.Level
                 if (target != null && target.IsAlive)
                 {
                     AbscessBoss abscess = target.GetComponent<AbscessBoss>();
-                    if (abscess != null) abscess.AntibodyHit(damage, p);
+                    if (abscess != null) abscess.AntibodyHit(markOnly ? 0f : damage, p);
+                    else if (markOnly)
+                    {
+                        target.Mark(MarkSeconds);
+                        if (!toldMark)
+                        {
+                            toldMark = true;
+                            GameplayEvents.RaiseMessage("Los ANTICUERPOS no matan: MARCAN al germen (brilla amarillo). ¡Pégale mientras brilla y le haces el DOBLE!");
+                        }
+                    }
                     else target.ApplyDamage(DamageInfo.Create(damage, DamageKind.Projectile, Team.Player, p));
                 }
                 Destroy(gameObject);

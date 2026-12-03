@@ -16,14 +16,16 @@ namespace HealingKnight.Gameplay.Level
         [SerializeField] private float damage = 9f;
         [SerializeField] private float range = 10f;
         [SerializeField] private bool followPlayer;
+        [Tooltip("Sus anticuerpos solo MARCAN (no hacen daño). Los del centro germinal de las amígdalas.")]
+        [SerializeField] private bool markOnly;
 
         private Transform home, visual;
         private float timer, seed;
         private Antibody shot;
 
-        public void Configure(Transform homeTransform, float lifetime, float fireInterval, float dmg, bool follow)
+        public void Configure(Transform homeTransform, float lifetime, float fireInterval, float dmg, bool follow, bool onlyMark = false)
         {
-            home = homeTransform; life = lifetime; interval = fireInterval; damage = dmg; followPlayer = follow;
+            home = homeTransform; life = lifetime; interval = fireInterval; damage = dmg; followPlayer = follow; markOnly = onlyMark;
         }
 
         private void Start()
@@ -74,7 +76,7 @@ namespace HealingKnight.Gameplay.Level
             timer = interval;
             var go = new GameObject("Anticuerpo");
             go.transform.position = transform.position;
-            go.AddComponent<Antibody>().Launch(target, damage);
+            go.AddComponent<Antibody>().Launch(target, damage, markOnly);
         }
 
         private EnemyHealth Nearest()
@@ -86,6 +88,7 @@ namespace HealingKnight.Gameplay.Level
                 if (e == null || !e.IsAlive) continue;
                 if (e.GetComponent<Hazards.TreatableObstacle>() != null) continue;
                 float d = Vector2.Distance(e.transform.position, transform.position);
+                if (markOnly && e.IsMarked) d += range;   // prefiere a los que aún no están marcados
                 if (d < bestD) { bestD = d; best = e; }
             }
             return best;

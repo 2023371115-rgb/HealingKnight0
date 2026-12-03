@@ -4,6 +4,8 @@ using HealingKnight.Core.Flow;
 using HealingKnight.Core.Pooling;
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Effects;
+using HealingKnight.Gameplay.Flight;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
@@ -16,6 +18,8 @@ namespace HealingKnight.Gameplay.Enemies
     ///  - Tus disparos no le hacen nada: solo le hacen daño los ANTICUERPOS de los linfocitos B.
     ///  - Llama estreptococos (sueltan antígenos: llévalos al centro germinal para fabricar más linfocitos).
     ///  - Escupe gotas en arco y late; con poca vida ataca más rápido.
+    ///  - Le escupe PUS al centro germinal para apagarlo (defiéndelo o párate a recibir la gota).
+    ///  - Cada 25 % de vida se ENCAPSULA: nada le entra (ni anticuerpos) y llama una oleada; se abre cuando la vences.
     /// Al derrotarlo ganas el premio: un linfocito aliado que te acompaña en todos los niveles.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
@@ -39,11 +43,18 @@ namespace HealingKnight.Gameplay.Enemies
         private ComponentPool<Projectile> pool;
         private readonly List<EnemyHealth> minions = new List<EnemyHealth>();
         private float spitTimer = 2f, summonTimer = 1.5f, hurtTimer, attackTimer, reminder = 14f, contactCooldown, marked;
-        private bool dead, explainedMark;
+        private bool dead, explainedMark, encapsulated, toldPus;
+        private float nextShell = 0.75f, shellTimer;
+        private int volley;
+        private SpriteRenderer shellGlow;
+        private readonly HashSet<Projectile> pusShots = new HashSet<Projectile>(), caught = new HashSet<Projectile>();
 
         private void Awake() => health = GetComponent<EnemyHealth>();
-        private void OnEnable() => health.Died += OnDied;
-        private void OnDisable() => health.Died -= OnDied;
+        private void OnEnable() { health.Died += OnDied; Projectile.AnyHit += OnAnyHit; }
+        private void OnDisable() { health.Died -= OnDied; Projectile.AnyHit -= OnAnyHit; }
+
+        // Si la gota de pus le pega al jugador antes de caer, ya no le hace nada al centro (la "atrapaste").
+        private void OnAnyHit(Projectile p, HitResult r) { if (pusShots.Contains(p)) caught.Add(p); }
 
         private void OnDestroy()
         {
@@ -55,6 +66,8 @@ namespace HealingKnight.Gameplay.Enemies
         private void Start()
         {
             health.Shelled = true;   // sin marcar, las balas rebotan en gris (se nota que no entran)
+            health.HealthFloor01 = nextShell;   // no se puede pasar de un 25 % al siguiente sin que se encapsule
+            shellGlow = CodeSprites.Add(transform, CodeSprites.Glow, new Color(1f, 0.95f, 0.75f, 0f), 20, new Vector2(0f, 1.8f), new Vector2(6.5f, 6.5f), "Capsula");
             if (projectilePrefab != null) pool = new ComponentPool<Projectile>(projectilePrefab, 8, 30);
             GameplayEvents.RaiseBossStarted(bossName, health);
             if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
@@ -64,8 +77,9 @@ namespace HealingKnight.Gameplay.Enemies
         public void AntibodyHit(float amount, Vector2 at)
         {
             if (dead) return;
+            if (encapsulated) { ParticleFX.Play(ParticleFX.Kind.Hit, at, new Color(0.7f, 0.7f, 0.7f), 6); return; }   // rebota en la cápsula
             health.Shelled = false;
-            health.ApplyDamage(DamageInfo.Create(amount, DamageKind.Projectile, Team.Player, at));
+            if (amount > 0f) health.ApplyDamage(DamageInfo.Create(amount, DamageKind.Projectile, Team.Player, at));
             hurtTimer = 0.25f;
             reminder = 18f;
             if (dead) return;
@@ -89,6 +103,7 @@ namespace HealingKnight.Gameplay.Enemies
                 marked -= dt;
                 if (marked <= 0f) { health.Shelled = true; health.SetTint(Color.white, 0f); }
             }
+            UpdateCapsule(dt);
             if (contactCooldown > 0f) contactCooldown -= dt;
             PlayerController player = PlayerController.Current;
 
@@ -97,11 +112,14 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 spitTimer = 2.8f;
                 attackTimer = 0.5f;
-                for (int i = -1; i <= 1; i++) Spit(player, i);
+                volley++;
+                GerminalCenter target = volley % 2 == 0 ? NearestCenter() : null;
+                if (target != null) SpitAt(target);
+                else for (int i = -1; i <= 1; i++) Spit(player, i);
             }
 
             summonTimer -= dt;
-            if (summonTimer <= 0f)
+            if (summonTimer <= 0f && !encapsulated)
             {
                 summonTimer = 9f;
                 minions.RemoveAll(m => m == null || !m.IsAlive);
@@ -148,13 +166,91 @@ namespace HealingKnight.Gameplay.Enemies
             }, done => pool.Release(done));
         }
 
-        private void Summon()
+        /// <summary>Cada 25 %: se cierra (nada le entra) y llama una oleada. Se abre al vencerla (o a los 14 s).</summary>
+        private void UpdateCapsule(float dt)
+        {
+            if (!encapsulated && nextShell > 0f && health.Health01 <= nextShell + 0.001f)
+            {
+                encapsulated = true;
+                shellTimer = 14f;
+                marked = 0f;
+                health.Shelled = true;
+                health.SetTint(new Color(1f, 0.95f, 0.75f), 0.5f);
+                minions.RemoveAll(m => m == null || !m.IsAlive);
+                Summon(4);
+                SpeedBanner.Show("¡SE ENCAPSULÓ!", new Color(1f, 0.95f, 0.75f), 1.4f);
+                GameplayEvents.RaiseMessage("¡El absceso se ENCAPSULÓ! Ahora nada le entra. Vence a la oleada y se volverá a abrir.");
+            }
+            if (!encapsulated)
+            {
+                if (shellGlow != null) shellGlow.color = new Color(1f, 0.95f, 0.75f, Mathf.MoveTowards(shellGlow.color.a, 0f, dt * 2f));
+                return;
+            }
+            if (shellGlow != null) shellGlow.color = new Color(1f, 0.95f, 0.75f, 0.35f + Mathf.Sin(Time.time * 5f) * 0.1f);
+            shellTimer -= dt;
+            minions.RemoveAll(m => m == null || !m.IsAlive);
+            if (minions.Count > 0 && shellTimer > 0f) return;
+            encapsulated = false;
+            nextShell -= 0.25f;
+            health.HealthFloor01 = Mathf.Max(0f, nextShell);
+            health.SetTint(Color.white, 0f);
+            summonTimer = 9f;
+            Sfx.EffectAt("Gas_Revienta", transform.position, 0.9f);
+            GameplayEvents.RaiseMessage("¡La cápsula se abrió! Que lo marquen los anticuerpos y dispárale.");
+        }
+
+        private GerminalCenter NearestCenter()
+        {
+            GerminalCenter best = null;
+            float bestD = 18f;
+            foreach (GerminalCenter c in GerminalCenter.All)
+            {
+                if (c == null || c.IsOff) continue;
+                float d = Mathf.Abs(c.Center.x - transform.position.x);
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            return best;
+        }
+
+        /// <summary>Una gota grande de PUS en arco al centro germinal: si cae encima, le baja mucha energía.</summary>
+        private void SpitAt(GerminalCenter center)
+        {
+            if (pool == null) return;
+            Vector2 from = (Vector2)transform.position + new Vector2(0f, 3.2f);
+            Vector2 to = center.Center;
+            const float g = 16f, t = 1.2f;
+            Vector2 v = new Vector2((to.x - from.x) / t, (to.y - from.y) / t + 0.5f * g * t);
+            Projectile p = pool.Get();
+            p.Launch(new ProjectileShot
+            {
+                origin = from, direction = v.normalized, speed = v.magnitude, range = 40f, damage = 10f, knockback = 4f, radius = 0.55f,
+                sourceTeam = Team.Enemy, targetTeam = Team.Player, color = new Color(0.95f, 0.9f, 0.55f),
+                groundMask = groundMask, gravity = g
+            }, done =>
+            {
+                bool blocked = caught.Remove(done);
+                pusShots.Remove(done);
+                if (!blocked && center != null && Vector2.Distance(done.transform.position, center.Center) < 2.6f) center.Hit(55f);
+                pool.Release(done);
+            });
+            pusShots.Add(p);
+            if (!toldPus)
+            {
+                toldPus = true;
+                GameplayEvents.RaiseMessage("¡Le escupe PUS al centro germinal! Dos gotas y lo apaga: párate en medio para recibirla tú o defiéndelo.");
+            }
+        }
+
+        private void Summon() => Summon(2);
+
+        private void Summon(int count)
         {
             if (minionPrefab == null) return;
             Sfx.EffectAt("Colmena_Enjambre", transform.position, 0.8f);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < count; i++)
             {
-                Vector3 pos = transform.position + new Vector3(i == 0 ? -2.5f : 2.5f, 2f, 0f);
+                float side = i % 2 == 0 ? -1f : 1f;
+                Vector3 pos = transform.position + new Vector3(side * (2.5f + (i / 2) * 1.5f), 2f, 0f);
                 EnemyHealth m = Instantiate(minionPrefab, pos, Quaternion.identity);
                 if (minionData != null)
                 {
