@@ -13,8 +13,10 @@ namespace HealingKnight.Gameplay.Hazards
     /// MACRÓFAGO DEL BAZO que te persigue: cuando pasas 'startX' aparece atrás de ti y avanza (más lento que corriendo).
     /// Si te alcanza te muerde y te avienta hacia adelante. Se va al llegar a 'endX'.
     /// Biología: los macrófagos del bazo se comen a los glóbulos rojos viejos y a lo que se queda atorado.
-    /// DIBUJO: Art/Enemigos/Circulatorio/Resources/Macrofago/Macrofago_Normal.png (y _Ataca.png, boca abierta cuando
-    /// te alcanza), mirando a la DERECHA. Sin esos archivos se arma con círculos.
+    /// DIBUJO (Art/Enemigos/Circulatorio/Resources/Macrofago/, mirando a la DERECHA), lo primero que encuentre:
+    ///  - ANIMACIÓN: Macrofago_Correr01..NN (ciclo de carrera) y Macrofago_Ataca01..NN (mordida, cuando te alcanza);
+    ///  - dos poses: Macrofago_Normal y Macrofago_Ataca;
+    ///  - nada: se arma con círculos.
     /// </summary>
     public class MacrophageChase : MonoBehaviour
     {
@@ -28,6 +30,9 @@ namespace HealingKnight.Gameplay.Hazards
         private Transform art, mouth;
         private SpriteRenderer drawing;
         private Sprite normalSprite, attackSprite;
+        private Sprite[] runFrames, biteFrames;
+        private float drawingScale, frameTime;
+        private const float RunFps = 12f, BiteFps = 10f;
         private const float DrawingHeight = 5f;   // alto del dibujo en unidades (como los círculos)
 
         public void Configure(float fromX, float toX, float groundY, float chaseSpeed)
@@ -40,8 +45,10 @@ namespace HealingKnight.Gameplay.Hazards
             art = new GameObject("Macrofago").transform;
             art.SetParent(transform, false);
 
-            normalSprite = CodeSprites.ResourceArt("Macrofago/Macrofago_Normal");
-            attackSprite = CodeSprites.ResourceArt("Macrofago/Macrofago_Ataca");
+            runFrames = LoadFrames("Macrofago/Macrofago_Correr");
+            biteFrames = LoadFrames("Macrofago/Macrofago_Ataca");
+            normalSprite = runFrames.Length > 0 ? runFrames[0] : CodeSprites.ResourceArt("Macrofago/Macrofago_Normal");
+            attackSprite = biteFrames.Length > 0 ? biteFrames[0] : CodeSprites.ResourceArt("Macrofago/Macrofago_Ataca");
             if (normalSprite != null)
             {
                 var go = new GameObject("Dibujo");
@@ -49,11 +56,10 @@ namespace HealingKnight.Gameplay.Hazards
                 drawing = go.AddComponent<SpriteRenderer>();
                 drawing.sprite = normalSprite;
                 drawing.sortingOrder = 41;
-                float h = Mathf.Max(0.01f, normalSprite.bounds.size.y);
-                float k = DrawingHeight / h;
-                go.transform.localScale = new Vector3(k, k, 1f);
-                // Los pies en el piso: se sube según dónde tenga el centro el dibujo.
-                go.transform.localPosition = new Vector3(0f, -normalSprite.bounds.min.y * k, 0f);
+                // Una sola escala (la del primer cuadro) para todos: así los cuadros conservan su tamaño relativo.
+                drawingScale = DrawingHeight / Mathf.Max(0.01f, normalSprite.bounds.size.y);
+                go.transform.localScale = new Vector3(drawingScale, drawingScale, 1f);
+                SetDrawing(normalSprite);
                 art.gameObject.SetActive(false);
                 return;
             }
@@ -81,6 +87,27 @@ namespace HealingKnight.Gameplay.Hazards
             art.gameObject.SetActive(false);
         }
 
+        /// <summary>Prefijo01, Prefijo02... hasta que falte uno (también acepta Prefijo1, Prefijo2...).</summary>
+        private static Sprite[] LoadFrames(string prefix)
+        {
+            var list = new List<Sprite>();
+            for (int i = 1; i <= 64; i++)
+            {
+                Sprite s = CodeSprites.ResourceArt($"{prefix}{i:00}");
+                if (s == null) s = CodeSprites.ResourceArt($"{prefix}{i}");
+                if (s == null) break;
+                list.Add(s);
+            }
+            return list.ToArray();
+        }
+
+        /// <summary>Pone el cuadro y lo acomoda con los pies en el piso (cada cuadro puede tener otro recorte).</summary>
+        private void SetDrawing(Sprite sprite)
+        {
+            drawing.sprite = sprite;
+            drawing.transform.localPosition = new Vector3(0f, -sprite.bounds.min.y * drawingScale, 0f);
+        }
+
         private void Update()
         {
             if (done || art == null) return;
@@ -104,10 +131,14 @@ namespace HealingKnight.Gameplay.Hazards
             if (mouth != null) mouth.localScale = new Vector3(1.1f, 0.5f + Mathf.Abs(Mathf.Sin(Time.time * 6f)) * 0.6f, 1f);
             if (drawing != null)
             {
-                // Abre la boca cuando te tiene cerca.
+                // Corre en ciclo; cuando te tiene cerca, muerde (o abre la boca).
                 bool close = player.Position.x - x < 5f;
-                Sprite want = close && attackSprite != null ? attackSprite : normalSprite;
-                if (drawing.sprite != want) drawing.sprite = want;
+                frameTime += dt;
+                Sprite want;
+                if (close && biteFrames.Length > 0) want = biteFrames[(int)(frameTime * BiteFps) % biteFrames.Length];
+                else if (!close && runFrames.Length > 0) want = runFrames[(int)(frameTime * RunFps) % runFrames.Length];
+                else want = close && attackSprite != null ? attackSprite : normalSprite;
+                if (drawing.sprite != want) SetDrawing(want);
             }
             if (x > endX)
             {
