@@ -199,8 +199,12 @@ namespace HealingKnight.Gameplay.Enemies
             StartCoroutine(DissolveAndDestroy());
         }
 
+        /// <summary>Segundos que espera antes de desvanecerse al morir (para jefes con animación de muerte).</summary>
+        public float DeathAnimTime { get; set; }
+
         private IEnumerator DissolveAndDestroy()
         {
+            if (DeathAnimTime > 0f) yield return new WaitForSeconds(DeathAnimTime);
             const float duration = 0.4f;
             float t = 0f;
             Vector3 startScale = transform.localScale;

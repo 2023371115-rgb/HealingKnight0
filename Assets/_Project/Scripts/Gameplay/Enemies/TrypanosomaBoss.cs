@@ -6,6 +6,7 @@ using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Effects;
 using HealingKnight.Gameplay.Flight;
+using HealingKnight.Gameplay.Hazards;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
@@ -20,6 +21,8 @@ namespace HealingKnight.Gameplay.Enemies
     /// - Vuela en ocho y se LANZA hacia ti (antes parpadea).
     /// - BOLAS DE FUEGO: escupe 3 (5 enojado) en arco a donde estás; al caer dejan fuego en el piso un rato.
     /// - LLAMARADA: sube a un lado, abre el hocico (brilla) y barre el piso con un lanzallamas. ¡Salta sobre el fuego!
+    /// - PULSO DEL CINETOPLASTO: el punto morado de la cola brilla y suelta ondas violeta por el piso: ¡salta!
+    /// - LÁTIGO FLAGELAR: si estás cerca, apunta con el flagelo (línea tenue) y latiguea en esa línea.
     /// - FASE 2 (≤50 %): se oscurece a tonos violeta, vuela más rápido, escupe 5 bolas y su llamarada se vuelve
     ///   blanca-cian y barre de ida y vuelta.
     /// - ARRITMIA (desde 65 % y luego cada rato): se mete al músculo del corazón (no le haces nada) y el latido se
@@ -30,7 +33,7 @@ namespace HealingKnight.Gameplay.Enemies
     [RequireComponent(typeof(EnemyHealth))]
     public class TrypanosomaBoss : MonoBehaviour
     {
-        private enum State { Swim, Aim, Lunge, Fireballs, BreathRise, BreathCharge, Breath, Burrowed, Dead }
+        private enum State { Swim, Aim, Lunge, Fireballs, BreathRise, BreathCharge, Breath, PulseCharge, WhipAim, Whip, Burrowed, Dead }
 
         [SerializeField] private string bossName = "CRUZI, EL DRAGÓN DE CHAGAS";
         [SerializeField] private Transform visual;
@@ -46,6 +49,9 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float breathDamage = 11f;
         [SerializeField] private float breathHeight = 6.5f;
         [SerializeField] private float breathSweepTime = 2.4f;
+        [SerializeField] private float pulseDamage = 9f;
+        [SerializeField] private float whipDamage = 12f;
+        [SerializeField] private Vector2 kinetoplastOffset = new Vector2(-1.2f, -1.2f);
         [SerializeField] private Vector2 mouthOffset = new Vector2(2.05f, -0.15f);
 
         private EnemyHealth health;
@@ -64,7 +70,14 @@ namespace HealingKnight.Gameplay.Enemies
         private readonly List<SpriteRenderer> beam = new List<SpriteRenderer>();
         private const int BeamPieces = 9;
         private bool Angry => health.Health01 <= 0.5f;
-        private bool phaseTwo;
+        private bool phaseTwo, toldPulse, toldWhip, whipHit;
+        private float pulseCooldown = 4f;
+        private int pulsesLeft;
+        private Vector2 whipFrom, whipTo;
+        private SpriteRenderer kinetoGlow;
+        private readonly List<SpriteRenderer> whip = new List<SpriteRenderer>();
+        private const int WhipPieces = 12;
+        private static readonly Color Violet = new Color(0.7f, 0.4f, 1f);
 
         private BossPoses poses;
 
@@ -83,6 +96,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (Heartbeat.Current != null) Heartbeat.Current.Irregular = 0f;
             pool?.Clear();
             foreach (SpriteRenderer r in beam) if (r != null) Destroy(r.gameObject);
+            foreach (SpriteRenderer r in whip) if (r != null) Destroy(r.gameObject);
             foreach (SpriteRenderer r in floorGlow) if (r != null) Destroy(r.transform.parent != null ? r.transform.parent.gameObject : r.gameObject);
         }
 
@@ -109,6 +123,12 @@ namespace HealingKnight.Gameplay.Enemies
                 beam.Add(r);
             }
             breathCooldown = 5f;
+            kinetoGlow = CodeSprites.Add(transform, CodeSprites.Glow, new Color(Violet.r, Violet.g, Violet.b, 0f), 49, kinetoplastOffset, Vector2.one * 1.6f, "Cinetoplasto");
+            for (int i = 0; i < WhipPieces; i++)
+            {
+                var g = new GameObject("Latigo");
+                whip.Add(CodeSprites.Add(g.transform, CodeSprites.Glow, new Color(0.8f, 0.6f, 1f, 0f), 49, Vector2.zero, Vector2.one * 0.5f, "Flagelo"));
+            }
             GameplayEvents.RaiseBossStarted(bossName, health);
             GameplayEvents.RaiseMessage("¡T. CRUZI se volvió DRAGÓN! Sus llamas azules son la INFLAMACIÓN que el Chagas causa en el corazón. " +
                 "Esquiva sus bolas de llama y salta su llamarada. ANTIPARASITARIO.");
@@ -124,6 +144,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (contactCooldown > 0f) contactCooldown -= dt;
             if (shockCooldown > 0f) shockCooldown -= dt;
             if (breathCooldown > 0f) breathCooldown -= dt;
+            if (pulseCooldown > 0f) pulseCooldown -= dt;
             if (!phaseTwo && Angry) StartPhaseTwo();
             PlayerController player = PlayerController.Current;
             bool alive = player != null && player.Health.IsAlive;
@@ -228,6 +249,44 @@ namespace HealingKnight.Gameplay.Enemies
                     facing = lungeDir.x < 0f ? -1 : 1;
                     if (timer <= 0f) { state = State.Swim; timer = Random.Range(1.6f, 2.6f); }
                     break;
+                case State.PulseCharge:
+                {
+                    // El cinetoplasto brilla cada vez más; al llenarse suelta dos ondas por el piso.
+                    pos = Vector2.Lerp(pos, new Vector2(pos.x, floorY + 3.2f), 1f - Mathf.Exp(-4f * dt));
+                    SetKinetoGlow(1f - Mathf.Clamp01(timer / 0.8f));
+                    if (timer <= 0f)
+                    {
+                        Vector2 at = new Vector2(Mathf.Clamp(pos.x, WalkableArea.MinX, WalkableArea.MaxX), floorY);
+                        float speed = phaseTwo ? 10f : 8f;
+                        GroundPulseWave.Spawn(at, -1f, speed, pulseDamage, Violet);
+                        GroundPulseWave.Spawn(at, 1f, speed, pulseDamage, Violet);
+                        ParticleFX.Explosion(Kinetoplast(pos), Violet);
+                        ScreenFeedback.Blast(0.35f);
+                        Sfx.EffectAt("Gas_Revienta", pos, 0.7f);
+                        pulsesLeft--;
+                        if (pulsesLeft > 0) timer = 0.8f;
+                        else { state = State.Swim; timer = Random.Range(1.2f, 1.8f); }
+                    }
+                    break;
+                }
+                case State.WhipAim:
+                    // Apunta con el flagelo: línea tenue hacia donde estás. Luego latiguea en esa línea.
+                    if (alive) { facing = player.Position.x < pos.x ? -1 : 1; whipTo = WhipEnd(pos, player); }
+                    whipFrom = Mouth(pos) + Vector2.up * 0.6f;
+                    DrawWhip(0.3f, 0.35f);
+                    if (timer <= 0f)
+                    {
+                        state = State.Whip; timer = 0.3f; whipHit = false;
+                        Sfx.EffectAt("Jugador_Dash", pos, 0.9f);
+                        if (poses != null) poses.Show(BossPoses.Pose.Attack, 0.4f);
+                    }
+                    break;
+                case State.Whip:
+                    whipFrom = Mouth(pos) + Vector2.up * 0.6f;
+                    DrawWhip(Mathf.Clamp01(timer / 0.3f) * 0.95f, 0.8f);
+                    WhipDamage(player);
+                    if (timer <= 0f) { HideWhip(); state = State.Swim; timer = Random.Range(1f, 1.6f); }
+                    break;
                 case State.Burrowed:
                     pos = Vector2.Lerp(pos, burrowSpot, 1f - Mathf.Exp(-3f * dt));
                     if (timer <= 0f) EndArrhythmia();
@@ -235,6 +294,8 @@ namespace HealingKnight.Gameplay.Enemies
             }
             transform.position = new Vector3(pos.x, pos.y, 0f);
             if (!Breathing) { HideBeam(); SetMouthGlow(0f, Mouth(pos)); }
+            if (state != State.PulseCharge) SetKinetoGlow(phaseTwo ? 0.35f + Mathf.Sin(Time.time * 6f) * 0.15f : 0f);   // en fase 2 late
+            if (state != State.WhipAim && state != State.Whip) HideWhip();
             Animate();
             UpdateFloorGlow();
             if (state != State.Burrowed) TryContact(player);
@@ -302,7 +363,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (!toldArrhythmia)
             {
                 toldArrhythmia = true;
-                GameplayEvents.RaiseMessage("¡ARRITMIA! Se metió al músculo y el corazón late DESORDENADO. El piso da TOQUE en cada latido: " +
+                GameplayEvents.RaiseMessage("¡ARRITMIA! Se metió a una célula del músculo del corazón (ahí el parásito de verdad se vuelve AMASTIGOTE y se multiplica) y el corazón late DESORDENADO. El piso da TOQUE en cada latido: " +
                     "cuando BRILLE, ¡SALTA! (o súbete a las cuerdas).");
             }
         }
@@ -323,6 +384,10 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>Elige ataque: embestida, bolas de fuego o llamarada (esta no más de una vez cada 6 s).</summary>
         private void ChooseAttack()
         {
+            PlayerController pl = PlayerController.Current;
+            bool near = pl != null && Mathf.Abs(pl.Position.x - transform.position.x) < 7f;
+            if (near && Random.value < 0.4f) { StartWhip(); return; }
+            if (pulseCooldown <= 0f && Random.value < 0.3f) { StartPulse(); return; }
             float r = Random.value;
             bool canBreath = breathCooldown <= 0f;
             if (canBreath && r < 0.3f) { StartBreath(); return; }
@@ -363,6 +428,91 @@ namespace HealingKnight.Gameplay.Enemies
             ScreenFeedback.Blast(0.6f);
             SpeedBanner.Show("¡FASE 2!", new Color(0.75f, 0.55f, 1f), 1.4f);
             GameplayEvents.RaiseMessage("¡CRUZI se enfurece! Su llamarada ahora es BLANCA y barre de ida y vuelta. ¡No te quedes en el piso!");
+        }
+
+        private Vector2 Kinetoplast(Vector2 pos) => pos + new Vector2(kinetoplastOffset.x * facing, kinetoplastOffset.y);
+
+        private void SetKinetoGlow(float amount)
+        {
+            if (kinetoGlow == null) return;
+            kinetoGlow.transform.localPosition = new Vector3(kinetoplastOffset.x * facing, kinetoplastOffset.y, 0f);
+            kinetoGlow.transform.localScale = Vector3.one * (0.8f + amount * 1.6f);
+            Color c = kinetoGlow.color; c.a = Mathf.Clamp01(amount) * 0.95f; kinetoGlow.color = c;
+        }
+
+        private void StartPulse()
+        {
+            state = State.PulseCharge;
+            timer = 0.8f;
+            pulsesLeft = phaseTwo ? 2 : 1;
+            pulseCooldown = 7f;
+            if (!toldPulse)
+            {
+                toldPulse = true;
+                GameplayEvents.RaiseMessage("¡PULSO! Cuando su punto MORADO (el cinetoplasto, donde guarda su ADN) brille, suelta ondas por el piso: ¡SALTA!");
+            }
+        }
+
+        private void StartWhip()
+        {
+            state = State.WhipAim;
+            timer = phaseTwo ? 0.45f : 0.6f;
+            if (!toldWhip)
+            {
+                toldWhip = true;
+                GameplayEvents.RaiseMessage("¡LÁTIGO! Con el FLAGELO (lo que usa para nadar) apunta una línea y latiguea: ¡quítate de la línea!");
+            }
+        }
+
+        private Vector2 WhipEnd(Vector2 pos, PlayerController player)
+        {
+            Vector2 from = Mouth(pos) + Vector2.up * 0.6f;
+            Vector2 to = player.Position + Vector2.up * 0.7f;
+            Vector2 d = to - from;
+            float len = Mathf.Clamp(d.magnitude + 1.5f, 3f, 9f);
+            return from + d.normalized * len;
+        }
+
+        private void DrawWhip(float alpha, float size)
+        {
+            for (int i = 0; i < whip.Count; i++)
+            {
+                SpriteRenderer r = whip[i];
+                if (r == null) continue;
+                float k = (i + 1f) / whip.Count;
+                Vector2 p = Vector2.Lerp(whipFrom, whipTo, k);
+                r.transform.position = new Vector3(p.x, p.y, 0f);
+                r.transform.localScale = Vector3.one * size * (1.2f - k * 0.5f);
+                Color c = Color.Lerp(new Color(0.95f, 0.85f, 1f), Violet, k); c.a = alpha;
+                r.color = c;
+            }
+        }
+
+        private void HideWhip()
+        {
+            foreach (SpriteRenderer r in whip)
+            {
+                if (r == null || r.color.a <= 0f) continue;
+                Color c = r.color; c.a = 0f; r.color = c;
+            }
+        }
+
+        private void WhipDamage(PlayerController player)
+        {
+            if (whipHit || player == null || !player.Health.IsAlive) return;
+            Hurtbox box = player.GetComponent<Hurtbox>();
+            if (box == null || !box.IsAlive) return;
+            for (int i = 0; i <= 10; i++)
+            {
+                Vector2 p = Vector2.Lerp(whipFrom, whipTo, i / 10f);
+                if (!box.OverlapsCircle(p, 0.4f)) continue;
+                DamageInfo info = DamageInfo.Create(whipDamage, DamageKind.Melee, Team.Enemy, p);
+                info.knockback = 7f;
+                box.Damageable.ApplyDamage(info);
+                whipHit = true;
+                ParticleFX.Play(ParticleFX.Kind.Hit, p, Violet, 10);
+                return;
+            }
         }
 
         private void StartBreath()
@@ -461,7 +611,14 @@ namespace HealingKnight.Gameplay.Enemies
         {
             dead = true;
             state = State.Dead;
-            if (poses != null) { poses.HoldIntro = false; poses.Show(BossPoses.Pose.Defeated); }
+            if (poses != null)
+            {
+                poses.HoldIntro = false;
+                poses.Show(BossPoses.Pose.Defeated);
+                health.DeathAnimTime = poses.DefeatedDuration;   // deja ver cómo se desintegra
+            }
+            HideWhip();
+            SetKinetoGlow(0f);
             if (Heartbeat.Current != null) Heartbeat.Current.Irregular = 0f;
             foreach (SpriteRenderer r in floorGlow) if (r != null) Destroy(r.gameObject);
             foreach (SpriteRenderer r in beam) if (r != null) Destroy(r.gameObject);

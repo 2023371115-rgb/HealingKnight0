@@ -20,11 +20,14 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private Sprite normal, attack, angry, defeated;
         [SerializeField] private SpriteRenderer target;
         [SerializeField] private int sortingOrder = 10;
-        [SerializeField] private Sprite[] idleFrames, attackFrames;
+        [SerializeField] private Sprite[] idleFrames, attackFrames, defeatedFrames;
         [SerializeField] private float idleFps = 10f, attackFps = 12f;
         [SerializeField] private int attackIntroFrames = 2;
 
-        private float animStart, attackStart;
+        private float animStart, attackStart, defeatedStart;
+        private const float DefeatedFps = 10f;
+        /// <summary>Lo que dura la animación de muerte (0 = no hay).</summary>
+        public float DefeatedDuration => defeatedFrames != null && defeatedFrames.Length > 0 ? defeatedFrames.Length / DefeatedFps + 0.2f : 0f;
         /// <summary>Animado: mientras sea true, Ataca se queda en sus cuadros de preparar (p. ej. tomando aire antes de la llamarada).</summary>
         public bool HoldIntro
         {
@@ -63,6 +66,9 @@ namespace HealingKnight.Gameplay.Enemies
             if (attackFrames != null && attackFrames.Length > 0) attack = attackFrames[Mathf.Min(introFrames, attackFrames.Length - 1)];
         }
 
+        /// <summary>Cuadros de muerte: se pasan una vez y se queda en el último.</summary>
+        public void SetDefeatedFrames(Sprite[] frames) => defeatedFrames = frames;
+
         /// <summary>Crea el dibujo (si todavía no existe) como hijo de 'parent'. Devuelve su SpriteRenderer.</summary>
         public SpriteRenderer Build(Transform parent, Vector2 localPosition)
         {
@@ -87,6 +93,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (Current != Pose.Attack) attackStart = Time.time;
                 attackUntil = Time.time + attackSeconds;
             }
+            if (pose == Pose.Defeated && Current != Pose.Defeated) defeatedStart = Time.time;
             Current = pose;
             Apply();
         }
@@ -98,12 +105,14 @@ namespace HealingKnight.Gameplay.Enemies
                 Current = angryBase ? Pose.Angry : Pose.Normal;
                 Apply();
             }
-            if (Animated) Apply();
+            if (Animated || (Current == Pose.Defeated && defeatedFrames != null && defeatedFrames.Length > 0)) Apply();
         }
 
         /// <summary>El cuadro que toca ahora (null = usar la pose fija).</summary>
         private Sprite Frame()
         {
+            if (Current == Pose.Defeated && defeatedFrames != null && defeatedFrames.Length > 0)
+                return defeatedFrames[Mathf.Min(defeatedFrames.Length - 1, (int)((Time.time - defeatedStart) * DefeatedFps))];
             if (!Animated) return null;
             switch (Current)
             {

@@ -1606,6 +1606,7 @@ namespace HealingKnight.EditorTools
                 Sprite[] idle = LoadBossFrames(dir, prefix + "_Normal", ppu, pivot);
                 Sprite[] attackAnim = LoadBossFrames(dir, prefix + "_Ataca", ppu, pivot);
                 poses.SetFrames(idle, attackAnim, 10f, 12f, attackAnim.Length >= 4 ? 2 : 0);
+                poses.SetDefeatedFrames(LoadBossFrames(dir, prefix + "_Derrotado", ppu, pivot));
                 sprites[0] = idle[0];
             }
             if (renderer != null) renderer.sprite = sprites[0];
