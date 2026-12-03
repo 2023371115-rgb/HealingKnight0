@@ -10,7 +10,7 @@ namespace HealingKnight.Gameplay.Player
     ///   que llegan dentro del arco configurado (por defecto 120° hacia donde miras).
     /// - Cada bloqueo gasta energía; si llega a 0 la burbuja se rompe y no se puede usar un rato.
     /// - PARRY: si el golpe llega justo después de levantar el escudo, no gasta energía
-    ///   y el siguiente disparo sale al instante.
+    ///   y el siguiente disparo sale al instante. Con el ESMALTE (premio de la Boca) además regresa el disparo.
     /// - No bloquea el ácido ni el daño ambiental. Con el escudo arriba no se dispara, golpea ni salta.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
@@ -34,6 +34,14 @@ namespace HealingKnight.Gameplay.Player
         private float raisedAt = -999f;
         private float lastHitTime = -999f;
         private float flashUntil;
+        private int parryFrame = -1;
+
+        public const string EnamelSecret = "premio_esmalte";
+
+        /// <summary>ESMALTE (premio de la Boca, al vencer al Sarro): el parry REGRESA los disparos enemigos.</summary>
+        public bool ReflectsParries => HealingKnight.Core.Flow.GameSession.Save != null && HealingKnight.Core.Flow.GameSession.Save.HasSecret(EnamelSecret);
+        /// <summary>¿Hubo parry en este mismo cuadro? (lo usa el proyectil para regresarse).</summary>
+        public bool JustParried => parryFrame == Time.frameCount;
 
         public bool IsActive => wantsBlock && !broken && energy > 0f;
         public bool IsBroken => broken;
@@ -121,6 +129,7 @@ namespace HealingKnight.Gameplay.Player
             if (Time.time - raisedAt <= c.parryWindow)
             {
                 flashUntil = Time.time + parryFlashTime;
+                parryFrame = Time.frameCount;
                 controller.Shooter?.ResetCooldown();
                 Parried?.Invoke();
                 Blocked?.Invoke();

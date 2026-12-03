@@ -156,6 +156,10 @@ namespace HealingKnight.UI
 
             medicationText = UIFactory.Text(panel.transform, "", 28f, UIFactory.TextColor, TextAlignmentOptions.Left);
             UIFactory.Place(medicationText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(66f, -120f), new Vector2(470f, 40f));
+            medicationText.richText = true;
+            medicationText.enableAutoSizing = true;     // nombre + estilo de la cápsula ("PERFORA") caben en una línea
+            medicationText.fontSizeMin = 16f;
+            medicationText.fontSizeMax = 28f;
 
             // Todos los medicamentos que traes en una fila (el actual, más grande) y qué teclas los cambian.
             medicationRow = new GameObject("MedicationRow", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -305,7 +309,8 @@ namespace HealingKnight.UI
             }
 
             int index = player != null && player.Shooter != null ? player.Shooter.SelectedIndex + 1 : 0;
-            medicationText.text = $"[{index}] {med.displayName}{(med.isRegional ? "  (regional)" : "")}";
+            string trait = string.IsNullOrEmpty(med.trait) ? "" : $"  <size=70%><color=#FFE680>{med.trait}</color></size>";
+            medicationText.text = $"[{index}] {med.displayName}{(med.isRegional ? " <size=60%>(regional)</size>" : "")}{trait}";
             medicationSwatch.color = med.color;
             RefreshMedicationRow();
         }

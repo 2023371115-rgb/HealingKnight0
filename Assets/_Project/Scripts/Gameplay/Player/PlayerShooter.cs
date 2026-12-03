@@ -213,7 +213,9 @@ namespace HealingKnight.Gameplay.Player
             if (fireCooldown > 0f || pool == null || Current == null) return false;
             PlayerConfig c = controller.Config;
             int shots = 1 + Mathf.Max(0, ExtraShots);
-            if (pool.CountActive >= c.maxActiveCapsules * shots) return false;
+            float fireMul = Current.fireIntervalMultiplier > 0f ? Current.fireIntervalMultiplier : 1f;
+            // Las cápsulas que disparan más seguido (el chorro del mucolítico) pueden tener más en el aire.
+            if (pool.CountActive >= Mathf.CeilToInt(c.maxActiveCapsules * shots / Mathf.Clamp(fireMul, 0.3f, 1f))) return false;
 
             CharacterMotor2D motor = controller.Motor;
             Vector2 shoulder = motor.Position + new Vector2(0f, controller.MuzzleHeight);
@@ -228,7 +230,7 @@ namespace HealingKnight.Gameplay.Player
                 Launch(origin, (Vector2)(Quaternion.Euler(0f, 0f, angle) * dir), 1f);
             }
 
-            fireCooldown = c.fireInterval;
+            fireCooldown = c.fireInterval * Mathf.Max(0.2f, fireMul);
             CombatAudio sounds = CombatAudio.Instance;
             Sfx.Play(Sfx.FireSound(Current), sounds != null ? sounds.fireVolume : 0.45f, sounds != null ? sounds.pitchJitter : 0.06f);
             Fired?.Invoke();
@@ -246,23 +248,32 @@ namespace HealingKnight.Gameplay.Player
         private void Launch(Vector2 origin, Vector2 dir, float damageScale)
         {
             PlayerConfig c = controller.Config;
+            MedicationData m = Current;
             Projectile capsule = pool.Get();
+            // Cada medicamento tiene su estilo (MedicationData, "Cómo dispara"): velocidad, alcance, tamaño, perfora...
             capsule.Launch(new ProjectileShot
             {
                 origin = origin,
                 direction = dir,
-                speed = c.capsuleSpeed,
-                range = c.capsuleRange * RangeMultiplier,
-                damage = c.capsuleDamage * damageScale,
-                knockback = c.capsuleKnockback,
-                radius = 0.18f,
+                speed = c.capsuleSpeed * Positive(m.speedMultiplier),
+                range = c.capsuleRange * RangeMultiplier * Positive(m.rangeMultiplier),
+                damage = c.capsuleDamage * damageScale * Positive(m.damageMultiplier),
+                knockback = c.capsuleKnockback * Positive(m.knockbackMultiplier),
+                radius = 0.18f * Positive(m.radiusMultiplier),
                 sourceTeam = Team.Player,
                 targetTeam = Team.Enemy,
-                medication = Current,
-                color = Current.color,
-                groundMask = groundMask
+                medication = m,
+                color = m.color,
+                groundMask = groundMask,
+                pierce = m.pierce,
+                chain = m.chain,
+                splashRadius = m.splashRadius,
+                splashFactor = m.splashFactor,
+                stunTime = m.stunTime
             }, p => pool.Release(p));
         }
+
+        private static float Positive(float value) => value > 0f ? value : 1f;
 
         private void OnDrawGizmosSelected()
         {

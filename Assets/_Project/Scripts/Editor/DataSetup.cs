@@ -89,6 +89,36 @@ namespace HealingKnight.EditorTools
             Anticoagulante = Med("Anticoagulante", "Anticoagulante", new Color(0.25f, 0.95f, 0.95f), true,
                 "Cápsula regional del Sistema Circulatorio (como la heparina): deshace los coágulos de plaquetas y fibrina. " +
                 "Parcial contra bacterias y virus.");
+
+            // Cada cápsula pelea distinto (se aplica siempre, también a medicamentos que ya existían).
+            Style(Antibiotico, "RÁPIDO", fire: 0.85f, speed: 1.2f);
+            Style(Antiviral, "REBOTA", chain: 2);
+            Style(Antiparasitario, "PERFORA", pierce: 2, speed: 1.1f);
+            Style(Antihistaminico, "ONDA ANCHA", radius: 2.4f, range: 0.55f, speed: 0.85f, damage: 1.1f, knockback: 1.8f);
+            Style(Antiinflamatorio, "EXPLOTA", fire: 1.15f, splash: 1.4f);
+            Style(Mucolitico, "CHORRO", fire: 0.5f, damage: 0.6f, range: 0.65f, radius: 0.85f);
+            Style(Anticonvulsivo, "ATURDE", stun: 0.8f);
+            Style(Anticoagulante, "LARGO ALCANCE", speed: 1.35f, range: 1.4f);
+        }
+
+        /// <summary>El estilo de pelea de una cápsula (ver MedicationData: "Cómo dispara").</summary>
+        private static void Style(MedicationData m, string trait, float fire = 1f, float speed = 1f, float range = 1f, float damage = 1f,
+            float radius = 1f, float knockback = 1f, int pierce = 0, int chain = 0, float splash = 0f, float stun = 0f)
+        {
+            if (m == null) return;
+            m.trait = trait;
+            m.fireIntervalMultiplier = fire;
+            m.speedMultiplier = speed;
+            m.rangeMultiplier = range;
+            m.damageMultiplier = damage;
+            m.radiusMultiplier = radius;
+            m.knockbackMultiplier = knockback;
+            m.pierce = pierce;
+            m.chain = chain;
+            m.splashRadius = splash;
+            m.splashFactor = 0.5f;
+            m.stunTime = stun;
+            UnityEditor.EditorUtility.SetDirty(m);
         }
 
         public const string SfxFolder = "Assets/_Project/Audio/Resources/SFX";

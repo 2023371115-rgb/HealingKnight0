@@ -1464,6 +1464,18 @@ namespace HealingKnight.Gameplay.Enemies
             }
         }
 
+        /// <summary>ATURDIDO (cápsula de anticonvulsivo): se queda quieto unos segundos. Los pegados te sueltan.</summary>
+        public void Stun(float seconds)
+        {
+            if (state == State.Dead || seconds <= 0f || Behavior == EnemyBehavior.Egg) return;
+            if (latchedTo != null) Unlatch();
+            if (state == State.Special) return;
+            health.SetTelegraph(false);
+            AttackTokens.Release(this);
+            state = State.Hurt;
+            timer = Mathf.Max(timer, seconds);
+        }
+
         private void OnDied(EnemyHealth _)
         {
             if (latchedTo != null) Unlatch();

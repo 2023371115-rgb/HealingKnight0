@@ -30,6 +30,28 @@ namespace HealingKnight.Core.Combat
 
         [TextArea] public string description;
 
+        [Header("Cómo dispara (cada cápsula tiene su estilo de pelea)")]
+        [Tooltip("Palabra corta que sale en el HUD junto al nombre (ej. PERFORA).")]
+        public string trait = "";
+        [Tooltip("× el tiempo entre disparos (0.5 = dispara el doble de rápido).")]
+        public float fireIntervalMultiplier = 1f;
+        public float speedMultiplier = 1f;
+        public float rangeMultiplier = 1f;
+        public float damageMultiplier = 1f;
+        [Tooltip("× el tamaño de la cápsula (más grande = más fácil atinarle).")]
+        public float radiusMultiplier = 1f;
+        public float knockbackMultiplier = 1f;
+        [Tooltip("Cuántos enemigos EXTRA atraviesa (perfora).")]
+        public int pierce;
+        [Tooltip("Cuántas veces REBOTA hacia otro enemigo cercano después de pegar.")]
+        public int chain;
+        [Tooltip("Al pegar, también daña a los que estén alrededor (radio en unidades; 0 = no).")]
+        public float splashRadius;
+        [Tooltip("Qué parte del daño reciben los de alrededor.")]
+        public float splashFactor = 0.5f;
+        [Tooltip("Segundos que ATURDE a los enemigos comunes (los jefes no se aturden).")]
+        public float stunTime;
+
         [Header("Sonido")]
         [Tooltip("Al disparar esta cápsula (corto, menos de 0.2 s).")]
         public AudioClip fireSound;

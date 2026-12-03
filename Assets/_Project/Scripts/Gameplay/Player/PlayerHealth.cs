@@ -62,6 +62,16 @@ namespace HealingKnight.Gameplay.Player
             Effects.ParticleFX.Heal((Vector2)transform.position + Vector2.up);
         }
 
+        /// <summary>Muerte forzada (aunque sea invencible en ese momento): la usa la salud del cerebro al llegar a 0.</summary>
+        public void Kill()
+        {
+            if (!IsAlive) return;
+            current = 0f;
+            HealthChanged?.Invoke(current, Max);
+            controller.OnDied();
+            Died?.Invoke();
+        }
+
         /// <summary>Invencible un momento sin parpadear (dash de la nave: pasas entre las balas).</summary>
         public void GrantInvulnerability(float seconds) => invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
 

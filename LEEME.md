@@ -6,7 +6,7 @@
 
 **Siguiente (prototipo listo):** Sistema Respiratorio: Nariz (rinovirus, polen, S. aureus) → Tráquea (tos ferina) → Pulmones (neumonía, influenza y el jefe volador: la **nave de tuberculosis**; da la fórmula 2 y cierra con el aviso de que la infección va al cerebro). Mecánica del GDD: el paso por los bronquiolos está bloqueado por **mucosidad** (Mucolítico; te frena si la tocas) e **inflamación** (Antiinflamatorio; se contrae al dañarla). El **polen** es un alérgeno: Antihistamínico.
 
-**Prototipo del Sistema Nervioso:** Médula espinal (poliovirus, meningococo, rabia; aprendes las **tormentas eléctricas**: un destello avisa 1 s dónde cae el rayo de 2 u y el escudo no protege) → Cerebro (herpes y los demás entre **neuronas sanas**: tus cápsulas las atraviesan, pero los disparos enemigos las dañan (−3 de **salud del cerebro**) y las infectan. Las neuronas rojas sueltan descargas y desgastan el cerebro hasta que las calmas. Si la salud del cerebro llega a 0, desenlace negativo y se reinicia el nivel) → **Hipocampo** (jefe: el **virus de la rabia** como el ciempiés de Centipede: una cadena de viriones que baja de riel en cada orilla, se parte en dos si rompes el medio, invoca rayos, infecta neuronas y en furia corre a ras de piso; da la fórmula 3). El **Anticonvulsivo** es la cápsula regional: calma neuronas rojas (+5 cerebro) y su bomba deja un campo neuroprotector.
+**Prototipo del Sistema Nervioso:** Médula espinal (poliovirus, meningococo, rabia; aprendes las **tormentas eléctricas**: un destello avisa 1 s dónde cae el rayo de 2 u y el escudo no protege) → Cerebro (herpes y los demás entre **neuronas sanas**: tus cápsulas las atraviesan, pero los disparos enemigos las dañan (−3 de **salud del cerebro**) y las infectan. Las neuronas rojas sueltan descargas y desgastan el cerebro hasta que las calmas. Si la salud del cerebro llega a 0, cuesta una vida y regresas al último punto de guardado con el cerebro recuperado) → **Hipocampo** (jefe: el **virus de la rabia** como el ciempiés de Centipede: una cadena de viriones que baja de riel en cada orilla, se parte en dos si rompes el medio, invoca rayos, infecta neuronas y en furia corre a ras de piso; da la fórmula 3). El **Anticonvulsivo** es la cápsula regional: calma neuronas rojas (+5 cerebro) y su bomba deja un campo neuroprotector.
 
 ---
 
@@ -57,6 +57,22 @@ medicamento; para **apuntar** con él activa **Apuntar con mouse** en Controles.
 vuelo, los jefes y lo que ellos sueltan, y los guarda en `LevelManager.levelLoadout` (en la consola sale la lista de cada
 nivel). Pueden salir los genéricos, el regional del sistema y el antiparasitario. El HUD muestra todos en una fila (el
 actual, más grande) con las teclas para ir hacia adelante y hacia atrás.
+
+**Cada medicamento dispara distinto** (`MedicationData`, sección "Cómo dispara"; los valores los pone
+`DataSetup.Style` y los aplican `PlayerShooter` y `Projectile`). El HUD muestra el estilo junto al nombre:
+
+| Medicamento | Estilo | Qué hace |
+|---|---|---|
+| Antibiótico | RÁPIDO | Dispara un poco más seguido y la cápsula vuela más rápido |
+| Antiviral | REBOTA | Al pegar, salta al enemigo más cercano (hasta 2 veces, cada salto con 70 % del daño) |
+| Antiparasitario | PERFORA | Atraviesa hasta 2 enemigos más (ideal contra parásitos en fila y cuerpos en segmentos) |
+| Antihistamínico | ONDA ANCHA | Cápsula grande y lenta, de poco alcance y que empuja más |
+| Antiinflamatorio | EXPLOTA | Al pegar, daña a los de alrededor (radio 1.4, mitad del daño); dispara un poco más lento |
+| Mucolítico | CHORRO | Dispara el doble de seguido, de cerca y con menos daño por cápsula |
+| Anticonvulsivo | ATURDE | Deja quietos 0.8 s a los enemigos comunes (los jefes no) |
+| Anticoagulante | LARGO ALCANCE | Más rápida y llega más lejos |
+
+La tabla de efectividad no cambia: el estilo se suma a lo de siempre (el medicamento equivocado sigue rebotando).
 
 Los controles se definen en `Scripts/Gameplay/Player/PlayerControls.cs` (el menú está en `UI/ControlsScreen.cs`).
 En los mensajes de NODO escribe `{saltar}`, `{disparar}`, `{fijar}`, `{dash}`, `{bomba}`, `{escudo}`, `{medicamento}`,
@@ -311,22 +327,26 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
 **Cerebro (230):** cada lóbulo tiene su regla.
 - **Occipital** (`DarknessZone`): todo está oscuro y solo destellos de neuronas muestran el camino.
 - **Temporal** (`BeatPlatforms`): las plataformas aparecen al ritmo.
-- **Frontal, control** (`MindPuzzle` modo Stroop): la palabra dice un color y está pintada de otro; la pregunta
-  alterna entre el COLOR y la PALABRA.
+- **Frontal, control** (`NeuronGridPuzzle`, puzle "red neuronal"): dos filas de 4 neuronas (piso y repisas). Al
+  pisar una cambian ella y sus vecinas conectadas; hay que prenderlas todas. Caminar por el piso las pisa todas, así
+  que hay que saltar las que no quieres tocar. Empieza revuelta al azar (siempre con solución); si le disparas a la
+  neurona roja que flota al inicio, se revuelve otra vez.
 - **Cerebelo** (`TiltPlatform`): las plataformas son subibajas y te resbalas si te vas a la orilla.
 - **Frontal, planear** (`SequencePuzzle`): las neuronas se encienden en un orden y hay que tocarlas igual. El orden
   sale al azar y cambia cada vez que te equivocas.
-- **Parietal, números** (`MindPuzzle` modo Números): cuentas rápidas y series ("2, 4, 6, ?").
-- Los retos mentales (`MindPuzzle`): pizarra + 3 repisas; te paras medio segundo en la respuesta. Hay que acertar 3;
-  cada pregunta es nueva y al azar, y si fallas te dice cuál era y pierdes un acierto.
+- **Parietal, el espacio** (`MirrorBeamPuzzle`, puzle "espejos de luz"): una neurona dispara un rayo; 5 espejos en
+  una cuadrícula lo desvían 90°. Disparándole a un espejo se voltea ("/" ↔ "\"). Hay que llevar la luz a la neurona
+  receptora. Solución: A "/", B "/", C "\", D "\" (E es de adorno); empiezan al azar.
+- **Salud del cerebro:** si llega a 0 cuesta una vida y regresas al punto de guardado con el cerebro recuperado.
 
 **Hipocampo (217):**
 - **Burbujas de memoria** (`FadingPlatform`): se revientan si te quedas quieto encima.
 - **Río de recuerdos:** burbujas en escalera sobre un hueco largo... bajo una tormenta (no te detengas, pero mira dónde cae el rayo).
 - **Recordar el camino** (`SequencePuzzle` con su propio mensaje): los recuerdos se encienden en un orden (al azar) y
   hay que tocarlos igual, pero cada uno flota sobre una burbuja de memoria que se olvida si te detienes.
-- **Memoria de trabajo** (`MindPuzzle` modo Memoria): 4 colores en fila, se tapan y te pregunta uno (cada vez se ven
-  menos tiempo).
+- **Camino de memoria** (`MemoryPath`): sobre un hueco, 5 columnas con un recuerdo arriba y otro abajo; solo uno es
+  real (los falsos no tienen piso y se rompen). La neurona RECORDAR hace brillar los reales 2.6 s; luego todos se
+  ven iguales. Si te caes, regresas al último recuerdo real que pisaste.
 - **Fragmentos de memoria** (`MemoryFragment`, arte `FragmentoMemoria.png`): se apagan si tardas. Si salvas los 6, ganas una bomba.
 - **Jefe rabia con hidrofobia:** reventar una **burbuja de agua** (`WaterBubble`, arte `BurbujaAgua.png`) cerca de sus cadenas las paraliza 3 s.
 
@@ -367,6 +387,9 @@ Los niveles largos tienen **puntos de regreso** invisibles (`CheckpointTrigger`)
   - Mientras tenga placas, las balas no le hacen nada.
   - Engánchale el hilo a una placa para arrancarla (le duele).
   - Sin placas queda expuesto 7 s; luego le vuelven a crecer.
+- **Premio: ESMALTE** (secreto `premio_esmalte`): con él, el **parry** del escudo además **regresa** los disparos
+  enemigos (con tu medicamento actual y el doble de daño), en todos los niveles (`PlayerShield.ReflectsParries`,
+  `Projectile.TryReflect`).
 - Arte opcional:
   - En `Art/Boca/`: DienteArriba, Muela, Placa, Dulce.
   - En `Art/Jefes/Sarro/`: Sarro_Normal, Sarro_Ataca, Sarro_Expuesto, Sarro_Derrotado y Placa.

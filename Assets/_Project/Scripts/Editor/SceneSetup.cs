@@ -3003,13 +3003,23 @@ namespace HealingKnight.EditorTools
             return puzzle;
         }
 
-        /// <summary>Reto mental (Stroop, números o memoria): pizarra + 3 repisas de respuesta + compuerta en gateX.</summary>
-        private MindPuzzle Mind(MindPuzzle.Mode mode, float centerX, float gateX, string message, int rounds = 3)
+        /// <summary>Puzle "red neuronal" (Lights Out): 2 filas de neuronas desde firstX; la roja de resetX revuelve.</summary>
+        private void NeuronGrid(float firstX, int columns, float resetX, float gateX, string message) =>
+            Node("PuzleRedNeuronal", firstX, FloorY).AddComponent<NeuronGridPuzzle>()
+                .Configure(firstX, FloorY, gateX, resetX, columns, message, signFont);
+
+        /// <summary>Puzle "espejos de luz": cuadrícula de 5 x 3 desde firstX (columnas cada 2.8, filas a 2, 4 y 6 de alto).</summary>
+        private void MirrorBeams(float firstX, float gateX, string message, int emitterRow, int receptorRow, params Vector2Int[] mirrors)
         {
-            MindPuzzle puzzle = Node("RetoMental_" + mode, centerX, FloorY).AddComponent<MindPuzzle>();
-            puzzle.Configure(mode, centerX, FloorY, gateX, rounds, message, signFont);
-            return puzzle;
+            MirrorBeamPuzzle puzzle = Node("PuzleEspejos", firstX, FloorY).AddComponent<MirrorBeamPuzzle>();
+            puzzle.Configure(firstX, FloorY, gateX, emitterRow, receptorRow, mirrors);
+            SetupUtils.SetString(puzzle, "intro", message);
         }
+
+        /// <summary>Puzle "camino de memoria": columnas de recuerdos (uno real y uno falso) sobre un hueco.</summary>
+        private void MemoryBridge(float firstX, int columns, float orbX, string message) =>
+            Node("PuzleCaminoMemoria", firstX, FloorY).AddComponent<MemoryPath>()
+                .Configure(firstX, FloorY, orbX, columns, message, signFont);
 
         private void MemoryBubble(float x, float y, float width) =>
             Node("BurbujaMemoria", x, FloorY + y).AddComponent<FadingPlatform>().Configure(width, 1.4f);
@@ -3058,7 +3068,7 @@ namespace HealingKnight.EditorTools
         private void BuildHipocampo()
         {
             // Rediseño (217 u): burbujas de memoria que se desvanecen si te quedas quieto, fragmentos de memoria que la
-            // rabia borra si tardas, reto de memoria de trabajo, y el jefe rabia con HIDROFOBIA (burbujas de agua que lo paralizan). Ver LEEME "Hipocampo".
+            // rabia borra si tardas, el camino de memoria (recuerdos reales y falsos), y el jefe rabia con HIDROFOBIA (burbujas de agua que lo paralizan). Ver LEEME "Hipocampo".
             LevelManager manager = BuildLevelBase(217f, new LevelStyle
             {
                 background = new Color(0.05f, 0.02f, 0.1f),
@@ -3078,7 +3088,7 @@ namespace HealingKnight.EditorTools
                 liquidOutline = new Color(0.22f, 0.06f, 0.12f, 1f),
                 liquidCrest = new Color(1f, 0.92f, 0.65f, 0.95f)
             }, "NODO: Hipocampo, el centro de la memoria. Algo viene corriendo por los nervios...",
-                new Vector2(20f, 3.5f), new Vector2(34f, 12f), new Vector2(52f, 14f), new Vector2(104f, 16f));
+                new Vector2(20f, 3.5f), new Vector2(34f, 12f), new Vector2(52f, 14f), new Vector2(104f, 16f), new Vector2(145.5f, 16f));
 
             new GameObject("SaludDelCerebro").AddComponent<BrainHealth>();
 
@@ -3148,11 +3158,12 @@ namespace HealingKnight.EditorTools
             MemoryBubble(136.5f, 3.4f, 1.8f);
             Checkpoint(141.5f);
 
-            // RETO MENTAL · MEMORIA DE TRABAJO: se muestran colores en fila, se tapan y te pregunta uno.
-            Tip(142.5f, "MEMORIA", "MEMORIA DE TRABAJO: el hipocampo guarda lo que acabas de ver. Memoriza los colores EN ORDEN antes de que se tapen.");
-            Mind(MindPuzzle.Mode.Memory, 151f, 158.5f,
-                "NODO: Reto de MEMORIA. Mira la fila de colores... se va a tapar y te voy a preguntar por uno.");
-            Checkpoint(160f);
+            // PUZLE · CAMINO DE MEMORIA: sobre un hueco, en cada columna un recuerdo real y uno falso (iguales a la vista).
+            // La neurona RECORDAR muestra cuáles son reales unos segundos; luego hay que acordarse.
+            Tip(142.5f, "MEMORIA", "El hipocampo guarda los CAMINOS. Toca la neurona RECORDAR: los recuerdos REALES brillan un momento. Memorízalos: los falsos se rompen.");
+            MemoryBridge(147.3f, 5, 144.2f,
+                "NODO: Camino de memoria. Mira cuáles brillan (son los reales) y memoriza: arriba o abajo en cada columna.");
+            Checkpoint(163f);
 
             // Arena del jefe: rieles de axones, neuronas sanas y BURBUJAS DE AGUA (hidrofobia).
             const float arenaX = 171f, arenaW = 34f;
@@ -3326,8 +3337,8 @@ namespace HealingKnight.EditorTools
         private void BuildCerebro()
         {
             // Rediseño (230 u): cada lóbulo tiene su regla. Occipital (vista): oscuridad con destellos. Temporal (oído):
-            // plataformas al ritmo. Frontal (control): reto Stroop. Cerebelo (equilibrio): subibajas. Frontal (planear):
-            // neuronas en orden (al azar). Parietal (números): cuentas y series. Ver LEEME "Cerebro".
+            // plataformas al ritmo. Frontal (control): puzle de la red neuronal. Cerebelo (equilibrio): subibajas. Frontal
+            // (planear): neuronas en orden (al azar). Parietal (espacio): espejos de luz. Ver LEEME "Cerebro".
             LevelManager manager = BuildLevelBase(230f, new LevelStyle
             {
                 background = new Color(0.04f, 0.02f, 0.1f),
@@ -3388,11 +3399,12 @@ namespace HealingKnight.EditorTools
                  new[] { new Vector3(70.2f, 2.6f, 2f), new Vector3(75.7f, 1.8f, 2f), new Vector3(81.2f, 2.6f, 2f), new Vector3(86.6f, 1.8f, 2f) }, 1.25f);
             Checkpoint(89f);
 
-            // RETO MENTAL 1 · LÓBULO FRONTAL (control): Stroop. La palabra dice un color y está pintada de otro.
-            Tip(90.5f, "CONTROL", "Lóbulo FRONTAL: el CONTROL. Tu cerebro lee solo, aunque no quieras. Contesta lo que te PREGUNTAN, no lo primero que veas. Párate en la repisa para contestar.");
-            Mind(MindPuzzle.Mode.Stroop, 98f, 105.5f,
-                "NODO: Reto de CONTROL (efecto Stroop). Lee bien la pregunta: a veces es el COLOR de la tinta y a veces lo que DICE la palabra.");
-            Checkpoint(107f);
+            // PUZLE · LÓBULO FRONTAL (control): la RED NEURONAL. Pisar una neurona cambia ella y sus vecinas; hay que
+            // prenderlas todas. Caminar por el piso las pisa todas: hay que saltar las que no quieres tocar.
+            Tip(89.6f, "CONTROL", "Lóbulo FRONTAL: el CONTROL (pensar antes de actuar). Al PISAR una neurona cambian ELLA y sus VECINAS conectadas. Préndelas todas.");
+            NeuronGrid(94f, 4, 91.3f, 106.3f,
+                "NODO: Red neuronal. Cada neurona que pisas se prende o se apaga junto con sus vecinas. ¡Enciéndelas todas! Si te enredas, pisa la roja.");
+            Checkpoint(107.4f);
 
             // Tramo 2: pelea bajo la tormenta con neuronas en medio.
             Arena("Tramo_2_Encefalitis", 114f, 22f, "Herpes (encefalitis): se vuelve latente (invisible) y reaparece disparando en ráfaga. Antiviral.",
@@ -3425,11 +3437,13 @@ namespace HealingKnight.EditorTools
             Platform(173.5f, 3.4f, 1.6f);
             Checkpoint(177f);
 
-            // RETO MENTAL 2 · LÓBULO PARIETAL (números): cuentas rápidas y series.
-            Tip(178f, "NÚMEROS", "Lóbulo PARIETAL: aquí se hacen las CUENTAS y se ubican las cosas en el espacio. Resuelve y párate en la respuesta.");
-            Mind(MindPuzzle.Mode.Numbers, 186f, 193.5f,
-                "NODO: Reto de NÚMEROS. Cuentas y series: ¿qué número sigue? Cada pregunta es nueva.");
-            Checkpoint(195f);
+            // PUZLE · LÓBULO PARIETAL (el espacio): ESPEJOS DE LUZ. Dispárale a los espejos para voltearlos y lleva el rayo
+            // de la neurona de la izquierda a la receptora de la derecha. Solución: A "/", B "/", C "\", D "\" (E es de adorno).
+            Tip(178.2f, "ESPACIO", "Lóbulo PARIETAL: el ESPACIO (dónde están las cosas y hacia dónde van). Dispárale a los ESPEJOS para voltearlos y lleva la luz a la neurona de la derecha.");
+            MirrorBeams(182f, 197.5f,
+                "NODO: Espejos de luz. Cada espejo desvía el rayo; dispárale para voltearlo. ¡Llévalo hasta la neurona receptora!",
+                0, 0, new Vector2Int(1, 0), new Vector2Int(1, 2), new Vector2Int(3, 2), new Vector2Int(3, 0), new Vector2Int(2, 1));
+            Checkpoint(198.6f);
 
             // Tramo 3 (clímax): la corteza.
             Arena("Tramo_3_Corteza", 202f, 24f, "NODO: Última zona antes del hipocampo. Muchos virus apuntando a las neuronas: sé rápido.",
