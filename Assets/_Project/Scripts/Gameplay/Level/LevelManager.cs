@@ -232,11 +232,16 @@ namespace HealingKnight.Gameplay.Level
             GameplayEvents.RaiseMessage($"Tiempo: {GameSession.FormatTime(elapsed)}" +
                 (record ? (best > 0f ? $"  ¡NUEVO RÉCORD! (antes {GameSession.FormatTime(best)})" : "  ¡Primer récord!") : $"  (récord: {GameSession.FormatTime(best)})"));
 
-            yield return new WaitForSeconds(completeDelay);
+            // El progreso se guarda YA (aunque algo pause el juego o lo cierren antes de volver al mapa), y la espera es en
+            // tiempo real: si otra pantalla pone el juego en pausa (timeScale 0), igual se regresa al mapa.
+            bool hasLevel = GameSession.CurrentLevel != null;
+            if (hasLevel) GameSession.CompleteCurrentLevel();
 
-            if (GameSession.CurrentLevel != null)
+            yield return new WaitForSecondsRealtime(completeDelay);
+
+            if (hasLevel)
             {
-                GameSession.CompleteCurrentLevel();
+                Time.timeScale = 1f;
                 GameSession.GoToBodyMap();
             }
             else
