@@ -389,8 +389,10 @@ namespace HealingKnight.UI
             // Contrarreloj (solo cambia el texto cuando cambia el segundo).
             if (timerText != null)
             {
+                // Solo cuando ya terminaste el nivel alguna vez (hay récord que romper): la primera vez se juega sin presión.
                 LevelManager lm = LevelManager.Current;
-                int secs = lm != null ? Mathf.FloorToInt(lm.Elapsed) : -1;
+                bool hasRecord = GameSession.CurrentLevel != null && GameSession.Save.BestTime(GameSession.CurrentLevel.id) > 0f;
+                int secs = lm != null && hasRecord ? Mathf.FloorToInt(lm.Elapsed) : -1;
                 if (secs != shownSeconds)
                 {
                     shownSeconds = secs;

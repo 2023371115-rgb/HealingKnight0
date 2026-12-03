@@ -83,7 +83,7 @@ La tabla de efectividad no cambia: el estilo se suma a lo de siempre (el medicam
   x5; caer en la tabla después de un salto da un acelerón de 0.7 s. Un golpe corta el combo.
 - **NODO con personalidad** (`NodoQuips`, uno por nivel): comenta a cada jefe al aparecer y te avisa cuando tienes poca
   vida (cada 45 s como máximo).
-- **Contrarreloj:** el HUD muestra el TIEMPO del nivel (la pausa no cuenta, `LevelManager.Elapsed`). Al terminar dice tu
+- **Contrarreloj:** desde que ya terminaste un nivel (hay récord que romper), el HUD muestra el TIEMPO del nivel (la pausa no cuenta, `LevelManager.Elapsed`). Al terminar dice tu
   tiempo y si es récord; el mapa muestra tu mejor tiempo en cada nivel (`SaveData.BestTime` / `RecordTime`).
 
 Los controles se definen en `Scripts/Gameplay/Player/PlayerControls.cs` (el menú está en `UI/ControlsScreen.cs`).
@@ -341,8 +341,8 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
 - **Temporal** (`BeatPlatforms`): las plataformas aparecen al ritmo.
 - **Frontal, control** (`NeuronGridPuzzle`, puzle "red neuronal"): dos filas de 4 neuronas (piso y repisas). Al
   pisar una cambian ella y sus vecinas conectadas; hay que prenderlas todas. Caminar por el piso las pisa todas, así
-  que hay que saltar las que no quieres tocar. Empieza revuelta al azar (siempre con solución); si le disparas a la
-  neurona roja que flota al inicio, se revuelve otra vez.
+  que hay que saltar las que no quieres tocar. Empieza con solo 1 o 2 pisadas de solución; si tardas 12 s o pisas 4
+  sin resolver, la neurona que conviene pisar brilla con un aro blanco (pista). La neurona roja que flota la revuelve.
 - **Cerebelo** (`TiltPlatform`): las plataformas son subibajas y te resbalas si te vas a la orilla.
 - **Frontal, planear** (`SequencePuzzle`): las neuronas se encienden en un orden y hay que tocarlas igual. El orden
   sale al azar y cambia cada vez que te equivocas.

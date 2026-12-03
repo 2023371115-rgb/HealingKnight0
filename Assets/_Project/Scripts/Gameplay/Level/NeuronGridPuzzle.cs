@@ -43,7 +43,12 @@ namespace HealingKnight.Gameplay.Level
         private Plate reset;
         private bool[] lit;
         private int standing = -2;
-        private bool solved, said;
+        private bool solved, said, hintOn, toldHint;
+        private float puzzleTime;
+        private int presses, hintIndex = -1;
+        private SpriteRenderer hintRing;
+        private const float HintAfterSeconds = 12f;
+        private const int HintAfterPresses = 4;
         private float resetCooldown;
         private GameObject gate;
         private SpriteRenderer gateGlow;
@@ -169,8 +174,9 @@ namespace HealingKnight.Gameplay.Level
             for (int i = 0; i < lit.Length; i++) lit[i] = true;
             var bag = new List<int>();
             for (int i = 0; i < Count; i++) bag.Add(i);
-            int presses = Random.Range(3, 5);
-            for (int k = 0; k < presses && bag.Count > 0; k++)
+            // Fácil: 1 o 2 neuronas revueltas (se resuelve en 1 o 2 pisadas).
+            int count = Random.Range(1, 3);
+            for (int k = 0; k < count && bag.Count > 0; k++)
             {
                 int pick = bag[Random.Range(0, bag.Count)];
                 bag.Remove(pick);
@@ -207,6 +213,7 @@ namespace HealingKnight.Gameplay.Level
         {
             float dt = Time.deltaTime;
             Animate(dt);
+            if (lit != null && plates.Count == Count) UpdateHint(dt);
             if (solved) return;
             if (gateGlow != null) gateGlow.color = new Color(1f, 0.88f, 0.35f, 0.3f + 0.25f * Mathf.Sin(Time.time * 4f));
 
@@ -238,10 +245,70 @@ namespace HealingKnight.Gameplay.Level
             standing = on;
             if (on < 0) return;
             Toggle(on);
+            presses++;
             Refresh();
             Sfx.PlayAt(Sfx.LoadFirst("Secuencia_Nota_" + (on % 5), "Neurona_Carga"), plates[on].top, CombatAudio.Effects * 0.8f, 0f);
             ParticleFX.Electric(plates[on].top + Vector2.up * 0.3f, 8);
             if (AllLit()) Solve();
+        }
+
+        /// <summary>
+        /// PISTA: si tardas (12 s) o ya pisaste 4 sin resolver, la neurona que conviene pisar brilla con un aro blanco.
+        /// Se calcula probando las combinaciones (son pocas: 2^8).
+        /// </summary>
+        private void UpdateHint(float dt)
+        {
+            if (solved) { if (hintRing != null) hintRing.enabled = false; return; }
+            puzzleTime += dt;
+            if (!hintOn && (puzzleTime > HintAfterSeconds || presses >= HintAfterPresses)) hintOn = true;
+            if (!hintOn) return;
+            if (hintRing == null)
+                hintRing = CodeSprites.Add(transform, CodeSprites.Ring, new Color(1f, 1f, 1f, 0.9f), -3, Vector2.zero, new Vector2(plateWidth * 1.3f, 0.9f), "Pista");
+            int best = BestPress();
+            if (best != hintIndex && best >= 0 && !toldHint)
+            {
+                toldHint = true;
+                GameplayEvents.RaiseMessage("NODO: Pista: pisa la neurona que tiene el ARO BLANCO.");
+            }
+            hintIndex = best;
+            hintRing.enabled = best >= 0;
+            if (best < 0) return;
+            float pulse = 1f + Mathf.Sin(Time.time * 6f) * 0.12f;
+            hintRing.transform.position = plates[best].top + Vector2.up * 0.08f;
+            hintRing.transform.localScale = new Vector3(plateWidth * 1.3f * pulse, 0.9f * pulse, 1f);
+        }
+
+        /// <summary>Primera neurona de la solución más corta desde el estado actual (-1 si no hay).</summary>
+        private int BestPress()
+        {
+            int n = Count, bestMask = -1, bestCount = 99;
+            var test = new bool[n];
+            for (int mask = 1; mask < (1 << n); mask++)
+            {
+                int bits = 0;
+                for (int i = 0; i < n; i++) if ((mask & (1 << i)) != 0) bits++;
+                if (bits >= bestCount) continue;
+                System.Array.Copy(lit, test, n);
+                for (int i = 0; i < n; i++)
+                {
+                    if ((mask & (1 << i)) == 0) continue;
+                    int row = i / columns, c = i % columns;
+                    FlipIn(test, row, c); FlipIn(test, row, c - 1); FlipIn(test, row, c + 1); FlipIn(test, 1 - row, c);
+                }
+                bool ok = true;
+                foreach (bool b in test) if (!b) { ok = false; break; }
+                if (ok) { bestMask = mask; bestCount = bits; }
+            }
+            if (bestMask < 0) return -1;
+            for (int i = 0; i < n; i++) if ((bestMask & (1 << i)) != 0) return i;
+            return -1;
+        }
+
+        private void FlipIn(bool[] state, int row, int c)
+        {
+            if (c < 0 || c >= columns) return;
+            int i = row * columns + c;
+            state[i] = !state[i];
         }
 
         private void Refresh()
