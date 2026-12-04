@@ -54,6 +54,9 @@ namespace HealingKnight.Gameplay.Level
         private float checkpointX;
         private bool completed;
         private float elapsed;
+        private bool countsForRecords = true;
+        private Object localCheckpointOwner;
+        private Vector2 localCheckpoint;
 
         /// <summary>CONTRARRELOJ: segundos jugados en este nivel (la pausa no cuenta).</summary>
         public float Elapsed => elapsed;
@@ -156,6 +159,29 @@ namespace HealingKnight.Gameplay.Level
             StartCoroutine(CompleteLevel());
         }
 
+        /// <summary>
+        /// Este intento ya no cuenta para el contrarreloj (por ejemplo, el Paciente 000 al "Reintentar" desde la fase
+        /// donde ibas: sería trampa contra el récord).
+        /// </summary>
+        public void ExcludeFromTimeRecords() => countsForRecords = false;
+
+        /// <summary>
+        /// Punto de regreso EXACTO mientras estás en una parte del nivel (el último recuerdo real que pisaste en el camino
+        /// de memoria del hipocampo). Si mueres, reapareces ahí en vez del punto de regreso normal. 'owner' es quien lo
+        /// puso; solo él lo quita.
+        /// </summary>
+        public void SetLocalCheckpoint(Object owner, Vector2 position)
+        {
+            if (owner == null) return;
+            localCheckpointOwner = owner;
+            localCheckpoint = position;
+        }
+
+        public void ClearLocalCheckpoint(Object owner)
+        {
+            if (owner != null && localCheckpointOwner == owner) localCheckpointOwner = null;
+        }
+
         /// <summary>Recuperas tus vidas de inicio (minijefes de los niveles largos). Devuelve true si te dio alguna.</summary>
         public bool RefillLives() => stats != null && stats.RefillLives();
 
@@ -183,6 +209,13 @@ namespace HealingKnight.Gameplay.Level
         private IEnumerator RespawnRoutine()
         {
             yield return new WaitForSeconds(respawnDelay);
+
+            // Un punto de regreso exacto (camino de memoria): ahí mismo, sin buscar piso.
+            if (localCheckpointOwner != null)
+            {
+                player.Respawn(localCheckpoint);
+                yield break;
+            }
 
             float respawnX = checkpointX;
             foreach (ArenaZone a in arenas)
@@ -241,12 +274,17 @@ namespace HealingKnight.Gameplay.Level
             player.Motor.SetHorizontalVelocity(0f);
             GameplayEvents.RaiseLevelCompleted();
             if (!string.IsNullOrEmpty(completeMessage)) GameplayEvents.RaiseMessage(completeMessage);
-            // Contrarreloj: tu tiempo y si es récord.
-            GameSession.ReportLevelTime(elapsed);
-            float best = GameSession.CurrentLevel != null ? GameSession.Save.BestTime(GameSession.CurrentLevel.id) : 0f;
-            bool record = GameSession.CurrentLevel != null && (best <= 0f || elapsed < best);
-            GameplayEvents.RaiseMessage($"Tiempo: {GameSession.FormatTime(elapsed)}" +
-                (record ? (best > 0f ? $"  ¡NUEVO RÉCORD! (antes {GameSession.FormatTime(best)})" : "  ¡Primer récord!") : $"  (récord: {GameSession.FormatTime(best)})"));
+            // Contrarreloj: tu tiempo y si es récord (un intento que no cuenta solo muestra el tiempo).
+            if (!countsForRecords)
+                GameplayEvents.RaiseMessage($"Tiempo: {GameSession.FormatTime(elapsed)}  (este intento no cuenta para el récord)");
+            else
+            {
+                GameSession.ReportLevelTime(elapsed);
+                float best = GameSession.CurrentLevel != null ? GameSession.Save.BestTime(GameSession.CurrentLevel.id) : 0f;
+                bool record = GameSession.CurrentLevel != null && (best <= 0f || elapsed < best);
+                GameplayEvents.RaiseMessage($"Tiempo: {GameSession.FormatTime(elapsed)}" +
+                    (record ? (best > 0f ? $"  ¡NUEVO RÉCORD! (antes {GameSession.FormatTime(best)})" : "  ¡Primer récord!") : $"  (récord: {GameSession.FormatTime(best)})"));
+            }
 
             // El progreso se guarda YA (aunque algo pause el juego o lo cierren antes de volver al mapa), y la espera es en
             // tiempo real: si otra pantalla pone el juego en pausa (timeScale 0), igual se regresa al mapa.
