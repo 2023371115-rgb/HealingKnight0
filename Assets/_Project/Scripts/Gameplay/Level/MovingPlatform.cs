@@ -33,7 +33,8 @@ namespace HealingKnight.Gameplay.Level
         [SerializeField, TextArea] private string rideMessage;
 
         private float t, waitTimer, idleTimer;
-        private bool riding, saidMessage;
+        private bool riding, saidMessage, carrying;
+        private float lastVy;   // qué tan rápido subía la plataforma el cuadro pasado
         private Transform glow;
         private int dir = 1;
         private Vector2 last;
@@ -73,8 +74,7 @@ namespace HealingKnight.Gameplay.Level
             float dt = Time.fixedDeltaTime;
             float length = Mathf.Max(0.01f, Vector2.Distance(pointA, pointB));
             PlayerController rider = PlayerController.Current;
-            bool riderOnTop = rider != null && rider.Motor != null && Mathf.Abs(rider.Position.x - last.x) <= width * 0.5f + 0.1f
-                              && Mathf.Abs(rider.Position.y - last.y) < 0.25f && rider.Motor.Velocity.y <= 0.5f;
+            bool riderOnTop = rider != null && rider.Motor != null && OnTop(rider);
             if (rideOnly)
             {
                 // Arranca cuando te subes; si te bajas (o te caes) un rato, regresa al inicio por ti.
@@ -108,15 +108,29 @@ namespace HealingKnight.Gameplay.Level
             Vector2 delta = now - last;
 
             PlayerController player = PlayerController.Current;
-            if (player != null && player.Motor != null)
+            carrying = false;
+            if (player != null && player.Motor != null && OnTop(player))
             {
-                Vector2 feet = player.Position;
-                bool onTop = Mathf.Abs(feet.x - last.x) <= width * 0.5f + 0.1f && Mathf.Abs(feet.y - last.y) < 0.25f
-                             && player.Motor.Velocity.y <= 0.5f;
-                if (onTop) player.Motor.Body.position += delta;
+                player.Motor.Body.position += delta;
+                carrying = true;
             }
             transform.position = now;
             last = now;
+            lastVy = delta.y / dt;
+        }
+
+        /// <summary>
+        /// ¿Va parado encima? Cuenta la velocidad RELATIVA a la plataforma: cuando el glóbulo sube en su onda, el
+        /// caballero también sube y antes eso se tomaba como "saltó", dejaba de llevarlo y el glóbulo se iba sin él.
+        /// Si ya lo venía llevando, se le da un poco más de margen de altura.
+        /// </summary>
+        private bool OnTop(PlayerController p)
+        {
+            Vector2 feet = p.Position;
+            float dy = feet.y - last.y;
+            return Mathf.Abs(feet.x - last.x) <= width * 0.5f + 0.1f
+                   && dy > -0.3f && dy < (carrying ? 0.45f : 0.25f)
+                   && p.Motor.Velocity.y - Mathf.Max(0f, lastVy) <= 0.5f;
         }
 
         private void Build()
