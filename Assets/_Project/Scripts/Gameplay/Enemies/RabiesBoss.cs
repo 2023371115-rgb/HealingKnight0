@@ -25,8 +25,11 @@ namespace HealingKnight.Gameplay.Enemies
     /// Se trata con antiviral. La barra del jefe es la vida sumada de todos los viriones.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
-    public class RabiesBoss : MonoBehaviour
+    public class RabiesBoss : MonoBehaviour, IBossPortrait
     {
+        /// <summary>Su cara: la de una cabeza de la cadena (sus viriones no cuelgan de este objeto).</summary>
+        public Sprite Portrait => segmentPrefab != null ? segmentPrefab.HeadIdle : null;
+
         private class Chain
         {
             public readonly List<RabiesSegment> segments = new List<RabiesSegment>();

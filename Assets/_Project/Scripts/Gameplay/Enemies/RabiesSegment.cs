@@ -29,6 +29,8 @@ namespace HealingKnight.Gameplay.Enemies
 
         public EnemyHealth Health => health != null ? health : health = GetComponent<EnemyHealth>();
         public float ContactRadius => contactRadius;
+        /// <summary>La cara de la cabeza (para el diálogo y la barra del jefe).</summary>
+        public Sprite HeadIdle => headIdle;
 
         private void Awake()
         {

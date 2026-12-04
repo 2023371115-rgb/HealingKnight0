@@ -135,6 +135,7 @@ namespace HealingKnight.UI
         private static Sprite BossArt(EnemyHealth health)
         {
             if (health == null) return null;
+            if (health.TryGetComponent(out IBossPortrait face) && face.Portrait != null) return face.Portrait;
             SpriteRenderer best = null;
             float bestArea = 0f;
             foreach (SpriteRenderer r in health.GetComponentsInChildren<SpriteRenderer>())

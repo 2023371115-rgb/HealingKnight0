@@ -522,6 +522,7 @@ namespace HealingKnight.Gameplay.Dialogue
         private static Sprite BossSprite(Transform root)
         {
             if (root == null) return null;
+            if (root.TryGetComponent(out Enemies.IBossPortrait face) && face.Portrait != null) return face.Portrait;
             SpriteRenderer best = null;
             float bestArea = 0f;
             foreach (SpriteRenderer r in root.GetComponentsInChildren<SpriteRenderer>())
