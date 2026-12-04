@@ -1,0 +1,769 @@
+fileFormatVersion: 2
+guid: 7482fe37e26c81e42917a93e9f555907
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8741308972346061703
+    second: Homunculo4_Derrotado10_0
+  - first:
+      213: 8694009571318693683
+    second: Homunculo4_Derrotado10_1
+  - first:
+      213: 4064568366248925891
+    second: Homunculo4_Derrotado10_2
+  - first:
+      213: -2109092113469055700
+    second: Homunculo4_Derrotado10_3
+  - first:
+      213: 136901411576152503
+    second: Homunculo4_Derrotado10_4
+  - first:
+      213: -4710219668819779652
+    second: Homunculo4_Derrotado10_5
+  - first:
+      213: 2963482057297664526
+    second: Homunculo4_Derrotado10_6
+  - first:
+      213: 8365616961526778668
+    second: Homunculo4_Derrotado10_7
+  - first:
+      213: -5569082760977059256
+    second: Homunculo4_Derrotado10_8
+  - first:
+      213: 834340940364872446
+    second: Homunculo4_Derrotado10_9
+  - first:
+      213: -8772023400321607378
+    second: Homunculo4_Derrotado10_10
+  - first:
+      213: -8812718815993099154
+    second: Homunculo4_Derrotado10_11
+  - first:
+      213: 646197666698967686
+    second: Homunculo4_Derrotado10_12
+  - first:
+      213: 287780290889994174
+    second: Homunculo4_Derrotado10_13
+  - first:
+      213: -1641407853088992178
+    second: Homunculo4_Derrotado10_14
+  - first:
+      213: 6292708124249551591
+    second: Homunculo4_Derrotado10_15
+  - first:
+      213: 3274801638275899302
+    second: Homunculo4_Derrotado10_16
+  - first:
+      213: -7865210534690225501
+    second: Homunculo4_Derrotado10_17
+  - first:
+      213: -5708824787641894780
+    second: Homunculo4_Derrotado10_18
+  - first:
+      213: 7522512564764679040
+    second: Homunculo4_Derrotado10_19
+  - first:
+      213: 1080666716988296216
+    second: Homunculo4_Derrotado10_20
+  - first:
+      213: 4755591797434646837
+    second: Homunculo4_Derrotado10_21
+  - first:
+      213: 1035097877893082357
+    second: Homunculo4_Derrotado10_22
+  - first:
+      213: 1268154990245089992
+    second: Homunculo4_Derrotado10_23
+  - first:
+      213: 3826793942483035028
+    second: Homunculo4_Derrotado10_24
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.045}
+  spritePixelsToUnits: 104
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_0
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 257
+        width: 14
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7833f98623e5f4970800000000000000
+      internalID: 8741308972346061703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_1
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 228
+        width: 36
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33ffb4c64a357a870800000000000000
+      internalID: 8694009571318693683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_2
+      rect:
+        serializedVersion: 2
+        x: 154
+        y: 257
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ca9e83e46f386830800000000000000
+      internalID: 4064568366248925891
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_3
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 244
+        width: 16
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2d5912b5effab2e0800000000000000
+      internalID: -2109092113469055700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_4
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 249
+        width: 17
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b10f36cb1f56e100800000000000000
+      internalID: 136901411576152503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_5
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 207
+        width: 23
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbf50f1ca20f1aeb0800000000000000
+      internalID: -4710219668819779652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_6
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 81
+        width: 153
+        height: 156
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0a987bda37602920800000000000000
+      internalID: 2963482057297664526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_7
+      rect:
+        serializedVersion: 2
+        x: 254
+        y: 225
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2b49c6bd44a81470800000000000000
+      internalID: 8365616961526778668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_8
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 211
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 842f5333cb4a6b2b0800000000000000
+      internalID: -5569082760977059256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_9
+      rect:
+        serializedVersion: 2
+        x: 277
+        y: 203
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efa730c2aac249b00800000000000000
+      internalID: 834340940364872446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_10
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 155
+        width: 37
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e299a6e8133834680800000000000000
+      internalID: -8772023400321607378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_11
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 134
+        width: 38
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6c845bbdeee2b580800000000000000
+      internalID: -8812718815993099154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_12
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 127
+        width: 22
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68a374aaa51c7f800800000000000000
+      internalID: 646197666698967686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_13
+      rect:
+        serializedVersion: 2
+        x: 83
+        y: 101
+        width: 29
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebf4bdb56a66ef300800000000000000
+      internalID: 287780290889994174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_14
+      rect:
+        serializedVersion: 2
+        x: 322
+        y: 127
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e441811114c8839e0800000000000000
+      internalID: -1641407853088992178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_15
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 83
+        width: 30
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e2fb15e2b0345750800000000000000
+      internalID: 6292708124249551591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_16
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 102
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6af5d474dbe627d20800000000000000
+      internalID: 3274801638275899302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_17
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 75
+        width: 30
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a2012cb0b829d290800000000000000
+      internalID: -7865210534690225501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_18
+      rect:
+        serializedVersion: 2
+        x: 222
+        y: 39
+        width: 35
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 488f8af2a1e26c0b0800000000000000
+      internalID: -5708824787641894780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_19
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 71
+        width: 23
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08b16395255556860800000000000000
+      internalID: 7522512564764679040
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_20
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 54
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81cccaa47ac4ffe00800000000000000
+      internalID: 1080666716988296216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_21
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 56
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5318ad62b814ff140800000000000000
+      internalID: 4755591797434646837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_22
+      rect:
+        serializedVersion: 2
+        x: 148
+        y: 41
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fce39729086d5e00800000000000000
+      internalID: 1035097877893082357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_23
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 54
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c292b1ae34699110800000000000000
+      internalID: 1268154990245089992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Homunculo4_Derrotado10_24
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 22
+        width: 15
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4936152c0d08b1530800000000000000
+      internalID: 3826793942483035028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Homunculo4_Derrotado10_0: 8741308972346061703
+      Homunculo4_Derrotado10_1: 8694009571318693683
+      Homunculo4_Derrotado10_10: -8772023400321607378
+      Homunculo4_Derrotado10_11: -8812718815993099154
+      Homunculo4_Derrotado10_12: 646197666698967686
+      Homunculo4_Derrotado10_13: 287780290889994174
+      Homunculo4_Derrotado10_14: -1641407853088992178
+      Homunculo4_Derrotado10_15: 6292708124249551591
+      Homunculo4_Derrotado10_16: 3274801638275899302
+      Homunculo4_Derrotado10_17: -7865210534690225501
+      Homunculo4_Derrotado10_18: -5708824787641894780
+      Homunculo4_Derrotado10_19: 7522512564764679040
+      Homunculo4_Derrotado10_2: 4064568366248925891
+      Homunculo4_Derrotado10_20: 1080666716988296216
+      Homunculo4_Derrotado10_21: 4755591797434646837
+      Homunculo4_Derrotado10_22: 1035097877893082357
+      Homunculo4_Derrotado10_23: 1268154990245089992
+      Homunculo4_Derrotado10_24: 3826793942483035028
+      Homunculo4_Derrotado10_3: -2109092113469055700
+      Homunculo4_Derrotado10_4: 136901411576152503
+      Homunculo4_Derrotado10_5: -4710219668819779652
+      Homunculo4_Derrotado10_6: 2963482057297664526
+      Homunculo4_Derrotado10_7: 8365616961526778668
+      Homunculo4_Derrotado10_8: -5569082760977059256
+      Homunculo4_Derrotado10_9: 834340940364872446
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

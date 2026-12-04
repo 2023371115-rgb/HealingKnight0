@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Bacteria_SMutans
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: S. mutans (caries)
+  threat: 0
+  weaknesses: []
+  biologia: "Vive en la placa dental: fermenta el az\xFAcar y suelta \xE1cido l\xE1ctico que disuelve el esmalte (caries). Se queda lejos y te lanza \xE1cido en arco; te alcanza aunque est\xE9s en una plataforma."
+  behavior: 6
+  jumpHeight: 3.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 18
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 0
+  hurtStunTime: 0.2
+  movement: 0
+  moveSpeed: 2.9
+  flyHeight: 2.2
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 4.5
+  attackWindup: 0.5
+  attackCooldown: 2.2
+  attackDamage: 8
+  attackKnockback: 4
+  projectileSpeed: 6
+  projectileRange: 9
+  projectileColor: {r: 1, g: 0.95, b: 0.45, a: 1}
+  spreadShots: 1
+  spreadDegrees: 24
+  burstCount: 1
+  projectileGravity: 14
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 1
+  tint: {r: 0.85, g: 0.85, b: 0.55, a: 1}
+  visualScale: 1

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Jefe_Absceso
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: El Absceso
+  threat: 0
+  weaknesses: []
+  biologia: "Absceso periamigdalino: una bolsa cerrada de pus junto a la am\xEDgdala. El medicamento casi no entra: solo cuando los anticuerpos de los linfocitos B lo MARCAN le entran tus disparos."
+  behavior: 0
+  jumpHeight: 3.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 400
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 1
+  hurtStunTime: 0
+  movement: 0
+  moveSpeed: 2.2
+  flyHeight: 2.2
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 1.2
+  attackWindup: 0.45
+  attackCooldown: 1.4
+  attackDamage: 10
+  attackKnockback: 4
+  projectileSpeed: 7
+  projectileRange: 9
+  projectileColor: {r: 0.7, g: 1, b: 0.3, a: 1}
+  spreadShots: 1
+  spreadDegrees: 24
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 0
+  tint: {r: 1, g: 0.75, b: 0.7, a: 1}
+  visualScale: 1

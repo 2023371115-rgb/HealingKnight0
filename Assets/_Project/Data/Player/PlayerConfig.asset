@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 892b7b203d372cb47973854ab37b2473, type: 3}
+  m_Name: PlayerConfig
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Player.PlayerConfig
+  runSpeed: 5
+  crouchSpeed: 1.8
+  airControl: 0.9
+  jumpHeight: 2.6
+  timeToApex: 0.38
+  airJumps: 1
+  airJumpHeight: 2
+  airJumpTimeToApex: 0.32
+  slowFallDuration: 1.5
+  slowFallGravityScale: 0.25
+  slowFallMaxSpeed: 2.2
+  downShotMaxFallSpeed: 5
+  lockedAirSpeed: 0
+  dashDistance: 3.4
+  dashDuration: 0.26
+  dashCooldown: 0.2
+  airDashes: 1
+  crouchHeightFactor: 0.55
+  shrinkSpeed: 5
+  standingColliderHeight: 1.8
+  maxHealth: 100
+  invulnerabilityTime: 1.2
+  hurtStunTime: 0.2
+  hurtKnockback: 4
+  fallDamage: 20
+  fireInterval: 0.18
+  capsuleSpeed: 16
+  capsuleRange: 12
+  capsuleDamage: 10
+  capsuleKnockback: 1.5
+  maxActiveCapsules: 8
+  muzzleHeight: 1.15
+  crouchMuzzleHeight: 0.63
+  muzzleForward: 0.69
+  meleeDamage: 14
+  meleeReach: 1.1
+  meleeCooldown: 0.3
+  meleeKnockback: 5
+  bombsPerLevel: 5
+  maxBombs: 10
+  bombChargePerDamage: 0.006666667
+  bombChargePerParry: 0.35
+  bombDamage: 30
+  bombBlastRadius: 1.8
+  bombThrowVelocity: {x: 7, y: 9}
+  bombCooldown: 0.4
+  shieldMaxEnergy: 100
+  shieldProjectileCost: 20
+  shieldContactCost: 30
+  shieldRegenDelay: 1.5
+  shieldRegenPerSecond: 15
+  shieldBreakCooldown: 2.5
+  shieldMoveSpeedMultiplier: 0.4
+  shieldArcDegrees: 160
+  parryWindow: 0.35
+  genericMedications:
+  - {fileID: 11400000, guid: 532c5a97e15eaa24c8852d8693871a24, type: 2}
+  - {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}
+  - {fileID: 11400000, guid: 851430933c273f64a9c834155cca7b5b, type: 2}
+  - {fileID: 11400000, guid: 4e5530e810d040b42b08caad41da7a35, type: 2}

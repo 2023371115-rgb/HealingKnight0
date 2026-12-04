@@ -1,0 +1,761 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5c96ba3929b8684cb4539f5df40d149, type: 3}
+  m_Name: Bestiario
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.Bestiary
+  entries:
+  - id: Bacteria_HPylori
+    name: H. pylori
+    scientific: Helicobacter pylori
+    kind: Bacteria
+    system: Digestivo
+    foundIn: "Est\xF3mago"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: a5b6f1b11fa985b4db450661d8fd5faf, type: 2}
+    - {fileID: 11400000, guid: 4870c5df12999e943b65fd41e8181ea2, type: 2}
+    - {fileID: 11400000, guid: 3cf238c6617054c48b9384f4bb765b35, type: 2}
+    disease: "Gastritis (est\xF3mago inflamado) y \xFAlceras. Con los a\xF1os aumenta el riesgo de c\xE1ncer de est\xF3mago."
+    facts: "Cerca de la mitad de las personas del mundo la tienen, casi siempre sin s\xEDntomas. Sobrevive al \xE1cido del est\xF3mago fabricando ureasa, que convierte la urea en amoniaco y neutraliza el \xE1cido a su alrededor. Sus descubridores, Barry Marshall y Robin Warren, ganaron el Premio Nobel en 2005; Marshall lleg\xF3 a tom\xE1rsela para demostrar que causaba gastritis."
+    treatment: "Una combinaci\xF3n de dos antibi\xF3ticos m\xE1s un medicamento que baja el \xE1cido del est\xF3mago (como el omeprazol), durante 10 a 14 d\xEDas. Siempre la receta un m\xE9dico."
+    prevention: Tomar agua limpia, lavarse las manos antes de comer y lavar bien la comida.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 275f77efe5e78c54883a97d983d1c93a, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Estomago/HPylori_Normal.png
+  - id: Parasito_Anisakis
+    name: Anisakis
+    scientific: Anisakis simplex
+    kind: "Par\xE1sito (gusano)"
+    system: Digestivo
+    foundIn: "Est\xF3mago"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: a0a510f12d7db524dac3fd697e4f5b0a, type: 2}
+    disease: "Anisakiasis: dolor fuerte de est\xF3mago, n\xE1useas y a veces alergia, horas despu\xE9s de comer pescado crudo."
+    facts: "Es una larva de unos 2 cm que vive en peces y calamares. En las personas no puede terminar su ciclo de vida, pero intenta clavarse en la pared del est\xF3mago. Se encuentra en el sushi, el ceviche o el pescado mal cocido."
+    treatment: "Casi siempre el m\xE9dico la saca con un endoscopio (una camarita que entra por la boca). En algunos casos se usan antiparasitarios."
+    prevention: "Cocinar bien el pescado o congelarlo bien fr\xEDo (unos -20 \xB0C por varios d\xEDas) antes de comerlo crudo."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 8f5fa0e8c81af7a408998301143759af, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Estomago/Anisakis_Arrastra.png
+  - id: Jefe_Bezoar
+    name: Bezoar
+    scientific: Bezoar (fitobezoar / tricobezoar)
+    kind: "Jefe \xB7 no es un germen"
+    system: Digestivo
+    foundIn: "Est\xF3mago (jefe)"
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: f71f68c7f484bd042b4f8d8950cbba21, type: 2}
+    disease: "Una bola de comida, fibras o pelo que no se digiere y se queda atorada en el est\xF3mago. Da llenura, dolor y v\xF3mito."
+    facts: "No es un ser vivo: se forma con cosas que el est\xF3mago no puede deshacer, como c\xE1scaras y fibras duras (fitobezoar), pelo (tricobezoar) o chicle tragado muchas veces. En algunos casos los m\xE9dicos han logrado disolver bezoares de fibras con bebidas especiales, \xA1incluso con refresco de cola!"
+    treatment: "Seg\xFAn el tama\xF1o: disolverlo con bebidas, sacarlo con endoscopio o, si es muy grande, con cirug\xEDa."
+    prevention: Masticar bien, no tragar chicle ni pelo y tomar suficiente agua.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 24093b7781a14764daa7320cba21f9fc, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Bezoar/Bezoar_Normal.png
+  - id: Jefe_Tenia
+    name: Tenia (solitaria)
+    scientific: Taenia solium / Taenia saginata
+    kind: "Par\xE1sito (gusano plano)"
+    system: Digestivo
+    foundIn: Intestino delgado (jefe)
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 98f4949a0e03e614cb7236c440439dda, type: 2}
+    - {fileID: 11400000, guid: 2ebf740476c282c4f872127c7cb4c7af, type: 2}
+    - {fileID: 11400000, guid: 96942831d52aabf4ebe398cf126269e5, type: 2}
+    disease: "Teniasis: casi no da s\xEDntomas, a veces dolor de panza y p\xE9rdida de peso. Los huevos de la tenia del cerdo pueden causar cisticercosis (quistes en m\xFAsculos y cerebro)."
+    facts: "Puede medir varios metros: la de la res llega a m\xE1s de 10 m. Su cabeza (esc\xF3lex) tiene ventosas y ganchos para pegarse al intestino, y su cuerpo est\xE1 hecho de segmentos (progl\xF3tidos) llenos de miles de huevos que se van soltando."
+    treatment: "Antiparasitarios que la matan de una vez (como el praziquantel). Siempre los receta un m\xE9dico."
+    prevention: "Comer carne de cerdo y de res bien cocida y lavarse las manos despu\xE9s de ir al ba\xF1o."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 7201aa7059ecc1b409803fdea41b11b1, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Tenia/Cabeza_Normal.png
+  - id: Parasito_Giardia
+    name: Giardia
+    scientific: Giardia lamblia
+    kind: "Par\xE1sito (protozoo)"
+    system: Digestivo
+    foundIn: Intestino delgado
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 803d6f360bb042c41b569591f5daac75, type: 2}
+    disease: "Giardiasis: diarrea, gases, c\xF3licos y panza inflada."
+    facts: "Es una sola c\xE9lula con forma de pera y parece tener cara: sus dos n\xFAcleos se ven como ojos. Se pega a la pared del intestino con un disco que funciona como ventosa. Sus quistes aguantan semanas en agua fr\xEDa, por eso se contagia por agua sucia."
+    treatment: "Antiparasitarios como el metronidazol, recetados por un m\xE9dico, y mucha agua para no deshidratarse."
+    prevention: Tomar agua hervida o purificada y lavarse las manos.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: d296b2333891c634b86b98158f2871b5, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Delgado/Giardia_Normal.png
+  - id: Virus_Rotavirus
+    name: Rotavirus
+    scientific: Rotavirus
+    kind: Virus
+    system: Digestivo
+    foundIn: Intestino delgado
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 6e4972ccf322ba3409c009ef3790c574, type: 2}
+    disease: "Gastroenteritis: diarrea y v\xF3mito muy fuertes, sobre todo en beb\xE9s y ni\xF1os peque\xF1os."
+    facts: "Su nombre viene del lat\xEDn 'rota', rueda, porque visto al microscopio parece una rueda. Es muy contagioso: unas pocas part\xEDculas bastan para enfermar a alguien."
+    treatment: "No hay un medicamento que lo mate. Lo importante es no deshidratarse: suero oral y l\xEDquidos, y si es grave, ir al m\xE9dico."
+    prevention: "La vacuna contra el rotavirus (se pone a los beb\xE9s) y lavarse las manos."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 133f174df10631b4d92024d7a20fb0d2, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Delgado/Rotavirus_Normal.png
+  - id: Jefe_Lombriz_Huye
+    name: Lombriz intestinal
+    scientific: Ascaris lumbricoides
+    kind: "Par\xE1sito (gusano)"
+    system: Digestivo
+    foundIn: Intestino delgado y grueso (jefe)
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: d69f16955b81ddb44bcb787883acf038, type: 2}
+    - {fileID: 11400000, guid: 1141da8c8536c114d81d7b294d894c55, type: 2}
+    disease: "Ascariasis: dolor de panza y, en ni\xF1os con muchas lombrices, desnutrici\xF3n y bloqueo del intestino."
+    facts: "La hembra puede medir hasta 35 cm y poner unos 200 000 huevos al d\xEDa. Sus larvas hacen un viaje incre\xEDble: salen del intestino, pasan por la sangre a los pulmones, suben a la garganta y se tragan de nuevo."
+    treatment: "Antiparasitarios como el albendazol o el mebendazol, recetados por un m\xE9dico."
+    prevention: "Lavarse las manos, lavar frutas y verduras y usar ba\xF1o (no hacer en la tierra)."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: c858fdbe91cdd4143ae8073a4cdbaf61, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Lombriz/Cabeza_Sale.png
+  - id: Parasito_Entamoeba
+    name: Amiba
+    scientific: Entamoeba histolytica
+    kind: "Par\xE1sito (protozoo)"
+    system: Digestivo
+    foundIn: Intestino grueso
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 2426040dd005dfb42bdf72712b36fd2b, type: 2}
+    disease: "Amebiasis: diarrea con sangre (disenter\xEDa) y, si llega al h\xEDgado, un absceso hep\xE1tico."
+    facts: "Cambia de forma estirando 'pies falsos' (pseud\xF3podos). 'Histolytica' significa 'que disuelve tejido': rompe la pared del intestino y hasta se come gl\xF3bulos rojos."
+    treatment: "Antiparasitarios como el metronidazol y luego otro que limpia los quistes del intestino. Siempre con receta m\xE9dica."
+    prevention: Agua purificada, lavar bien frutas y verduras y lavarse las manos.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: aae87c9978d52da44bd665919907d5c0, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Grueso/Entamoeba_Normal.png
+  - id: Bacteria_CDifficile
+    name: C. difficile
+    scientific: Clostridioides difficile
+    kind: Bacteria
+    system: Digestivo
+    foundIn: Intestino grueso
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 698e6fc55b4147241b28a167674029d1, type: 2}
+    disease: "Colitis: diarrea muy fuerte, sobre todo despu\xE9s de tomar antibi\xF3ticos."
+    facts: "Aprovecha cuando los antibi\xF3ticos matan a la flora buena del intestino y se queda con el lugar. Forma esporas tan duras que el gel con alcohol no las mata: hay que lavarse con agua y jab\xF3n."
+    treatment: "Antibi\xF3ticos especiales tomados por boca (como la vancomicina). Si regresa muchas veces, se puede hacer un trasplante de flora intestinal sana."
+    prevention: "Usar antibi\xF3ticos solo cuando el m\xE9dico los receta y lavarse las manos con agua y jab\xF3n."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 7441b176646cf7d4abd8c9ab634e1499, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Grueso/CDifficile_Normal.png
+  - id: Parasito_Oxiuro
+    name: Oxiuro
+    scientific: Enterobius vermicularis
+    kind: "Par\xE1sito (gusano)"
+    system: Digestivo
+    foundIn: Intestino grueso
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 5eb408baedc6b6b4295dadd5fe6ba967, type: 2}
+    - {fileID: 11400000, guid: f7575f593ee74bd47971568e9b7a519e, type: 2}
+    disease: "Oxiuriasis: comez\xF3n en las pompis, sobre todo en la noche. Es la lombriz m\xE1s com\xFAn en ni\xF1os."
+    facts: "Mide como 1 cm y parece un hilito blanco. La hembra sale de noche a poner sus huevos alrededor del ano; al rascarse, los huevos se quedan en las u\xF1as y pasan a la boca o a otras personas."
+    treatment: "Antiparasitarios (como el mebendazol) para TODA la familia a la vez, y repetir a las dos semanas, seg\xFAn indique el m\xE9dico."
+    prevention: "U\xF1as cortas, lavarse las manos, ba\xF1arse en la ma\xF1ana y lavar s\xE1banas y pijamas."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 7cd39f979a34a3b44b9fd5a97525a40d, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Grueso/Oxiuro_Normal.png
+  - id: Bacteria_Flora
+    name: Flora intestinal
+    scientific: "Microbiota: Lactobacillus, Bifidobacterium y muchas m\xE1s"
+    kind: Aliada
+    system: Digestivo
+    foundIn: Intestino grueso (aliada)
+    boss: 0
+    ally: 1
+    enemies:
+    - {fileID: 11400000, guid: 4f872dd6c7f5c3b49a31d5f8405a74f7, type: 2}
+    disease: "\xA1No causa enfermedad! Al contrario: si se da\xF1a (por ejemplo con antibi\xF3ticos), otros g\xE9rmenes como el C. difficile aprovechan."
+    facts: "En tu intestino viven billones de bacterias, casi tantas como c\xE9lulas tiene tu cuerpo. Te ayudan a digerir la fibra, fabrican vitaminas como la K y ocupan el espacio para que los g\xE9rmenes malos no se instalen."
+    treatment: 'No se trata: se cuida.'
+    prevention: "Comer fibra (frutas, verduras, frijoles), alimentos fermentados como el yogur y no usar antibi\xF3ticos sin receta."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: f91391bcc3a896a4f860492343552233, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Grueso/Flora_Normal.png
+  - id: Bacteria_SMutans
+    name: S. mutans
+    scientific: Streptococcus mutans
+    kind: Bacteria
+    system: Digestivo
+    foundIn: Boca (secreto)
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 6a2366c6198d59746861b137721e92ec, type: 2}
+    disease: 'Caries: hoyitos en los dientes que duelen y pueden infectar el diente por dentro.'
+    facts: "Se alimenta del az\xFAcar que comes y lo convierte en \xE1cido, que disuelve el esmalte de los dientes. Junto con otras bacterias forma la placa, una capa pegajosa sobre los dientes."
+    treatment: "El dentista limpia la caries y la tapa con resina. El fl\xFAor ayuda a reparar el esmalte cuando la caries apenas empieza."
+    prevention: "Cepillarse dos veces al d\xEDa con pasta con fl\xFAor, usar hilo dental y comer menos dulces."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: c9f9282c24237bf47be63ca70895c9b8, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Boca/SMutans_Normal.png
+  - id: Jefe_Sarro
+    name: Sarro
+    scientific: "C\xE1lculo dental"
+    kind: "Jefe \xB7 placa endurecida"
+    system: Digestivo
+    foundIn: Boca (jefe)
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 7e1f7a78f27b4b2449233983d5b6d7ee, type: 2}
+    disease: "Inflama las enc\xEDas (gingivitis): se ponen rojas y sangran. Si sigue, puede aflojar los dientes."
+    facts: "Es placa bacteriana que se endureci\xF3 con los minerales de la saliva, como si fuera piedra. Una vez duro, el cepillo ya no lo quita."
+    treatment: Una limpieza con el dentista, que lo raspa con instrumentos especiales.
+    prevention: "Cepillarse bien y usar hilo dental todos los d\xEDas para que la placa no llegue a endurecerse."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 46dce9f0148196c49997f00ec12c9ec9, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Sarro/Sarro_Normal.png
+  - id: Virus_Rinovirus
+    name: Rinovirus
+    scientific: Rhinovirus
+    kind: Virus
+    system: Respiratorio
+    foundIn: Nariz
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 3f523e8c9ec16564881544cd33ba097e, type: 2}
+    disease: "El resfriado com\xFAn: nariz tapada, estornudos y dolor de garganta."
+    facts: "Hay m\xE1s de 150 tipos distintos, por eso no existe una vacuna y te puedes resfriar varias veces al a\xF1o. Le gusta la nariz porque ah\xED la temperatura es un poco m\xE1s fr\xEDa que en el resto del cuerpo."
+    treatment: "No hay medicamento que lo mate y los antibi\xF3ticos NO sirven contra virus. Se cura solo en unos d\xEDas con descanso y l\xEDquidos."
+    prevention: Lavarse las manos, no tocarse la cara y taparse al estornudar.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 97d1bc417c533214d80f629800a1dc7d, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Respiratorio/Rinovirus_Normal.png
+  - id: Alergeno_Polen
+    name: Polen
+    scientific: Granos de polen
+    kind: "Al\xE9rgeno \xB7 no es un germen"
+    system: Respiratorio
+    foundIn: Nariz
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 7d7f090255f68ce4a87cd24ca73339f8, type: 2}
+    disease: "Rinitis al\xE9rgica (fiebre del heno): estornudos, comez\xF3n en la nariz y en los ojos."
+    facts: "El polen es inofensivo, pero en algunas personas el sistema de defensa lo confunde con una amenaza y suelta histamina, la sustancia que causa los estornudos y la comez\xF3n."
+    treatment: "Antihistam\xEDnicos, que bloquean a la histamina, o sprays para la nariz, seg\xFAn indique el m\xE9dico."
+    prevention: 'En temporada de polen: cerrar ventanas, lavarse la cara al llegar a casa y evitar salir con mucho viento.'
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 2ae314838fe7efd47b2639819930e20d, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Respiratorio/Polen_Normal.png
+  - id: Bacteria_SAureus
+    name: S. aureus
+    scientific: Staphylococcus aureus
+    kind: Bacteria
+    system: Respiratorio
+    foundIn: Nariz
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 388d3229946531e4685e86b4ecda11d0, type: 2}
+    - {fileID: 11400000, guid: ed796b8b7a867c8489276fc14d01bc55, type: 2}
+    disease: "Infecciones de la piel (granos, for\xFAnculos), y a veces neumon\xEDa o intoxicaci\xF3n por comida."
+    facts: "Alrededor de 3 de cada 10 personas lo llevan en la nariz sin enfermarse. Su nombre viene del griego 'staphyl\xE9', racimo de uvas, por c\xF3mo se agrupan sus cocos. Algunas cepas se volvieron resistentes a muchos antibi\xF3ticos (MRSA)."
+    treatment: "Antibi\xF3ticos elegidos por el m\xE9dico seg\xFAn la cepa y, si hay pus, drenarlo."
+    prevention: Lavarse las manos, limpiar y tapar las heridas y no compartir toallas.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 17989ae19c5a3df48989eb0db64da0bb, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Respiratorio/SAureus_Normal.png
+  - id: Bacteria_Pertussis
+    name: Tos ferina
+    scientific: Bordetella pertussis
+    kind: Bacteria
+    system: Respiratorio
+    foundIn: "Tr\xE1quea (y su reina, jefa)"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 9576d832c90d07f47a17b1c53055b3ce, type: 2}
+    - {fileID: 11400000, guid: 7bd3a0e7e45f69d47a507c32a571f933, type: 2}
+    disease: "Tos ferina: ataques de tos sin parar que terminan en un 'gallo' al tomar aire. Es muy peligrosa en beb\xE9s."
+    facts: "Su toxina paraliza los cilios de la tr\xE1quea, los pelitos que barren el moco. La tos puede durar semanas: en China la llaman 'la tos de los 100 d\xEDas'."
+    treatment: "Antibi\xF3ticos (como la azitromicina), mejor si se empiezan pronto. Siempre con receta."
+    prevention: "Vacunas: los beb\xE9s en su esquema y las embarazadas, para proteger al beb\xE9 desde que nace."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 91a7631ca3a4e39499a019456adc81a2, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Respiratorio/Pertussis_Normal.png
+  - id: Bacteria_Neumococo
+    name: Neumococo
+    scientific: Streptococcus pneumoniae
+    kind: Bacteria
+    system: Respiratorio
+    foundIn: Pulmones
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 40d29cfe36f79e24194c38278a22c5f8, type: 2}
+    disease: "Neumon\xEDa, infecciones de o\xEDdo (otitis), sinusitis y, a veces, meningitis."
+    facts: "Viaja en pareja (diplococo) dentro de una c\xE1psula que lo esconde de las defensas. Hay alrededor de 100 tipos distintos de c\xE1psula."
+    treatment: "Antibi\xF3ticos recetados por el m\xE9dico, seg\xFAn qu\xE9 tan grave sea."
+    prevention: La vacuna contra el neumococo, lavarse las manos y no fumar cerca de nadie.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: a83f82f86d2739540b7dd0404c9c6ff7, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Respiratorio/Neumococo_Normal.png
+  - id: Virus_Influenza
+    name: Influenza
+    scientific: Virus de la influenza
+    kind: Virus
+    system: Respiratorio
+    foundIn: Pulmones
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 15f137d0bc3daae4686135845dbcd4ea, type: 2}
+    disease: "La gripe: fiebre alta, dolor de cuerpo, cansancio y tos. Es m\xE1s fuerte que un resfriado."
+    facts: "Su superficie est\xE1 cubierta de dos prote\xEDnas: la hemaglutinina (H) y la neuraminidasa (N). De ah\xED nombres como H1N1. Cambia un poco cada a\xF1o, por eso la vacuna se renueva cada a\xF1o."
+    treatment: "Antivirales como el oseltamivir sirven si se empiezan en los primeros d\xEDas, y siempre con receta. Descanso y l\xEDquidos."
+    prevention: "La vacuna cada a\xF1o, lavarse las manos y taparse al toser."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 594ab4512f5dca3488ed3e03eea8f81f, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Respiratorio/Influenza_Normal.png
+  - id: Bacteria_Tuberculosis
+    name: Tuberculosis
+    scientific: Mycobacterium tuberculosis
+    kind: Bacteria
+    system: Respiratorio
+    foundIn: Pulmones (y su nave, jefa)
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 8f15a4d4f7bb4a346a5b018c0811d2a9, type: 2}
+    - {fileID: 11400000, guid: 8fa4c63470913904b85708f5b4440265, type: 2}
+    disease: "Tuberculosis: sobre todo en los pulmones. Tos por semanas, fiebre, sudor en la noche y p\xE9rdida de peso."
+    facts: "Tiene una capa de cera (\xE1cidos mic\xF3licos) que la vuelve muy resistente y crece muy lento: tarda casi un d\xEDa en dividirse. El cuerpo intenta encerrarla en bolitas de defensas llamadas granulomas. Es una de las infecciones que m\xE1s muertes causa en el mundo."
+    treatment: "Varios antibi\xF3ticos juntos durante por lo menos 6 meses, sin saltarse ninguna toma, porque si no se vuelve resistente."
+    prevention: "La vacuna BCG (protege a los ni\xF1os de las formas graves) y detectar y tratar a tiempo a quien est\xE1 enfermo."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: dbf30495750b7ed47afee1bef336bb24, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Respiratorio/Tuberculosis_Normal.png
+  - id: Bacteria_SPyogenes
+    name: Estreptococo de la garganta
+    scientific: Streptococcus pyogenes
+    kind: Bacteria
+    system: Respiratorio
+    foundIn: "Am\xEDgdalas (secreto)"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 4366b0dd1af4fbb4fb0ab0b39f3bb136, type: 2}
+    disease: "Faringitis o 'anginas': dolor fuerte de garganta, fiebre y am\xEDgdalas con puntitos blancos. Tambi\xE9n escarlatina."
+    facts: "Forma cadenitas de cocos. Si la faringitis no se trata, en raras ocasiones el cuerpo se confunde y ataca al coraz\xF3n y las articulaciones (fiebre reum\xE1tica)."
+    treatment: "Antibi\xF3ticos como la penicilina o la amoxicilina, tomados todos los d\xEDas que diga el m\xE9dico."
+    prevention: Lavarse las manos y no compartir vasos ni cubiertos.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 0c6f3bc20c0178445b9fc61fe16f8eb4, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Respiratorio/SPyogenes_Normal.png
+  - id: Jefe_Absceso
+    name: Absceso periamigdalino
+    scientific: Absceso periamigdalino
+    kind: "Jefe \xB7 complicaci\xF3n"
+    system: Respiratorio
+    foundIn: "Am\xEDgdalas (jefe)"
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: e57d13107e06f4d4c902e8d50dc6872e, type: 2}
+    disease: "Una bolsa de pus junto a la am\xEDgdala despu\xE9s de una infecci\xF3n de garganta. Duele mucho al tragar y cuesta abrir la boca."
+    facts: "Es una complicaci\xF3n: aparece cuando una faringitis se pasa del tejido de la am\xEDgdala a los alrededores. Como es una bolsa cerrada, los medicamentos entran con dificultad."
+    treatment: "El m\xE9dico lo drena (le saca el pus) y da antibi\xF3ticos."
+    prevention: Tratar a tiempo y completa cualquier faringitis.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 3fc5af3712768544db59f2056c75ee5f, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Absceso/Absceso_Normal.png
+  - id: Virus_Poliovirus
+    name: Poliovirus
+    scientific: Poliovirus
+    kind: Virus
+    system: Nervioso
+    foundIn: "M\xE9dula espinal"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 2d03e021ae4cda944a88903b8bbd74b6, type: 2}
+    disease: "Poliomielitis: en algunos casos ataca las neuronas de la m\xE9dula que mueven los m\xFAsculos y causa par\xE1lisis."
+    facts: "Gracias a las vacunas ya casi desapareci\xF3 del mundo: el virus salvaje solo sigue circulando en muy pocos pa\xEDses. Es uno de los grandes logros de la medicina."
+    treatment: "No hay medicamento que lo cure. Solo se atienden los s\xEDntomas y se hace rehabilitaci\xF3n."
+    prevention: La vacuna contra la polio (en gotas o inyectada).
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 6030c7d39a9c13147ab9f169395c81ad, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Nervioso/Poliovirus_Normal.png
+  - id: Bacteria_Meningococo
+    name: Meningococo
+    scientific: Neisseria meningitidis
+    kind: Bacteria
+    system: Nervioso
+    foundIn: "M\xE9dula y cerebro"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 58673f204cf1e794798f0a02abaddfcc, type: 2}
+    disease: "Meningitis: inflamaci\xF3n de las membranas que cubren el cerebro. Fiebre, dolor de cabeza y cuello duro. Avanza en horas: es una emergencia."
+    facts: Viaja en pareja (diplococo) con forma de dos frijolitos. Muchas personas lo llevan en la garganta sin enfermarse.
+    treatment: "Antibi\xF3ticos por la vena en el hospital, lo m\xE1s r\xE1pido posible."
+    prevention: Las vacunas contra el meningococo.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 7239b2b18b131a94bbdb03babded2129, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Nervioso/Meningococo_Normal.png
+  - id: Virus_Herpes
+    name: Herpes
+    scientific: Virus del herpes simple tipo 1
+    kind: Virus
+    system: Nervioso
+    foundIn: Cerebro y ojo
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: cd518dc292ce0dc4f9a8f57cbde5ba76, type: 2}
+    disease: Fuegos o herpes en los labios. En raros casos inflama el cerebro (encefalitis) o el ojo (queratitis).
+    facts: "Una vez que entra, se queda 'dormido' (latente) en los nervios para siempre y despierta con el estr\xE9s, la fiebre o el sol. Dos de cada tres personas menores de 50 a\xF1os lo tienen."
+    treatment: Antivirales como el aciclovir lo calman, pero no lo sacan del cuerpo.
+    prevention: No compartir vasos ni dar besos cuando hay ampollas, y lavarse las manos.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: cc110338931c79c49a34d3adb22afd86, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Nervioso/Herpes_Normal.png
+  - id: Virus_Rabia
+    name: Rabia
+    scientific: Virus de la rabia (Lyssavirus)
+    kind: Virus
+    system: Nervioso
+    foundIn: Hipocampo (y su jefe)
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 2f716ca91a8879e4790de80586c38b81, type: 2}
+    - {fileID: 11400000, guid: f496752adb8983c4c80e37ed8a228e43, type: 2}
+    - {fileID: 11400000, guid: 6375f791fea018345b9f69f6cdbfcf6c, type: 2}
+    disease: "Rabia: ataca el cerebro. Una vez que empiezan los s\xEDntomas casi siempre es mortal. Uno de sus s\xEDntomas es el miedo al agua (hidrofobia)."
+    facts: "Tiene forma de bala. Entra por la mordida de un animal infectado (perros, murci\xE9lagos) y viaja despacio por los nervios hasta el cerebro: por eso hay tiempo para vacunarse despu\xE9s de la mordida."
+    treatment: "Si te muerde un animal: lavar la herida con agua y jab\xF3n por 15 minutos e ir de inmediato al m\xE9dico para la vacuna (y a veces anticuerpos)."
+    prevention: "Vacunar a perros y gatos y no tocar animales salvajes, sobre todo murci\xE9lagos."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: a72858b19cec22a4ab9e2e2e69a66d03, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Nervioso/Rabia_Normal.png
+  - id: Jefe_Toxoplasma
+    name: Toxoplasma
+    scientific: Toxoplasma gondii
+    kind: "Par\xE1sito (protozoo)"
+    system: Nervioso
+    foundIn: Ojo (secreto, jefe)
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: e8bce05520735e64e8a2e4c2748c1246, type: 2}
+    disease: "Toxoplasmosis: casi siempre sin s\xEDntomas, pero en el ojo puede inflamar la retina, y es peligrosa en el embarazo."
+    facts: "Su hogar favorito es el gato, donde se reproduce. Se contagia por carne mal cocida o al limpiar la arena del gato. Cerca de un tercio de las personas del mundo lo tienen dormido en peque\xF1os quistes."
+    treatment: "Cuando hace falta, una combinaci\xF3n de antiparasitarios recetada por el m\xE9dico."
+    prevention: "Cocinar bien la carne, lavar frutas y verduras y lavarse las manos despu\xE9s de limpiar la arena del gato."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: b9c89b632194018478dd90152ce709d4, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Toxoplasma/Toxoplasma_Normal.png
+  - id: Bloqueo_Plaquetas
+    name: "Co\xE1gulo (plaquetas)"
+    scientific: Trombo de plaquetas
+    kind: "Co\xE1gulo \xB7 no es un germen"
+    system: Circulatorio
+    foundIn: Aorta y arterias
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: deef0de3da31fab4181fa0b94baa029c, type: 2}
+    disease: "Trombosis: un co\xE1gulo que se forma DENTRO de un vaso y tapa el paso de la sangre."
+    facts: "Las plaquetas son pedacitos de c\xE9lulas que tapan las heridas: sin ellas sangrar\xEDamos sin parar. El problema es cuando se juntan donde no hay herida."
+    treatment: "Anticoagulantes o antiagregantes que receta el m\xE9dico: hacen que la sangre no forme co\xE1gulos tan f\xE1cil."
+    prevention: 'Moverse: caminar y no pasar muchas horas sentado sin pararse, tomar agua y no fumar.'
+    gameTip: 
+    portrait: {fileID: -9098419357773678506, guid: f0fa0b4f0591fa7448a3cf4ad01c40db, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Circulatorio/Plaquetas_Normal.png
+  - id: Lipido_LDL
+    name: Colesterol LDL
+    scientific: "Lipoprote\xEDna de baja densidad"
+    kind: "Grasa \xB7 no es un germen"
+    system: Circulatorio
+    foundIn: Arteria femoral
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 4b9831abac583e1488f192d9773cda33, type: 2}
+    - {fileID: 11400000, guid: db5772317288b8847a9a0ce7c13b18f5, type: 2}
+    disease: 'Aterosclerosis: el colesterol LDL se mete en la pared de las arterias y forma placas que las endurecen y las hacen angostas.'
+    facts: "Le dicen 'colesterol malo'. El cuerpo s\xED necesita colesterol, pero el exceso de LDL se acumula. El 'bueno' (HDL) lo lleva de regreso al h\xEDgado."
+    treatment: "Comer mejor y hacer ejercicio; si el m\xE9dico lo indica, medicinas que bajan el colesterol."
+    prevention: Frutas, verduras y fibra; menos frituras y comida chatarra; ejercicio y no fumar.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 2bc9e54a6632c9e4687d83aa8cc4d254, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Circulatorio/LDL_Normal.png
+  - id: Jefe_Ateroma
+    name: Placa de ateroma
+    scientific: Ateroma
+    kind: "Jefe \xB7 placa de grasa"
+    system: Circulatorio
+    foundIn: Arteria femoral (minijefe)
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 7b1aab8393ca52f42886034cf078cf6c, type: 2}
+    - {fileID: 11400000, guid: 2fd530a22a80325409b04bc8d774a83a, type: 2}
+    disease: "La placa hace angosta la arteria y la sangre pasa poco. Si se rompe, encima se forma un co\xE1gulo que puede taparla toda (infarto)."
+    facts: "Se forma con colesterol, c\xE9lulas espumosas (macr\xF3fagos que se tragaron demasiada grasa), calcio y fibras. Crece en silencio durante a\xF1os."
+    treatment: "Medicinas y, si hace falta, el m\xE9dico abre la arteria con un globito y una mallita (stent) o con cirug\xEDa."
+    prevention: "Lo mismo que contra el LDL: comer bien, moverse, no fumar y cuidar la presi\xF3n."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: e87daffd95493b6409afd8323b7d3358, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Ateroma/Ateroma_Normal.png
+  - id: Jefe_Plasmodium
+    name: Plasmodium (malaria)
+    scientific: Plasmodium falciparum
+    kind: "Par\xE1sito (protozoo)"
+    system: Circulatorio
+    foundIn: Capilares y venas (y su jefe)
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 019da8d1e2fef024c9d637fc12e63ceb, type: 2}
+    - {fileID: 11400000, guid: 6a445498ce5c7de49a67561ccaf71a00, type: 2}
+    - {fileID: 11400000, guid: d461c12b075b53a42b2f2cdb88379534, type: 2}
+    disease: "Paludismo o malaria: fiebre muy alta que va y viene, escalofr\xEDos y anemia. Puede ser grave, sobre todo en ni\xF1os."
+    facts: "Lo pasa la picadura del mosquito Anopheles hembra. Primero se esconde en el h\xEDgado (esporozo\xEDto) y luego se mete a los gl\xF3bulos rojos (merozo\xEDto), se multiplica y los revienta: por eso la fiebre llega en oleadas."
+    treatment: "Antipal\xFAdicos (antiparasitarios) que receta el m\xE9dico, lo antes posible."
+    prevention: "Mosquiteros, repelente y manga larga; no dejar agua estancada. En zonas con malaria ya hay vacunas para ni\xF1os, y al viajar el m\xE9dico puede dar medicina preventiva."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 086a28f8511c391458c60bb50267b66f, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Plasmodium/Plasmodium_Normal.png
+  - id: Jefe_EpsteinBarr
+    name: Epstein-Barr
+    scientific: Virus de Epstein-Barr (herpesvirus humano 4)
+    kind: Virus
+    system: Circulatorio
+    foundIn: Bazo (jefe)
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 4c22083720d41a047a96db35d268cb84, type: 2}
+    - {fileID: 11400000, guid: c12b9a60901b8ad449650d306df66347, type: 2}
+    disease: 'Mononucleosis (''la enfermedad del beso''): fiebre, garganta muy inflamada, ganglios grandes, mucho cansancio y a veces el bazo crece.'
+    facts: "Infecta a los linfocitos B (unas defensas) y se queda dormido en ellos de por vida. M\xE1s de 9 de cada 10 adultos del mundo lo tienen. Con el bazo grande hay que evitar golpes y deportes de contacto unas semanas."
+    treatment: "No hay un antiviral de rutina: reposo, l\xEDquidos y lo que indique el m\xE9dico para la fiebre y el dolor."
+    prevention: No compartir vasos, cubiertos ni besos con alguien enfermo.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 20d7775c02c586e43a48c1fe97e3f6dc, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/EpsteinBarr/EpsteinBarr_Normal.png
+  - id: Bacteria_SViridans
+    name: Estreptococo viridans
+    scientific: Streptococcus del grupo viridans
+    kind: Bacteria
+    system: Circulatorio
+    foundIn: "Coraz\xF3n"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 1cd52d36eb65257449c3981d644dbb01, type: 2}
+    - {fileID: 11400000, guid: f1b9063f1bcc85245840ba2a683b9d82, type: 2}
+    disease: "Endocarditis: infecci\xF3n de las v\xE1lvulas del coraz\xF3n. Forma 'vegetaciones' (grumos de bacterias, plaquetas y fibrina) que da\xF1an la v\xE1lvula y pueden soltar pedazos."
+    facts: "Vive normalmente en la boca. Si las enc\xEDas sangran y hay una v\xE1lvula da\xF1ada, puede entrar a la sangre y pegarse al coraz\xF3n."
+    treatment: "Antibi\xF3ticos por la vena durante varias semanas en el hospital; a veces cirug\xEDa para cambiar la v\xE1lvula."
+    prevention: 'Cuidar los dientes: cepillarse, usar hilo dental e ir al dentista.'
+    gameTip: 
+    portrait: {fileID: 21300000, guid: b22efb799fd3d014d98b2ccb361f0e40, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Circulatorio/SViridans_Normal.png
+  - id: Jefe_TCruzi
+    name: Trypanosoma cruzi
+    scientific: Trypanosoma cruzi
+    kind: "Par\xE1sito (protozoo)"
+    system: Circulatorio
+    foundIn: "Coraz\xF3n (jefe)"
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 243c4720df3da7b4c9c33a1d30bd746c, type: 2}
+    disease: "Enfermedad de Chagas: al principio casi no da s\xEDntomas; a\xF1os despu\xE9s puede agrandar y debilitar el coraz\xF3n y causar arritmias."
+    facts: "Lo pasa la chinche besucona (triatomino): pica de noche y deja el par\xE1sito en su pop\xF3, que entra al rascarse. Tambi\xE9n pasa de mam\xE1 a beb\xE9 o por transfusiones. Es com\xFAn en zonas rurales de Am\xE9rica Latina."
+    treatment: "Antiparasitarios que receta el m\xE9dico; funcionan mejor si se dan pronto."
+    prevention: "Enjarrar paredes y sellar las grietas de la casa, usar pabell\xF3n y revisar camas y rincones."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 598facf3f534a734391e3672330759d3, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/TCruzi/TCruzi_Normal.png
+  - id: Jefe_GranTrombo
+    name: El gran trombo
+    scientific: "Trombo y \xE9mbolos"
+    kind: "Jefe \xB7 co\xE1gulo que viaja"
+    system: Circulatorio
+    foundIn: "Arterias y venas: car\xF3tida (jefe del sistema)"
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: a8d08b43585498747bf35d7c5807db00, type: 2}
+    - {fileID: 11400000, guid: 956aaccab744b51408cc6fb6f580fb30, type: 2}
+    disease: "Embolia: un co\xE1gulo (o un pedazo de \xE9l) viaja por la sangre y tapa un vaso lejos de donde se form\xF3. En el cerebro causa un infarto cerebral (EVC)."
+    facts: "Se\xF1ales de un EVC: la cara se ve chueca, un brazo no tiene fuerza, la persona habla raro. Si las ves, \xA1pide ayuda y llama a emergencias de inmediato! Cada minuto cuenta."
+    treatment: "En el hospital, lo antes posible: medicinas que disuelven el co\xE1gulo o sacarlo con un tubito (cat\xE9ter)."
+    prevention: "Moverse, no fumar, cuidar la presi\xF3n y el colesterol, y tomar los anticoagulantes si el m\xE9dico los indic\xF3."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 4702e98f0c6ec2a43afb09c8594afd3f, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/GranTrombo/GranTrombo_Normal.png
+  - id: Bacteria_EColi
+    name: E. coli
+    scientific: Escherichia coli
+    kind: Bacteria
+    system: Circulatorio
+    foundIn: "Ri\xF1\xF3n (secreto)"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 50182d1fd53b7a445a7616bb60620a00, type: 2}
+    disease: "Infecci\xF3n de v\xEDas urinarias: ardor al orinar y ganas de ir a cada rato. Si sube al ri\xF1\xF3n (pielonefritis) da fiebre y dolor de espalda."
+    facts: "Vive normalmente en el intestino y casi siempre es inofensiva. Es la causa m\xE1s com\xFAn de infecci\xF3n urinaria: llega a la uretra desde la piel de alrededor."
+    treatment: "Antibi\xF3ticos que receta el m\xE9dico, tomando el tratamiento completo."
+    prevention: "Tomar agua, no aguantarse las ganas de orinar y limpiarse de adelante hacia atr\xE1s."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 76923d4aa67d4bd44adc044f4d9e3a41, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Circulatorio/EColi_Normal.png
+  - id: Jefe_Calculo
+    name: "C\xE1lculo renal"
+    scientific: Litiasis renal
+    kind: "Jefe \xB7 piedra de sales"
+    system: Circulatorio
+    foundIn: "Ri\xF1\xF3n (secreto, jefe)"
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 8d8372d5a7769da4bb6f92a78e2ffe8e, type: 2}
+    disease: "Piedras en el ri\xF1\xF3n: se forman con sales de la orina (casi siempre calcio). Si bajan por el ur\xE9ter dan un dolor muy fuerte en la espalda."
+    facts: Muchas salen solas tomando agua. Las grandes se rompen con ondas de choque desde afuera (litotricia) o se sacan con un tubito.
+    treatment: "El m\xE9dico quita el dolor y decide si hace falta romperla o sacarla."
+    prevention: "Tomar suficiente AGUA todos los d\xEDas y no comer demasiada sal."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: d76832179f5baae4e91eb56fadfa7fc2, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Calculo/Calculo_Normal.png
+  - id: Bacteria_Leptospira
+    name: Leptospira
+    scientific: Leptospira interrogans
+    kind: Bacteria
+    system: Circulatorio
+    foundIn: "Ri\xF1\xF3n (secreto)"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: bfbff48f22bb5ea488247d4b11d6b604, type: 2}
+    disease: "Leptospirosis: fiebre, dolor de m\xFAsculos y ojos rojos. Si avanza puede da\xF1ar el ri\xF1\xF3n y el h\xEDgado."
+    facts: Vive en el agua y el lodo contaminados con orina de ratas. Se contagia al nadar o caminar en charcos e inundaciones.
+    treatment: "Antibi\xF3ticos que receta el m\xE9dico, lo antes posible."
+    prevention: No nadar ni jugar en agua de inundaciones o charcos sucios, usar botas y evitar las ratas.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 60dc9d5142c3b5148800cdad22d69730, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Circulatorio/Leptospira_Normal.png
+  - id: Parasito_Cercaria
+    name: Cercaria
+    scientific: Schistosoma haematobium
+    kind: "Par\xE1sito (gusano plano)"
+    system: Circulatorio
+    foundIn: "Ri\xF1\xF3n (secreto)"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: e4d3a0808b97799478048cd4e98be887, type: 2}
+    disease: "Esquistosomiasis: sangre en la orina y da\xF1o en la vejiga. El gusano adulto vive en las venas de la vejiga."
+    facts: "Las cercarias son sus larvas: nadan en r\xEDos y lagos de agua dulce de zonas tropicales y entran por la piel."
+    treatment: "Un antiparasitario (praziquantel) que receta el m\xE9dico."
+    prevention: "No ba\xF1arse en r\xEDos o lagos donde hay esquistosomiasis y tener ba\xF1os limpios (que la orina no llegue al agua)."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 74e9126c10d705243bb93ab2f51911b9, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Circulatorio/Cercaria_Normal.png
+  - id: Bacteria_Proteus
+    name: Proteus
+    scientific: Proteus mirabilis
+    kind: Bacteria
+    system: Circulatorio
+    foundIn: "Ri\xF1\xF3n (secreto)"
+    boss: 0
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 886d16d6e67f0804ea180509a7abea39, type: 2}
+    disease: "Infecci\xF3n urinaria que puede formar C\xC1LCULOS de estruvita (cristales de la orina)."
+    facts: "Su enzima (ureasa) hace la orina menos \xE1cida y as\xED se forman cristales. Puede pegarse en una biopel\xEDcula dif\xEDcil de quitar."
+    treatment: "Antibi\xF3ticos que receta el m\xE9dico; a veces tambi\xE9n hay que quitar la piedra."
+    prevention: "Tomar agua, no aguantarse las ganas de orinar y atender r\xE1pido las infecciones urinarias."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 972da3f48b94fde47862166972f94d68, type: 3}
+    portraitPath: Assets/_Project/Art/Enemigos/Circulatorio/Proteus_Normal.png
+  - id: Jefe_ProteusColonia
+    name: Colonia de Proteus
+    scientific: "Biopel\xEDcula de Proteus mirabilis"
+    kind: "Jefe \xB7 biopel\xEDcula"
+    system: Circulatorio
+    foundIn: "Ri\xF1\xF3n (secreto, minijefe)"
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: 79d0232fc2c7671419d12266764e3afa, type: 2}
+    disease: "Una biopel\xEDcula: muchas bacterias pegadas en una capa de baba que las protege de los medicamentos."
+    facts: "Las biopel\xEDculas se forman en sondas, piedras y dientes (\xA1la placa dental tambi\xE9n es una!). Por eso esas infecciones cuestan m\xE1s."
+    treatment: "Antibi\xF3ticos por m\xE1s tiempo y, si hay una sonda o una piedra, cambiarla o quitarla."
+    prevention: Higiene, tomar agua y que las sondas se usen solo el tiempo necesario.
+    gameTip: 
+    portrait: {fileID: 21300000, guid: 06b973efa43eb234dac61cc5bd2365d5, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/ProteusColonia/ProteusColonia_Normal.png
+  - id: Jefe_Homunculo
+    name: "Hom\xFAnculo"
+    scientific: "Tumor maligno (c\xE1ncer)"
+    kind: "Jefe final \xB7 c\xE9lulas propias"
+    system: Paciente 000
+    foundIn: Paciente 000 (jefe final)
+    boss: 1
+    ally: 0
+    enemies:
+    - {fileID: 11400000, guid: a7a3734b4fc88534f8310f0cbfb59dae, type: 2}
+    - {fileID: 11400000, guid: ae04c4e10771fd84c9b2a6b4f6904ee8, type: 2}
+    - {fileID: 11400000, guid: 4479355d073cc584b8abe16e546a6db3, type: 2}
+    - {fileID: 11400000, guid: 92806d81adce44e4fb71db9ad8cd1992, type: 2}
+    - {fileID: 11400000, guid: e59980e3ca420274dbc21bc4badbdfa4, type: 2}
+    disease: "C\xC1NCER: c\xE9lulas del propio cuerpo que dejan de seguir las reglas, se dividen sin parar y forman una masa (un tumor). No es un germen: NO se contagia."
+    facts: "Hay much\xEDsimos tipos de c\xE1ncer y son m\xE1s comunes en adultos mayores (en ni\xF1os es raro). Un tumor maligno puede mandar c\xE9lulas a otros \xF3rganos: eso es la MET\xC1STASIS. Para crecer se fabrica vasos sangu\xEDneos (angiog\xE9nesis)."
+    treatment: "Lo atiende un equipo de m\xE9dicos: cirug\xEDa para quitarlo, quimioterapia, radioterapia o medicinas que ayudan a las defensas a reconocerlo. Muchos se curan, sobre todo si se detectan a tiempo."
+    prevention: "No fumar, cuidarse del sol, comer frutas y verduras, hacer ejercicio, ponerse las vacunas (la del VPH y la de la hepatitis B evitan algunos c\xE1nceres) e ir a revisiones."
+    gameTip: 
+    portrait: {fileID: 21300000, guid: d6aa2cc0699a671479917a744fd179cc, type: 3}
+    portraitPath: Assets/_Project/Art/Jefes/Homunculo/Homunculo1_Normal01.png
+  medications:
+  - {fileID: 11400000, guid: 532c5a97e15eaa24c8852d8693871a24, type: 2}
+  - {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}
+  - {fileID: 11400000, guid: 1950d64e7754f4c4fb08bba9c03c70fb, type: 2}
+  - {fileID: 11400000, guid: 851430933c273f64a9c834155cca7b5b, type: 2}
+  - {fileID: 11400000, guid: 4e5530e810d040b42b08caad41da7a35, type: 2}
+  - {fileID: 11400000, guid: 36dedd86ef1a2b4498ad737540d71226, type: 2}
+  - {fileID: 11400000, guid: e1e046c749f04294da181aab4b63555e, type: 2}
+  - {fileID: 11400000, guid: 640b650f7b593e842a6a1184c1b5bc5e, type: 2}
+  table: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}

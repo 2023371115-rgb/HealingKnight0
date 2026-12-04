@@ -1,0 +1,242 @@
+{
+  "conversaciones": [
+    {
+      "id": "rabia_presentacion",
+      "personaje": "rabia",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Corre. Muerde. Corre. Muerde.",
+          "emocion": "enojado"
+        },
+        {
+          "texto": "¡NO DEJES DE MOVERTE!",
+          "emocion": "furioso",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "rabia_division1",
+      "personaje": "rabia",
+      "evento": "division1",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡YO SOY EL ORIGINAL!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "rabia_division2",
+      "personaje": "rabia",
+      "evento": "division2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡MENTIRA! ¡YO SOY EL ORIGINAL!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "rabia_divisiones",
+      "personaje": "rabia",
+      "evento": "divisiones",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Nosotros. Yo. Nosotros. Yo.",
+          "emocion": "confundido"
+        }
+      ]
+    },
+    {
+      "id": "rabia_aturdido",
+      "personaje": "rabia",
+      "evento": "aturdido",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 10,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡NO! ¡NO! ¡NO!",
+          "emocion": "asustado",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "rabia_final",
+      "personaje": "rabia",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡DEMASIADAS VOCES!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "rabia_derrota",
+      "personaje": "rabia",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Silencio... por fin...",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 12
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_presentacion",
+      "personaje": "toxoplasma",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Qué curioso. Sabía que vendrías.",
+          "emocion": "burlon"
+        },
+        {
+          "texto": "¿Jugamos a las escondidas?",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_oculta",
+      "personaje": "toxoplasma",
+      "evento": "oculta",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 25,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Aquí estoy... ¿o no?",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_detecta",
+      "personaje": "toxoplasma",
+      "evento": "detecta",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Te veo.",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_sorprendido",
+      "personaje": "toxoplasma",
+      "evento": "sorprendido",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 10,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Cómo me encontraste?",
+          "emocion": "sorprendido"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_deslumbrado",
+      "personaje": "toxoplasma",
+      "evento": "deslumbrado",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 10,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Apaga esa luz!",
+          "emocion": "herido",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_fase2",
+      "personaje": "toxoplasma",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "De acuerdo. Se acabaron los juegos.",
+          "emocion": "enojado",
+          "efecto": "ninguno"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_derrota",
+      "personaje": "toxoplasma",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Quizás... tú eras quien me manipulaba.",
+          "emocion": "derrotado"
+        }
+      ]
+    }
+  ]
+}

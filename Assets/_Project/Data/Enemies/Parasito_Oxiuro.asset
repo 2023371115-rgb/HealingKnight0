@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Parasito_Oxiuro
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: Oxiuro
+  threat: 2
+  weaknesses: []
+  biologia: "Lombriz peque\xF1a y r\xE1pida. Pone huevos que vuelven a infectar a la misma persona (autoinfecci\xF3n): al morir deja un huevo; r\xF3mpelo antes de que eclosione."
+  behavior: 12
+  jumpHeight: 3.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 458658947419043701, guid: b32c597e36f141245bd2fa1c117edf01, type: 3}
+  childData: {fileID: 11400000, guid: f7575f593ee74bd47971568e9b7a519e, type: 2}
+  childCount: 1
+  maxHealth: 14
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 0
+  hurtStunTime: 0.2
+  movement: 0
+  moveSpeed: 4.7
+  flyHeight: 2.2
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 0.9
+  attackWindup: 0.3
+  attackCooldown: 1.4
+  attackDamage: 6
+  attackKnockback: 4
+  projectileSpeed: 7
+  projectileRange: 9
+  projectileColor: {r: 0.7, g: 1, b: 0.3, a: 1}
+  spreadShots: 1
+  spreadDegrees: 24
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 1
+  tint: {r: 0.97, g: 0.95, b: 0.88, a: 1}
+  visualScale: 0.8
