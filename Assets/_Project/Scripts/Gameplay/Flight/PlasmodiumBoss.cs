@@ -353,7 +353,9 @@ namespace HealingKnight.Gameplay.Flight
             if (poses != null) poses.Show(BossPoses.Pose.Defeated);
             foreach (RedCell c in cells) if (c.ringMark != null) c.ringMark.gameObject.SetActive(false);
             GameplayEvents.RaiseBossEnded();
-            GameplayEvents.RaiseMessage("¡Malaria vencida! En la vida real se previene con mosquiteros y repelente, y se cura con " +
+            // El circuito es muy largo: vencer a un minijefe te devuelve tus vidas.
+            bool lives = LevelManager.Current != null && LevelManager.Current.RefillLives();
+            GameplayEvents.RaiseMessage((lives ? "¡Recuperas tus vidas! " : "") + "¡Malaria vencida! En la vida real se previene con mosquiteros y repelente, y se cura con " +
                 "medicamentos antipalúdicos que receta un médico. Los glóbulos rojos ya están a salvo.");
         }
     }

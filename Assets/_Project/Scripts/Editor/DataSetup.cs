@@ -316,7 +316,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Parasito;
                 e.biologia = "Gusano plano que puede medir varios metros. Se agarra a la pared del intestino con la cabeza (escólex), " +
                     "que tiene ganchos y ventosas. Se contagia al comer carne de cerdo o res mal cocida. Se trata con antiparasitario.";
-                e.maxHealth = 340f;   // +30 % (era 260: se vencía muy rápido)
+                e.maxHealth = 480f;   // era 260, luego 340: todavía se vencía muy rápido
                 e.meleeDamageTakenMultiplier = 0.7f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.98f, 0.93f, 0.8f);

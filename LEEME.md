@@ -637,6 +637,8 @@ veces al infectado lo revientas. Cada 11 s hay **FIEBRE**: el glóbulo revienta 
 queda al descubierto 5.5 s (antiparasitario). Después se mete a otro. Al vencerlo: "¡AL CORAZÓN!" y fin del nivel.
 Datos nuevos: `Plasmodium_Esporozoito`, `Plasmodium_Merozoito`, `Jefe_Plasmodium`.
 
+**Vidas en Arterias y venas:** como el circuito es muy largo, vencer a cada minijefe (la placa de Ateroma y el Plasmodium) te devuelve tus 3 vidas (si tenías más, no se te quitan). Es `RunStats.RefillLives()`, que llama cada jefe al morir.
+
 Sonidos nuevos: `Latido_Lub`, `Latido_Dub`, `Nave_Despegue`, `Coagulo_Disuelve`, `Disparo_Anticoagulante` e
 `Impacto_Anticoagulante`. Música: **tribal** en los órganos e **industrial** en los vasos (ver "Música adaptativa").
 

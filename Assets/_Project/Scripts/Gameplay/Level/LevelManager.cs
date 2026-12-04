@@ -157,6 +157,9 @@ namespace HealingKnight.Gameplay.Level
         }
 
         /// <summary>Punto de reaparición nuevo (por ejemplo, la placa de Peyer). Solo avanza, nunca regresa.</summary>
+        /// <summary>Recuperas tus vidas de inicio (minijefes de los niveles largos). Devuelve true si te dio alguna.</summary>
+        public bool RefillLives() => stats != null && stats.RefillLives();
+
         public void SetCheckpoint(float x) => checkpointX = Mathf.Max(checkpointX, x);
 
         private void OnArenaCleared(ArenaZone arena)

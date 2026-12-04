@@ -239,7 +239,9 @@ namespace HealingKnight.Gameplay.Flight
             if (solid != null) solid.enabled = false;
             if (clot != null) clot.Kill();
             GameplayEvents.RaiseBossEnded();
-            GameplayEvents.RaiseMessage("¡La placa se deshizo y la sangre vuelve a pasar! En la vida real se previene comiendo bien, " +
+            // El circuito es muy largo: vencer a un minijefe te devuelve tus vidas.
+            bool lives = LevelManager.Current != null && LevelManager.Current.RefillLives();
+            GameplayEvents.RaiseMessage((lives ? "¡Recuperas tus vidas! " : "") + "¡La placa se deshizo y la sangre vuelve a pasar! En la vida real se previene comiendo bien, " +
                 "haciendo ejercicio y sin fumar; las estatinas bajan el colesterol.");
         }
     }

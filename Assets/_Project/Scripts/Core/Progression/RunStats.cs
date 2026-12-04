@@ -102,6 +102,18 @@ namespace HealingKnight.Core.Progression
             return false;
         }
 
+        /// <summary>
+        /// Vuelves a tener al menos las vidas de inicio (al vencer a un minijefe en un nivel muy largo, como Arterias
+        /// y venas). Si tenías más, no se te quitan. Devuelve true si te dio alguna.
+        /// </summary>
+        public bool RefillLives()
+        {
+            if (lives >= startingLives) return false;
+            lives = startingLives;
+            if (livesChanged != null) livesChanged.Raise(lives);
+            return true;
+        }
+
         /// <summary>Bono al terminar el nivel: fijo + por cada vida que te quedó. Devuelve cuánto fue.</summary>
         public int AwardLevelClear()
         {
