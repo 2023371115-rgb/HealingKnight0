@@ -66,7 +66,7 @@ namespace HealingKnight.Gameplay.Final
         private Transform gate;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => ForgetProgress();
+        private static void ResetStatics() => ClearRetryCheckpoint();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void HookScenes()
@@ -78,10 +78,10 @@ namespace HealingKnight.Gameplay.Final
         // Cualquier otra escena (el mapa, el menú) borra el punto de regreso.
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (mode == LoadSceneMode.Single && (scene.name == null || !scene.name.StartsWith("Final_"))) ForgetProgress();
+            if (mode == LoadSceneMode.Single && (scene.name == null || !scene.name.StartsWith("Final_"))) ClearRetryCheckpoint();
         }
 
-        private static void ForgetProgress()
+        public static void ClearRetryCheckpoint()
         {
             resumePhase = 0;
             resumeAtMetastasis = false;
@@ -111,10 +111,11 @@ namespace HealingKnight.Gameplay.Final
             // Reintento: directo a la fase donde ibas (sin pasillo ni presentación).
             if (resumePhase >= 2 || resumeAtMetastasis)
             {
+                if (LevelManager.Current != null) LevelManager.Current.ExcludeFromTimeRecords();
                 Begin(Mathf.Max(1, resumePhase), resumeAtMetastasis);
                 p.Motor.Teleport(new Vector2(SafeX, floorY + 0.1f));
                 SnapCamera(SafeX);
-                GameplayEvents.RaiseMessage("NODO: Regresamos donde íbamos. ¡Esta vez sí!");
+                GameplayEvents.RaiseMessage("NODO: Regresamos a la última fase. Este intento no cuenta para el contrarreloj.");
                 return;
             }
             if (p.Position.x >= triggerX) Begin(1, false);
@@ -265,7 +266,7 @@ namespace HealingKnight.Gameplay.Final
         private void OnBossDied(EnemyHealth _)
         {
             ended = true;
-            ForgetProgress();
+            ClearRetryCheckpoint();
             foreach (MetastasisPortal p in portals) if (p != null) p.Close();
             portals.Clear();
             StartCoroutine(Outro());

@@ -1,8 +1,12 @@
 using System;
+using System.Runtime.CompilerServices;
+using HealingKnight.Core.Combat2D;
 using HealingKnight.Core.Combat;
 using HealingKnight.Core.Damage;
 using HealingKnight.Gameplay.Movement;
 using UnityEngine;
+
+[assembly: InternalsVisibleTo("HealingKnight.Tests.EditMode")]
 
 namespace HealingKnight.Gameplay.Combat
 {
@@ -55,8 +59,10 @@ namespace HealingKnight.Gameplay.Combat
         private Vector2 velocity;
         private Vector3 baseScale = Vector3.one;
         private bool scaleRead;
+        private Sprite defaultSprite;
         private int pierceLeft, chainLeft;
         private readonly System.Collections.Generic.List<Hurtbox> struck = new System.Collections.Generic.List<Hurtbox>(4);
+        private readonly System.Collections.Generic.List<Hurtbox> ignoredThisStep = new System.Collections.Generic.List<Hurtbox>(4);
         private static readonly System.Collections.Generic.List<Hurtbox> query = new System.Collections.Generic.List<Hurtbox>(16);
 
         private static readonly Color EnamelColor = new Color(0.95f, 0.98f, 1f, 1f);
@@ -104,7 +110,12 @@ namespace HealingKnight.Gameplay.Combat
             chainLeft = Mathf.Max(0, data.chain);
             struck.Clear();
             // Las cápsulas del jugador se ven del tamaño de su estilo (la onda del antihistamínico es más grande).
-            if (!scaleRead) { baseScale = transform.localScale; scaleRead = true; }
+            if (!scaleRead)
+            {
+                baseScale = transform.localScale;
+                defaultSprite = spriteRenderer != null ? spriteRenderer.sprite : null;
+                scaleRead = true;
+            }
             transform.localScale = data.medication != null ? baseScale * Mathf.Clamp(data.medication.radiusMultiplier, 0.7f, 2f) : baseScale;
             if (!Flying.Contains(this)) Flying.Add(this);
 
@@ -119,15 +130,19 @@ namespace HealingKnight.Gameplay.Combat
                     spriteRenderer.sprite = data.medication.capsuleSprite;
                 // Si el prefab perdió su dibujo (al regenerar, la referencia a Placeholders/Capsule puede quedar
                 // "Missing"), la cápsula se dibuja con una figura en código en vez de volverse invisible.
-                else if (spriteRenderer.sprite == null)
-                    spriteRenderer.sprite = CodeSprites.Capsule;
+                else
+                    spriteRenderer.sprite = defaultSprite != null ? defaultSprite : CodeSprites.Capsule;
             }
         }
 
         private void Update()
         {
-            if (finished) return;
-            float dt = Time.deltaTime;
+            Advance(Time.deltaTime);
+        }
+
+        internal void Advance(float dt)
+        {
+            if (finished || dt <= 0f) return;
 
             if (bouncing)
             {
@@ -152,65 +167,88 @@ namespace HealingKnight.Gameplay.Combat
                 shot.direction = velocity.normalized;
                 transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
             }
-            float step = (shot.gravity > 0f ? velocity.magnitude : shot.speed) * dt;
-            Vector2 previous = transform.position;
-            Vector2 next = previous + shot.direction * step;
-            transform.position = next;
-            travelled += step;
-
-            Hurtbox target = FirstTarget(next);
-            // Los proyectiles ENEMIGOS también pegan en lo neutral (neuronas sanas). Los del jugador las atraviesan.
-            if (target == null && shot.sourceTeam == Team.Enemy) target = Hurtbox.FirstInCircle(Team.Neutral, next, shot.radius);
-            if (target != null)
+            float remaining = Mathf.Min((shot.gravity > 0f ? velocity.magnitude : shot.speed) * dt, shot.range - travelled);
+            ignoredThisStep.Clear();
+            while (remaining > 0f)
             {
-                DamageInfo info = DamageInfo.Create(shot.damage, DamageKind.Projectile, shot.sourceTeam, previous);
-                info.knockback = shot.knockback;
-                info.medication = shot.medication;
+                Vector2 from = transform.position;
+                Vector2 delta = shot.direction * remaining;
+                RaycastHit2D wall = shot.groundMask.value != 0
+                    ? Physics2D.CircleCast(from, shot.radius * 0.6f, shot.direction, remaining, shot.groundMask)
+                    : default(RaycastHit2D);
+                float wallFraction = wall.collider != null ? wall.distance / remaining : float.PositiveInfinity;
+                Hurtbox target = FirstTarget(from, delta, wallFraction, out float fraction);
+                float distance = remaining * Mathf.Min(1f, fraction);
+                transform.position = from + shot.direction * distance;
+                travelled += distance;
+                remaining -= distance;
 
-                HitResult result = target.Damageable.ApplyDamage(info);
-                AnyHit?.Invoke(this, result);
-                PlayHitSound(result);
-                if (shot.slowMultiplier > 0f && result.Landed)
+                if (target == null)
                 {
-                    Player.PlayerController pc = target.GetComponent<Player.PlayerController>();
-                    if (pc != null) pc.ApplySlow(shot.slowMultiplier, shot.slowDuration);
+                    if (wall.collider != null) { Finish(); return; }
+                    break;
                 }
-
-                if (result.outcome == HitOutcome.Resisted) { StartBounce(); return; }
-                if (result.outcome == HitOutcome.Ignored) return;
-                if (result.outcome == HitOutcome.Blocked && TryReflect(target)) return;
-                if (result.Landed && shot.sourceTeam == Team.Player)
-                {
-                    struck.Add(target);
-                    ApplyStyle(target, info, next);
-                    if (pierceLeft > 0) { pierceLeft--; return; }                 // PERFORA: sigue de largo
-                    if (chainLeft > 0 && Retarget(next)) { chainLeft--; return; }  // REBOTA: va por el de al lado
-                }
-                Finish();
-                return;
+                if (!ResolveHit(target, from)) return;
             }
 
-            if (shot.groundMask.value != 0 && Physics2D.OverlapCircle(next, shot.radius * 0.6f, shot.groundMask) != null)
-            {
-                Finish();
-                return;
-            }
-
+            Vector2 next = transform.position;
             Rect b = WalkableArea.LevelBounds;
             bool outOfLevel = next.x < b.xMin - 2f || next.x > b.xMax + 2f || next.y < b.yMin - 2f || next.y > b.yMax + 10f;
-            if (travelled >= shot.range || outOfLevel) Finish();
+            if (travelled >= shot.range - 0.0001f || outOfLevel) Finish();
         }
 
         private void OnDisable() => Flying.Remove(this);
 
         /// <summary>El primer objetivo que toca (sin repetir los que ya atravesó o en los que ya rebotó).</summary>
-        private Hurtbox FirstTarget(Vector2 at)
+        private Hurtbox FirstTarget(Vector2 from, Vector2 delta, float wallFraction, out float fraction)
         {
-            if (struck.Count == 0) return Hurtbox.FirstInCircle(shot.targetTeam, at, shot.radius);
-            Hurtbox.QueryCircle(shot.targetTeam, at, shot.radius, query);
-            for (int i = 0; i < query.Count; i++)
-                if (!struck.Contains(query[i])) return query[i];
-            return null;
+            Hurtbox closest = null;
+            fraction = wallFraction;
+            var targets = Hurtbox.All;
+            Vector2 end = from + delta;
+            float radius = shot.radius;
+            Rect bounds = Rect.MinMaxRect(Mathf.Min(from.x, end.x) - radius, Mathf.Min(from.y, end.y) - radius,
+                Mathf.Max(from.x, end.x) + radius, Mathf.Max(from.y, end.y) + radius);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                Hurtbox target = targets[i];
+                if (target == null || !target.IsAlive || struck.Contains(target) || ignoredThisStep.Contains(target)) continue;
+                // Los disparos enemigos también alcanzan neuronas sanas.
+                if (target.Team != shot.targetTeam && (shot.sourceTeam != Team.Enemy || target.Team != Team.Neutral)) continue;
+                Rect targetRect = target.WorldRect;
+                if (!HitMath.RectsOverlap(bounds, targetRect) ||
+                    !HitMath.SweepCircleRect(from, delta, radius, targetRect, out float contact) || contact >= fraction) continue;
+                closest = target;
+                fraction = contact;
+            }
+            return closest;
+        }
+
+        private bool ResolveHit(Hurtbox target, Vector2 from)
+        {
+            DamageInfo info = DamageInfo.Create(shot.damage, DamageKind.Projectile, shot.sourceTeam, from);
+            info.knockback = shot.knockback;
+            info.medication = shot.medication;
+
+            HitResult result = target.Damageable.ApplyDamage(info);
+            AnyHit?.Invoke(this, result);
+            if (finished) return false;
+            PlayHitSound(result);
+            if (shot.slowMultiplier > 0f && result.Landed && target.TryGetComponent(out Player.PlayerController player))
+                player.ApplySlow(shot.slowMultiplier, shot.slowDuration);
+
+            if (result.outcome == HitOutcome.Resisted) { StartBounce(); return false; }
+            if (result.outcome == HitOutcome.Ignored) { ignoredThisStep.Add(target); return true; }
+            if (result.outcome == HitOutcome.Blocked && TryReflect(target)) return false;
+            if (result.Landed && shot.sourceTeam == Team.Player)
+            {
+                struck.Add(target);
+                ApplyStyle(target, info, transform.position);
+                if (pierceLeft > 0) { pierceLeft--; return true; }
+                if (chainLeft > 0 && Retarget(transform.position)) { chainLeft--; return false; }
+            }
+            Finish();
+            return false;
         }
 
         /// <summary>EXPLOTA (daño alrededor) y ATURDE, según el estilo de la cápsula.</summary>

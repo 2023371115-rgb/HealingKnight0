@@ -109,7 +109,7 @@ namespace HealingKnight.Gameplay.Player
         [Tooltip("Ángulo que cubre el escudo hacia donde miras. 360 = bloquea por todos lados.")]
         [Range(30f, 360f)] public float shieldArcDegrees = 160f;
         [Tooltip("Parry: si el golpe llega en estos primeros segundos después de levantar el escudo, no gasta energía y recarga el disparo.")]
-        public float parryWindow = 0.2f;
+        public float parryWindow = 0.35f;
 
         [Header("Medicamentos genéricos (la cápsula regional la agrega el sistema)")]
         public List<MedicationData> genericMedications = new List<MedicationData>();

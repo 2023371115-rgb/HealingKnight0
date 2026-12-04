@@ -15,7 +15,7 @@ namespace HealingKnight.Gameplay.Combat
     {
         private const float Reach = 6.5f, HopTime = 0.3f, HopHeight = 1.5f;
 
-        private readonly List<Hurtbox> visited = new List<Hurtbox>();
+        private readonly HashSet<Hurtbox> visited = new HashSet<Hurtbox>();
         private Hurtbox target;
         private Vector2 from;
         private float t, damage, radius, trail;
@@ -30,7 +30,7 @@ namespace HealingKnight.Gameplay.Combat
             var go = new GameObject("BolitaRebota");
             go.transform.position = new Vector3(at.x, at.y, 0f);
             var c = go.AddComponent<ChainHop>();
-            if (alreadyHit != null) c.visited.AddRange(alreadyHit);
+            if (alreadyHit != null) c.visited.UnionWith(alreadyHit);
             c.hopsLeft = hops;
             c.damage = damage;
             c.radius = radius;
@@ -86,8 +86,7 @@ namespace HealingKnight.Gameplay.Combat
             if (k < 1f) return;
 
             // Le cae encima: revienta poquito y va por el siguiente.
-            visited.Add(target);
-            BombPayload.Small(to, damage, radius, med, "Bomba_Explota");
+            BombPayload.Small(to, damage, radius, med, alreadyHit: visited);
             ParticleFX.Electric(to, 4);
             hopsLeft--;
             transform.position = new Vector3(to.x, to.y, 0f);

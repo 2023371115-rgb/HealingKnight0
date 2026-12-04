@@ -21,6 +21,7 @@ namespace HealingKnight.Gameplay.Level
         private void OnEnemyDied(EnemyHealth enemy)
         {
             if (stats == null || enemy == null || enemy.Data == null) return;
+            if (!ArenaZone.ShouldAwardScore(enemy)) return;
             stats.AddScoreAt(stats.PointsForEnemy(enemy.Data.maxHealth), enemy.transform.position);
         }
     }

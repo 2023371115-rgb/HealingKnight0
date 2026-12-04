@@ -1,9 +1,13 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using HealingKnight.Core.Combat;
 using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Enemies;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace HealingKnight.Tests
 {
@@ -13,6 +17,57 @@ namespace HealingKnight.Tests
         private static IEnumerable<BombStyle> Styles()
         {
             foreach (BombStyle s in Enum.GetValues(typeof(BombStyle))) yield return s;
+        }
+
+        [UnityTest]
+        public IEnumerator CadenaYCorrientes_NoVuelvenADanarElMismoBlanco()
+        {
+            bool reloadDomain = !EditorSettings.enterPlayModeOptionsEnabled ||
+                (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableDomainReload) == 0;
+            yield return new EnterPlayMode(reloadDomain);
+
+            var data = ScriptableObject.CreateInstance<EnemyData>();
+            data.maxHealth = 100f;
+            var table = ScriptableObject.CreateInstance<EffectivenessTable>();
+            var antiviral = ScriptableObject.CreateInstance<MedicationData>();
+            antiviral.bombStyle = BombStyle.Cadena;
+            var anticoagulant = ScriptableObject.CreateInstance<MedicationData>();
+            anticoagulant.bombStyle = BombStyle.Corriente;
+            table.Set(data.threat, antiviral, Effectiveness.Effective);
+            table.Set(data.threat, anticoagulant, Effectiveness.Effective);
+
+            EnemyHealth first = MakeTarget(new Vector2(40f, 0f), 4f, data, table);
+            EnemyHealth next = MakeTarget(new Vector2(42.4f, 0f), 0.8f, data, table);
+            EnemyHealth currentTarget = MakeTarget(new Vector2(60f, 0f), 10f, data, table);
+            BombPayload.Detonate(new Vector2(40f, 0.9f), 10f, 2f, antiviral, 0, false);
+            BombPayload.Detonate(new Vector2(60f, 0.35f), 10f, 2f, anticoagulant, 0, false);
+
+            float deadline = Time.time + 0.85f;
+            while (Time.time < deadline) yield return null;
+
+            try
+            {
+                Assert.That(first.Health01, Is.EqualTo(0.90f).Within(0.001f));
+                Assert.That(next.Health01, Is.EqualTo(0.955f).Within(0.001f));
+                Assert.That(currentTarget.Health01, Is.EqualTo(0.885f).Within(0.001f));
+            }
+            finally
+            {
+                foreach (EnemyHealth target in new[] { first, next, currentTarget }) UnityEngine.Object.Destroy(target.gameObject);
+                foreach (ScriptableObject asset in new ScriptableObject[] { data, table, antiviral, anticoagulant }) UnityEngine.Object.Destroy(asset);
+            }
+
+            yield return new ExitPlayMode();
+        }
+
+        private static EnemyHealth MakeTarget(Vector2 position, float width, EnemyData data, EffectivenessTable table)
+        {
+            var go = new GameObject("Blanco de prueba");
+            go.transform.position = position;
+            var health = go.AddComponent<EnemyHealth>();
+            health.Configure(data, table);
+            go.AddComponent<Hurtbox>().SetBox(new Vector2(0f, 0.9f), new Vector2(width, 1.8f));
+            return health;
         }
 
         [Test]

@@ -164,7 +164,7 @@ namespace HealingKnight.Gameplay.Level
                 case Practice.Dash: return "Cruza la marca con un impulso {dash}.";
                 case Practice.Switch: return "Cambia de cápsula con {medicamento}.";
                 case Practice.Match: return "Diana bacteriana. Elige Antibiótico y dispara con {disparar}.";
-                case Practice.Parry: return "Mira el pulso y pulsa {escudo} justo al tocarte.";
+                case Practice.Parry: return "Mira al pulso. Cuando crezca y brille, mantén {escudo}.";
                 case Practice.Hide: return "Métete en el pliegue y agáchate con {abajo}.";
             }
             string effect;
@@ -184,6 +184,8 @@ namespace HealingKnight.Gameplay.Level
 
         private void TickPulse()
         {
+            const float speed = 3.4f;
+            const float contactRadius = 0.7f;
             Vector2 end = player.Motor.Center;
             Vector2 start = (Vector2)marker.transform.position + Vector2.right * 2.3f;
             if (!pulseRunning)
@@ -193,8 +195,12 @@ namespace HealingKnight.Gameplay.Level
                 pulse.transform.position = start;
                 pulse.enabled = pulseRunning = true;
             }
-            pulse.transform.position = Vector2.MoveTowards(pulse.transform.position, end, 3.4f * Time.deltaTime);
-            if (Vector2.Distance(pulse.transform.position, end) > 0.18f) return;
+            pulse.transform.position = Vector2.MoveTowards(pulse.transform.position, end, speed * Time.deltaTime);
+            float distance = Vector2.Distance(pulse.transform.position, end);
+            bool ready = distance <= contactRadius + speed * player.Config.parryWindow;
+            pulse.color = ready ? Color.white : Color.yellow;
+            pulse.transform.localScale = Vector3.one * (ready ? 0.65f : 0.38f);
+            if (distance > contactRadius) return;
             // Un pulso fallado se disipa sin invocar PlayerHealth.
             player.Shield.TryBlock(DamageInfo.Create(0f, DamageKind.Projectile, Team.Enemy, start));
             pulse.enabled = pulseRunning = false;

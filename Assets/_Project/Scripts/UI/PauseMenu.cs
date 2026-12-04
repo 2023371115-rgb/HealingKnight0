@@ -1,4 +1,5 @@
 using HealingKnight.Core.Flow;
+using HealingKnight.Gameplay.Final;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,7 +50,7 @@ namespace HealingKnight.UI
             Button voices = null;
             voices = CartoonUI.Button(column.transform, "Diálogos y voces", () => DialogueOptionsScreen.Open(() => UIFactory.Select(voices)),
                 size, new Color(0.3f, 0.62f, 0.55f), 32f);
-            CartoonUI.Button(column.transform, "Reiniciar nivel", GameSession.ReloadCurrentScene, size, CartoonUI.Red, 34f);
+            CartoonUI.Button(column.transform, "Reiniciar nivel", RestartLevel, size, CartoonUI.Red, 34f);
             CartoonUI.Button(column.transform, "Mapa del cuerpo", GameSession.GoToBodyMap, size, new Color(0.35f, 0.62f, 0.82f), 34f);
             CartoonUI.Button(column.transform, "Menú principal", GameSession.GoToMainMenu, size, new Color(0.57f, 0.34f, 0.61f), 34f);
 
@@ -63,6 +64,12 @@ namespace HealingKnight.UI
         }
 
         private Button pauseButton;
+
+        private static void RestartLevel()
+        {
+            HomunculusFight.ClearRetryCheckpoint();
+            GameSession.ReloadCurrentScene();
+        }
 
         private void Update()
         {

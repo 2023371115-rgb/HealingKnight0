@@ -1,6 +1,9 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using UnityEngine;
+
+[assembly: InternalsVisibleTo("HealingKnight.Tests.EditMode")]
 
 namespace HealingKnight.Core.Progression
 {
@@ -15,6 +18,7 @@ namespace HealingKnight.Core.Progression
         public const int SlotCount = 4;
         private const string OldFileName = "healingknight_save.json";
         private const string SlotKey = "healingknight_partida";
+        private static readonly object FileLock = new object();
 
         private static int activeSlot;   // 0 = aún no se lee de PlayerPrefs
 
@@ -45,14 +49,19 @@ namespace HealingKnight.Core.Progression
         public static bool SlotExists(int slot)
         {
             MigrateOldSave();
-            return File.Exists(SlotPath(slot));
+            string path = SlotPath(slot);
+            return File.Exists(path) || File.Exists(path + ".bak");
         }
 
         /// <summary>Cuándo se jugó por última vez esa partida (null si está vacía).</summary>
         public static DateTime? LastPlayed(int slot)
         {
             if (!SlotExists(slot)) return null;
-            try { return File.GetLastWriteTime(SlotPath(slot)); }
+            try
+            {
+                string path = SlotPath(slot);
+                return File.GetLastWriteTime(File.Exists(path) ? path : path + ".bak");
+            }
             catch { return null; }
         }
 
@@ -62,18 +71,7 @@ namespace HealingKnight.Core.Progression
         public static SaveData LoadSlot(int slot)
         {
             MigrateOldSave();
-            string path = SlotPath(slot);
-            try
-            {
-                if (!File.Exists(path)) return new SaveData();
-                SaveData data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
-                return data ?? new SaveData();
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"[SaveSystem] No se pudo leer la partida {slot}, se empieza de cero: {e.Message}");
-                return new SaveData();
-            }
+            return ReadFile(SlotPath(slot));
         }
 
         public static void Write(SaveData data)
@@ -81,12 +79,70 @@ namespace HealingKnight.Core.Progression
             if (data == null) return;
             try
             {
-                data.version = SaveData.CurrentVersion;
-                File.WriteAllText(FilePath, JsonUtility.ToJson(data, true));
+                WriteFile(FilePath, data);
             }
             catch (Exception e)
             {
                 Debug.LogError($"[SaveSystem] No se pudo guardar: {e.Message}");
+            }
+        }
+
+        internal static SaveData ReadFile(string path)
+        {
+            lock (FileLock)
+                return TryRead(path) ?? TryRead(path + ".bak") ?? new SaveData();
+        }
+
+        internal static void WriteFile(string path, SaveData data)
+        {
+            lock (FileLock)
+            {
+                string temporary = path + ".tmp";
+                string backup = path + ".bak";
+                data.version = SaveData.CurrentVersion;
+                File.WriteAllText(temporary, JsonUtility.ToJson(data, true));
+                if (ReadCandidate(temporary) == null) throw new IOException("El guardado temporal no se pudo verificar.");
+
+                // Cada movimiento se hace en la misma carpeta. Si la segunda operación se interrumpe,
+                // la partida anterior sigue en .bak. Una copia dañada nunca reemplaza el respaldo.
+                if (ReadCandidate(path) != null)
+                {
+                    File.Delete(backup);
+                    File.Move(path, backup);
+                }
+                else
+                {
+                    File.Delete(path);
+                }
+                File.Move(temporary, path);
+            }
+        }
+
+        private static SaveData TryRead(string path)
+        {
+            try
+            {
+                return ReadCandidate(path);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SaveSystem] No se pudo leer {Path.GetFileName(path)}: {e.Message}");
+                return null;
+            }
+        }
+
+        private static SaveData ReadCandidate(string path)
+        {
+            if (!File.Exists(path)) return null;
+            string json = File.ReadAllText(path);
+            try
+            {
+                SaveData data = JsonUtility.FromJson<SaveData>(json);
+                return data != null && data.completedLevels != null && data.formulas != null ? data : null;
+            }
+            catch (ArgumentException)
+            {
+                return null;
             }
         }
 
@@ -97,7 +153,12 @@ namespace HealingKnight.Core.Progression
             try
             {
                 string path = SlotPath(slot);
-                if (File.Exists(path)) File.Delete(path);
+                lock (FileLock)
+                {
+                    File.Delete(path + ".tmp");
+                    File.Delete(path + ".bak");
+                    File.Delete(path);
+                }
             }
             catch (Exception e)
             {
@@ -127,8 +188,11 @@ namespace HealingKnight.Core.Progression
                 string old = Path.Combine(Application.persistentDataPath, OldFileName);
                 if (!File.Exists(old)) return;
                 string first = SlotPath(1);
-                if (File.Exists(first)) return;
-                File.Move(old, first);
+                lock (FileLock)
+                {
+                    if (File.Exists(first) || File.Exists(first + ".bak") || !File.Exists(old)) return;
+                    File.Move(old, first);
+                }
                 Debug.Log("[SaveSystem] El guardado anterior ahora es la Partida 1.");
             }
             catch (Exception e)

@@ -165,6 +165,9 @@ namespace HealingKnight.Gameplay.Level
         /// </summary>
         public void ExcludeFromTimeRecords() => countsForRecords = false;
 
+        /// <summary>¿Este intento cuenta para el contrarreloj? (el HUD esconde el reloj si no).</summary>
+        public bool CanRecordTime => countsForRecords;
+
         /// <summary>
         /// Punto de regreso EXACTO mientras estás en una parte del nivel (el último recuerdo real que pisaste en el camino
         /// de memoria del hipocampo). Si mueres, reapareces ahí en vez del punto de regreso normal. 'owner' es quien lo

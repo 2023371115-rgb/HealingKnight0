@@ -66,7 +66,7 @@ MonoBehaviour:
   shieldBreakCooldown: 2.5
   shieldMoveSpeedMultiplier: 0.4
   shieldArcDegrees: 160
-  parryWindow: 0.2
+  parryWindow: 0.35
   genericMedications:
   - {fileID: 11400000, guid: 532c5a97e15eaa24c8852d8693871a24, type: 2}
   - {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}

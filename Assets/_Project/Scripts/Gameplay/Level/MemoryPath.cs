@@ -110,6 +110,7 @@ namespace HealingKnight.Gameplay.Level
                 else if (orbCooldown <= 0f && reveal <= 0f && (player.Position + Vector2.up * 0.9f - (Vector2)orb.position).sqrMagnitude < 1.3f * 1.3f)
                     Reveal();
                 CheckFakes(player);
+                RememberLanding(player);
             }
 
             if (reveal > 0f)
@@ -128,6 +129,32 @@ namespace HealingKnight.Gameplay.Level
                 bool back = t.broken <= 0f;
                 t.root.localScale = back ? Vector3.one : Vector3.one * Mathf.Clamp01(1f - t.broken / 1.6f) * 0.9f;
             }
+        }
+
+        private void RememberLanding(PlayerController player)
+        {
+            LevelManager level = LevelManager.Current;
+            if (level == null || !player.Motor.IsGrounded) return;
+
+            Vector2 feet = player.Position;
+            float lastX = firstX + (columns - 1) * spacing;
+            if (feet.x < firstX - width || feet.x > lastX + width)
+            {
+                level.ClearLocalCheckpoint(this);
+                return;
+            }
+
+            foreach (Tile tile in tiles)
+            {
+                if (!tile.real || !CodeSprites.Standing(player, tile.top, width)) continue;
+                level.SetLocalCheckpoint(this, tile.top + Vector2.up * 0.1f);
+                return;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (LevelManager.Current != null) LevelManager.Current.ClearLocalCheckpoint(this);
         }
 
         private void Reveal()

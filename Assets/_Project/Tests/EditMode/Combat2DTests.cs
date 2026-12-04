@@ -1,5 +1,8 @@
 using HealingKnight.Core.Combat2D;
+using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Movement;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace HealingKnight.Tests
@@ -91,6 +94,64 @@ namespace HealingKnight.Tests
         }
 
         // ---------------------------------------------------------------- choques
+
+        [Test]
+        public void Barrido_AtraviesaElCuadroPeroDetectaElBlanco()
+        {
+            var target = new Rect(0.4f, -0.1f, 0.04f, 0.2f);
+            Assert.IsTrue(HitMath.SweepCircleRect(Vector2.zero, Vector2.right, 0.1f, target, out float fraction));
+            Assert.That(fraction, Is.EqualTo(0.3f).Within(Eps));
+            Assert.IsFalse(HitMath.SweepCircleRect(new Vector2(0.31f, -0.19f), new Vector2(0.01f, 0f), 0.1f, target, out _));
+            Assert.IsTrue(HitMath.SweepCircleRect(new Vector2(0f, 0.15f), Vector2.right, 0.1f, target, out fraction));
+            Assert.That(fraction, Is.EqualTo(0.4f - Mathf.Sqrt(0.0075f)).Within(Eps));
+        }
+
+        [Test]
+        public void Capsula_RapidaSeDetieneEnParedFina()
+        {
+            var projectileObject = new GameObject("Proyectil de prueba");
+            var wall = new GameObject("Pared fina de prueba") { layer = PhysicsLayers.Ground };
+            try
+            {
+                var origin = new Vector2(20f, 30f);
+                wall.transform.position = origin + Vector2.right * 0.4f;
+                wall.AddComponent<BoxCollider2D>().size = new Vector2(0.04f, 2f);
+                Physics2D.SyncTransforms();
+
+                var projectile = projectileObject.AddComponent<Projectile>();
+                bool stopped = false;
+                projectile.Launch(new ProjectileShot
+                {
+                    origin = origin,
+                    direction = Vector2.right,
+                    speed = 21.6f,
+                    range = 5f,
+                    radius = 0.18f,
+                    groundMask = 1 << PhysicsLayers.Ground
+                }, _ => stopped = true);
+
+                projectile.Advance(1f / 30f);
+
+                Assert.IsTrue(stopped);
+                float contact = origin.x + 0.38f - 0.18f * 0.6f;
+                Assert.That(projectile.Position.x, Is.EqualTo(contact).Within(Physics2D.defaultContactOffset + Eps));
+            }
+            finally
+            {
+                Object.DestroyImmediate(projectileObject);
+                Object.DestroyImmediate(wall);
+            }
+        }
+
+        [Test]
+        public void Capsula_PrefabTieneSpriteImportado()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Projectiles/Capsule.prefab");
+            Assert.IsNotNull(prefab);
+            var renderer = prefab.GetComponentInChildren<SpriteRenderer>(true);
+            Assert.IsNotNull(renderer);
+            Assert.IsTrue(renderer.sprite != null, "El sprite serializado del prefab debe resolverse sin el respaldo de código.");
+        }
 
         [Test]
         public void Circulo_ToquesYFallos()

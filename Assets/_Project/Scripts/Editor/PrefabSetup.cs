@@ -53,6 +53,7 @@ namespace HealingKnight.EditorTools
         public void Run()
         {
             Capsule = LoadOrBuild<Projectile>($"{Folder}/Projectiles/Capsule.prefab", () => BuildProjectile("Capsule", new Vector2(0.55f, 0.28f)));
+            RepairCapsuleSprite(Capsule);
             EnemyProjectile = LoadOrBuild<Projectile>($"{Folder}/Projectiles/EnemyProjectile.prefab", () => BuildProjectile("EnemyProjectile", new Vector2(0.4f, 0.4f)));
             Bomb = LoadOrBuild<MedicineBomb>($"{Folder}/Projectiles/MedicineBomb.prefab", BuildBomb);
             Player = LoadOrBuild<PlayerController>($"{Folder}/Player/HealingKnight.prefab", BuildPlayer);
@@ -240,6 +241,23 @@ namespace HealingKnight.EditorTools
         }
 
         // ---------- Proyectiles ----------
+
+        private static void RepairCapsuleSprite(Projectile capsule)
+        {
+            SpriteRenderer renderer = capsule != null ? capsule.GetComponentInChildren<SpriteRenderer>(true) : null;
+            if (renderer != null && renderer.sprite != null) return;
+
+            Sprite sprite = PlaceholderArt.Capsule;
+            if (renderer == null || sprite == null)
+            {
+                Debug.LogError("[Healing Knight] La cápsula no tiene un SpriteRenderer o un sprite válido. Revisa su prefab y su importación.", capsule);
+                return;
+            }
+
+            renderer.sprite = sprite;
+            EditorUtility.SetDirty(renderer);
+            PrefabUtility.SavePrefabAsset(capsule.gameObject);
+        }
 
         private GameObject BuildProjectile(string name, Vector2 size)
         {

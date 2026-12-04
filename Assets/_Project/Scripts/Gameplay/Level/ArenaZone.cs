@@ -58,6 +58,9 @@ namespace HealingKnight.Gameplay.Level
         private int waveIndex = -1;
         private float waveTimer;
         private readonly List<EnemyHealth> alive = new List<EnemyHealth>();
+        private readonly Dictionary<EnemyHealth, (int wave, int slot, EnemyData summonedType)> scoreSlots = new Dictionary<EnemyHealth, (int wave, int slot, EnemyData summonedType)>();
+        private readonly HashSet<(int wave, int slot, EnemyData summonedType)> scoredSlots = new HashSet<(int wave, int slot, EnemyData summonedType)>();
+        private readonly Dictionary<EnemyData, int> summonCounts = new Dictionary<EnemyData, int>();
 
         public bool IsRunning => status == Status.Running;
 
@@ -81,6 +84,17 @@ namespace HealingKnight.Gameplay.Level
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => running.Clear();
 
+        private void OnDestroy() => running.Remove(this);
+
+        /// <summary>Cada puesto de una oleada puntúa una vez, aunque el jugador vuelva a intentar la arena.</summary>
+        internal static bool ShouldAwardScore(EnemyHealth enemy)
+        {
+            foreach (ArenaZone arena in running)
+                if (arena != null && arena.scoreSlots.TryGetValue(enemy, out var slot))
+                    return arena.scoredSlots.Add(slot);
+            return true;
+        }
+
         /// <summary>
         /// Un enemigo que nació en plena pelea (cocos del estafilococo, huevos y crías de oxiuro) cuenta para la arena
         /// donde aparece: no se desbloquea hasta acabar también con él.
@@ -92,7 +106,14 @@ namespace HealingKnight.Gameplay.Level
             foreach (ArenaZone a in running)
                 if (a != null && a.IsRunning && x >= a.leftBound - 2f && x <= a.rightBound + 2f)
                 {
+                    if (a.alive.Contains(enemy)) return;
                     a.alive.Add(enemy);
+                    if (enemy.Data != null)
+                    {
+                        a.summonCounts.TryGetValue(enemy.Data, out int slot);
+                        a.scoreSlots.Add(enemy, (a.waveIndex, slot, enemy.Data));
+                        a.summonCounts[enemy.Data] = slot + 1;
+                    }
                     return;
                 }
         }
@@ -124,6 +145,7 @@ namespace HealingKnight.Gameplay.Level
             status = Status.Running;
             if (!running.Contains(this)) running.Add(this);
             waveIndex = -1;
+            summonCounts.Clear();
             waveTimer = waves.Count > 0 ? waves[0].delayBefore : 0f;
             WalkableArea.Lock(leftBound, rightBound);
             GameplayEvents.RaiseArenaStarted(this);
@@ -133,6 +155,7 @@ namespace HealingKnight.Gameplay.Level
         private void SpawnWave(int index)
         {
             waveIndex = index;
+            summonCounts.Clear();
             Wave wave = waves[index];
             GameplayEvents.RaiseWaveStarted(this, index + 1, waves.Count);
 
@@ -161,6 +184,7 @@ namespace HealingKnight.Gameplay.Level
                         if (brain != null) brain.Configure(entry.data);
                     }
                     alive.Add(enemy);
+                    scoreSlots.Add(enemy, (waveIndex, n, null));
                 }
             }
 
@@ -172,6 +196,8 @@ namespace HealingKnight.Gameplay.Level
         {
             status = Status.Cleared;
             running.Remove(this);
+            scoreSlots.Clear();
+            scoredSlots.Clear();
             WalkableArea.Unlock();
             GameplayEvents.RaiseArenaCleared(this);
             if (!string.IsNullOrEmpty(clearMessage)) GameplayEvents.RaiseMessage(clearMessage);
@@ -186,6 +212,7 @@ namespace HealingKnight.Gameplay.Level
                 if (e != null) Destroy(e.gameObject);
             }
             alive.Clear();
+            scoreSlots.Clear();
 
             if (status == Status.Running)
             {

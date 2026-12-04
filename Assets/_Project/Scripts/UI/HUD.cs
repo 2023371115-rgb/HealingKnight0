@@ -277,7 +277,7 @@ namespace HealingKnight.UI
                 // Solo cuando ya terminaste el nivel alguna vez (hay récord que romper): la primera vez se juega sin presión.
                 LevelManager lm = LevelManager.Current;
                 bool hasRecord = GameSession.CurrentLevel != null && GameSession.Save.BestTime(GameSession.CurrentLevel.id) > 0f;
-                int secs = lm != null && hasRecord ? Mathf.FloorToInt(lm.Elapsed) : -1;
+                int secs = lm != null && lm.CanRecordTime && hasRecord ? Mathf.FloorToInt(lm.Elapsed) : -1;
                 if (secs != shownSeconds)
                 {
                     shownSeconds = secs;

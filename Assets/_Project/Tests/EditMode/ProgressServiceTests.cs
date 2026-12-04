@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using HealingKnight.Core.Progression;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,6 +12,42 @@ namespace HealingKnight.Tests
         private SystemData digestivo, respiratorio;
         private LevelData boca, estomago, traquea, secreto;
         private readonly List<Object> created = new List<Object>();
+
+        [Test]
+        public void Guardado_RecuperaRespaldoSiLaEscrituraSeInterrumpe()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "healing-knight-test-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, "partida.json");
+            try
+            {
+                var first = new SaveData();
+                first.MarkLevelCompleted("estomago");
+                SaveSystem.WriteFile(path, first);
+
+                var second = new SaveData();
+                second.MarkLevelCompleted("intestino");
+                SaveSystem.WriteFile(path, second);
+                Assert.IsTrue(SaveSystem.ReadFile(path).IsLevelCompleted("intestino"));
+
+                File.Delete(path);
+                File.WriteAllText(path + ".tmp", "{\"version\":");
+                Assert.IsTrue(SaveSystem.ReadFile(path).IsLevelCompleted("estomago"));
+
+                File.WriteAllText(path, "{\"version\":");
+                Assert.IsTrue(SaveSystem.ReadFile(path).IsLevelCompleted("estomago"));
+                SaveSystem.WriteFile(path, second);
+                Assert.IsTrue(SaveSystem.ReadFile(path).IsLevelCompleted("intestino"));
+                Assert.IsTrue(SaveSystem.ReadFile(path + ".bak").IsLevelCompleted("estomago"));
+            }
+            finally
+            {
+                File.Delete(path);
+                File.Delete(path + ".tmp");
+                File.Delete(path + ".bak");
+                Directory.Delete(folder);
+            }
+        }
 
         private T Make<T>() where T : ScriptableObject
         {

@@ -137,8 +137,9 @@ namespace HealingKnight.Gameplay.Combat
                     break;
                 case BombStyle.Corriente:
                     Sfx.EffectAt("Coagulo_Disuelve", at, 0.8f);
+                    var currentHits = new HashSet<Hurtbox>();
                     for (int i = 0; i < p.extras; i++)
-                        BloodCurrent.Create(at, i % 2 == 0 ? 1f : -1f, 7f, p.seconds, damage * p.extraDamage, radius * p.extraRadius, med, ground);
+                        BloodCurrent.Create(at, i % 2 == 0 ? 1f : -1f, 7f, p.seconds, damage * p.extraDamage, radius * p.extraRadius, med, ground, currentHits);
                     break;
             }
 
@@ -148,7 +149,7 @@ namespace HealingKnight.Gameplay.Combat
         }
 
         /// <summary>Estallido chico (bombitas, brincos, estallidos de más): su propia nubecita, poco temblor.</summary>
-        public static void Small(Vector2 at, float damage, float radius, MedicationData med, string sound = "Bomba_Explota")
+        public static void Small(Vector2 at, float damage, float radius, MedicationData med, string sound = "Bomba_Explota", HashSet<Hurtbox> alreadyHit = null)
         {
             Color color = med != null ? med.color : DefaultColor;
             Sfx.EffectAt(sound, at, 0.45f);
@@ -156,7 +157,7 @@ namespace HealingKnight.Gameplay.Combat
             Shake(0.08f, 0.12f);
             BlastFx.Spawn(at, radius, color, 0.9f, 1);
             ParticleFX.Burst(at, color, 0.9f);
-            Strike(at, damage, radius, 3f, med, hits, false);
+            Strike(at, damage, radius, 3f, med, hits, false, alreadyHit);
         }
 
         /// <summary>Le pega a un solo enemigo (lo que atraviesa la bomba que PERFORA, la corriente, el charco).</summary>
@@ -170,13 +171,14 @@ namespace HealingKnight.Gameplay.Combat
             return h.Damageable.ApplyDamage(info);
         }
 
-        private static void Strike(Vector2 at, float damage, float radius, float knockback, MedicationData med, List<Hurtbox> into, bool tellBosses)
+        private static void Strike(Vector2 at, float damage, float radius, float knockback, MedicationData med, List<Hurtbox> into, bool tellBosses, HashSet<Hurtbox> alreadyHit = null)
         {
             Hurtbox.QueryCircle(Team.Enemy, at, radius, into);
             for (int i = 0; i < into.Count; i++)
             {
                 Hurtbox h = into[i];
                 if (h == null || h.Damageable == null) continue;
+                if (alreadyHit != null && !alreadyHit.Add(h)) continue;
                 Hit(h, at, damage, knockback, med);
                 if (tellBosses) MedicineBomb.RaiseHit(h);
             }

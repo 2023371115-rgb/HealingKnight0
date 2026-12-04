@@ -20,6 +20,57 @@ namespace HealingKnight.Core.Combat2D
             return a.xMin <= b.xMax && a.xMax >= b.xMin && a.yMin <= b.yMax && a.yMax >= b.yMin;
         }
 
+        /// <summary>Primer contacto de un círculo en movimiento con un rectángulo, en fracción del trayecto.</summary>
+        public static bool SweepCircleRect(Vector2 from, Vector2 delta, float radius, Rect rect, out float fraction)
+        {
+            fraction = 0f;
+            if (CircleOverlapsRect(from, radius, rect)) return true;
+
+            float entry = 0f, exit = 1f;
+            if (!ClipAxis(from.x, delta.x, rect.xMin - radius, rect.xMax + radius, ref entry, ref exit) ||
+                !ClipAxis(from.y, delta.y, rect.yMin - radius, rect.yMax + radius, ref entry, ref exit)) return false;
+
+            Vector2 contact = from + delta * entry;
+            if ((contact.x >= rect.xMin && contact.x <= rect.xMax) ||
+                (contact.y >= rect.yMin && contact.y <= rect.yMax))
+            {
+                fraction = entry;
+                return true;
+            }
+
+            // En una esquina el contorno expandido es redondo. Con el primer punto de entrada
+            // fuera del círculo, todavía podemos alcanzar una cara o esa esquina más adelante.
+            float best = float.PositiveInfinity;
+            CheckCorner(from, delta, radius, new Vector2(rect.xMin, rect.yMin), ref best);
+            CheckCorner(from, delta, radius, new Vector2(rect.xMin, rect.yMax), ref best);
+            CheckCorner(from, delta, radius, new Vector2(rect.xMax, rect.yMin), ref best);
+            CheckCorner(from, delta, radius, new Vector2(rect.xMax, rect.yMax), ref best);
+            fraction = best;
+            return best <= 1f;
+        }
+
+        private static void CheckCorner(Vector2 from, Vector2 delta, float radius, Vector2 corner, ref float best)
+        {
+            Vector2 offset = from - corner;
+            float a = delta.sqrMagnitude;
+            float b = Vector2.Dot(offset, delta);
+            float c = offset.sqrMagnitude - radius * radius;
+            float discriminant = b * b - a * c;
+            if (a <= 0f || discriminant < 0f) return;
+            float t = (-b - Mathf.Sqrt(discriminant)) / a;
+            if (t >= 0f && t < best) best = t;
+        }
+
+        private static bool ClipAxis(float origin, float delta, float min, float max, ref float entry, ref float exit)
+        {
+            if (delta == 0f) return origin >= min && origin <= max;
+            float a = (min - origin) / delta;
+            float b = (max - origin) / delta;
+            entry = Mathf.Max(entry, Mathf.Min(a, b));
+            exit = Mathf.Min(exit, Mathf.Max(a, b));
+            return entry <= exit;
+        }
+
         /// <summary>Rectángulo a partir de un centro y un tamaño.</summary>
         public static Rect FromCenter(Vector2 center, Vector2 size)
         {

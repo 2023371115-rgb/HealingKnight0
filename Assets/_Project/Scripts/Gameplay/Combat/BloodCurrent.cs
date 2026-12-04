@@ -15,7 +15,7 @@ namespace HealingKnight.Gameplay.Combat
     {
         private static readonly Color Ink = new Color(0.17f, 0.05f, 0.09f, 1f);
 
-        private readonly List<Hurtbox> struck = new List<Hurtbox>(8);
+        private HashSet<Hurtbox> struck;
         private readonly List<Hurtbox> query = new List<Hurtbox>(8);
         private float dir, speed, left, total, damage, radius, trail, age;
         private MedicationData med;
@@ -23,7 +23,7 @@ namespace HealingKnight.Gameplay.Combat
         private Color color;
         private SpriteRenderer crestLine, crest, glow;
 
-        public static BloodCurrent Create(Vector2 at, float dir, float distance, float seconds, float damage, float radius, MedicationData med, LayerMask ground)
+        public static BloodCurrent Create(Vector2 at, float dir, float distance, float seconds, float damage, float radius, MedicationData med, LayerMask ground, HashSet<Hurtbox> sharedHits)
         {
             var go = new GameObject("Corriente");
             go.transform.position = new Vector3(at.x, at.y, 0f);
@@ -35,6 +35,7 @@ namespace HealingKnight.Gameplay.Combat
             c.radius = radius;
             c.med = med;
             c.ground = ground;
+            c.struck = sharedHits;
             c.color = med != null ? med.color : BombPayload.DefaultColor;
             // La ola: brillo del color del medicamento y una cresta redonda con contorno que va adelante.
             c.glow = CodeSprites.Add(go.transform, CodeSprites.Glow, c.color, 49, new Vector2(-c.dir * 0.35f, 0.3f), new Vector2(1.8f, 0.9f), "Brillo");
@@ -67,8 +68,7 @@ namespace HealingKnight.Gameplay.Combat
             for (int i = 0; i < query.Count; i++)
             {
                 Hurtbox h = query[i];
-                if (h == null || struck.Contains(h)) continue;
-                struck.Add(h);
+                if (h == null || !struck.Add(h)) continue;
                 BombPayload.Hit(h, c - new Vector2(dir, 0f), damage, 4f, med);
                 ParticleFX.Burst(h.Center, color, 0.8f);
             }
