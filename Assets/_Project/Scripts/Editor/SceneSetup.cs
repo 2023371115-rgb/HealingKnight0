@@ -2997,13 +2997,15 @@ namespace HealingKnight.EditorTools
         }
 
         /// <summary>
-        /// Surf del impulso nervioso sobre un hueco [fromX, toX]. El dibujo es Art/Nervioso/Impulso.png; si existen
-        /// Impulso01..NN.png, se animan. Los gérmenes flotantes usan el dibujo del meningococo.
+        /// Surf del impulso nervioso sobre un hueco [fromX, toX], por 'lanes' fibras paralelas (↑ ↓ cambia de fibra;
+        /// la de abajo es por donde te subes). El dibujo es Art/Nervioso/Impulso.png; si existen Impulso01..NN.png, se
+        /// animan. Los gérmenes flotantes usan el dibujo del meningococo.
         /// </summary>
-        private AxonSurf Surf(float fromX, float toX, float cruise, string message)
+        private AxonSurf Surf(float fromX, float toX, float cruise, string message, int lanes = 3)
         {
             AxonSurf surf = Node("SurfImpulso", fromX, FloorY).AddComponent<AxonSurf>();
             surf.Configure(fromX, toX, FloorY + 0.5f, FloorY, cruise, message);
+            surf.ConfigureLanes(lanes);
             var frames = new List<Sprite>();
             for (int i = 1; i <= 24; i++)
             {
@@ -3259,10 +3261,16 @@ namespace HealingKnight.EditorTools
 
         private void BuildMedula()
         {
-            // Rediseño 2 (370 u): la mecánica de la médula es SURFEAR EL IMPULSO NERVIOSO. Tres surfs largos (tutorial,
-            // medio y final a toda velocidad) separados por peleas, tormentas, arcos reflejos y conducción saltatoria.
-            // Ver LEEME "Médula".
-            BuildLevelBase(370f, new LevelStyle
+            // Rediseño 3 (588 u): la mecánica de la médula es SURFEAR EL IMPULSO NERVIOSO por TRES FIBRAS paralelas
+            // (↑ ↓ cambia de fibra). Tres surfs largos y más lentos (tutorial de 100 u a 5.5 u/s, medio de 130 u a 6.2 u/s
+            // y final de 150 u a 7 u/s) separados por peleas, tormentas, arcos reflejos y conducción saltatoria.
+            // Ver LEEME "Médula". Lo que va después de cada surf se recorre lo que creció el surf (d1, d2, d3).
+            const float s1 = 68f, len1 = 100f, len2 = 130f, len3 = 150f;
+            const float d1 = len1 - 50f;            // antes los surfs medían 50, 62 y 50
+            const float d2 = d1 + len2 - 62f;
+            const float d3 = d2 + len3 - 50f;
+            const float s2 = 189f + d1, s3 = 298f + d2;
+            BuildLevelBase(370f + d3, new LevelStyle
             {
                 background = new Color(0.05f, 0.02f, 0.12f),
                 wall = new Color(0.2f, 0.08f, 0.32f),
@@ -3280,8 +3288,8 @@ namespace HealingKnight.EditorTools
                 liquidOutline = new Color(0.03f, 0.08f, 0.2f, 1f),
                 liquidCrest = new Color(0.75f, 1f, 1f, 0.95f)
             }, "NODO: Sistema nervioso. Entraste por la médula espinal: la infección sube hacia el cerebro. Aquí se viaja SURFEANDO el impulso nervioso.",
-                new Vector2(30f, 3.5f), new Vector2(44f, 4f), new Vector2(68f, 50f), new Vector2(124f, 18f), new Vector2(182f, 4f),
-                new Vector2(189f, 62f), new Vector2(277f, 16f), new Vector2(298f, 50f));
+                new Vector2(30f, 3.5f), new Vector2(44f, 4f), new Vector2(s1, len1), new Vector2(124f + d1, 18f), new Vector2(182f + d1, 4f),
+                new Vector2(s2, len2), new Vector2(277f + d2, 16f), new Vector2(s3, len3));
 
             Platform(2f, 2.4f, 3f);
 
@@ -3306,90 +3314,154 @@ namespace HealingKnight.EditorTools
             Reflex(56.5f, 0f, 7f);
             SolidBlock(60f, 64f, FloorY + 5.6f);
 
-            // SURF 1 (tutorial): lesiones sueltas para saltar, neurotransmisores y una descarga para aprender a frenar.
-            Tip(65f, "SURF", "Súbete al IMPULSO NERVIOSO y surféalo por el axón. → ACELERA, ← FRENA, salta las LESIONES y recoge NEUROTRANSMISORES.", FloorY, Signpost.Kind.ArrowRight);
-            AxonSurf surf1 = Surf(68f, 118f, 9f, "¡SURF! → acelera, ← frena. Salta las LESIONES (placas sin mielina). Recoge los NEUROTRANSMISORES dorados.");
-            surf1.AddLine(73f, 77f, 4);
-            surf1.AddLesion(82f);
-            surf1.AddArc(80.5f, 83.5f, 4, 1.6f);
-            surf1.AddLesion(91f);
-            surf1.AddArc(89.5f, 92.5f, 4, 1.6f);
-            surf1.AddDischarge(100f, 2.4f, 1f);
-            surf1.AddLine(103f, 107f, 4);
-            surf1.AddLesion(111f, 1.2f);
-            surf1.AddArc(109.5f, 112.5f, 4, 1.8f);
-            Checkpoint(121f);
+            // SURF 1 (tutorial, 100 u a 5.5 u/s): primero cambiar de fibra, luego bloqueos, lesiones, una descarga en dos
+            // fibras, un germen, la mielina y un paso por en medio.
+            Tip(65f, "SURF", "Súbete al IMPULSO NERVIOSO: corre por TRES FIBRAS. ↑ ↓ cambia de fibra, → acelera, ← frena. Salta las LESIONES; los BLOQUEOS (con X roja) no se saltan: cámbiate de fibra.", FloorY, Signpost.Kind.ArrowRight);
+            AxonSurf surf1 = Surf(s1, s1 + len1, 5.5f, "¡SURF! ↑ ↓ cambia de fibra. → acelera, ← frena. Salta las LESIONES y esquiva los BLOQUEOS cambiándote de fibra.");
+            const float a = s1;
+            surf1.AddLine(a + 5f, a + 9f, 3, 0);
+            surf1.AddLine(a + 14f, a + 19f, 4, 1);          // ↑: súbete por los neurotransmisores
+            surf1.AddBlock(a + 24f, 1);                     // bloqueo: cámbiate de fibra
+            surf1.AddLine(a + 22f, a + 26f, 3, 2);
+            surf1.AddBlock(a + 33f, 2);
+            surf1.AddLine(a + 31f, a + 35f, 3, 1);          // ↓
+            surf1.AddLesion(a + 42f, 1f, 0);                // lesiones en las tres fibras: hay que saltar
+            surf1.AddLesion(a + 42.5f, 1f, 1);
+            surf1.AddLesion(a + 42f, 1f, 2);
+            surf1.AddArc(a + 40.5f, a + 44f, 4, 1.6f, 1);
+            surf1.AddDischarge(a + 53f, 2.4f, 1f, 0f, 0, 1); // descarga en las dos de abajo: súbete a la de arriba (o frena)
+            surf1.AddLine(a + 51f, a + 55f, 3, 2);
+            surf1.AddGerm(a + 62f, -1f, 2);                 // germen: dispárale (o sáltalo / cámbiate)
+            surf1.AddLine(a + 64f, a + 67f, 3, 2);
+            surf1.AddLine(a + 70f, a + 71f, 2, 2);          // escalera hacia abajo
+            surf1.AddLine(a + 73f, a + 74f, 2, 1);
+            surf1.AddLine(a + 76f, a + 77f, 2, 0);
+            surf1.AddMyelin(a + 80f, 0);                    // mielina: te protege del siguiente golpe
+            surf1.AddBlock(a + 86f, 0);                     // solo se pasa por en medio
+            surf1.AddBlock(a + 86f, 2);
+            surf1.AddLine(a + 84f, a + 88f, 3, 1);
+            surf1.AddLesion(a + 94f, 1.2f, 1);
+            surf1.AddArc(a + 92.5f, a + 96f, 4, 1.8f, 1);
+            Checkpoint(121f + d1);
 
             // Conducción saltatoria: los nodos de Ranvier se encienden en orden; solo el encendido es sólido.
-            Tip(121.5f, "SALTATORIA", "Conducción SALTATORIA: el impulso salta de nodo en nodo (nodos de Ranvier) y por eso es tan rápido. Solo el nodo ENCENDIDO es sólido: síguelo.");
-            SaltatoryAt(0.9f, new Vector2(125.5f, 1.8f), new Vector2(129f, 2.6f), new Vector2(132.5f, 1.8f), new Vector2(136f, 2.6f), new Vector2(139.5f, 1.8f));
-            Checkpoint(143f);
+            Tip(121.5f + d1, "SALTATORIA", "Conducción SALTATORIA: el impulso salta de nodo en nodo (nodos de Ranvier) y por eso es tan rápido. Solo el nodo ENCENDIDO es sólido: síguelo.");
+            SaltatoryAt(0.9f, new Vector2(125.5f + d1, 1.8f), new Vector2(129f + d1, 2.6f), new Vector2(132.5f + d1, 1.8f), new Vector2(136f + d1, 2.6f), new Vector2(139.5f + d1, 1.8f));
+            Checkpoint(143f + d1);
 
-            Arena("Arena_2_Poliovirus", 150f, 20f, "Poliovirus: sus disparos te paralizan un momento. Antiviral. La rabia muerde en ráfaga: Anticonvulsivo. ¡Pelea bajo la tormenta!",
+            Arena("Arena_2_Poliovirus", 150f + d1, 20f, "Poliovirus: sus disparos te paralizan un momento. Antiviral. La rabia muerde en ráfaga: Anticonvulsivo. ¡Pelea bajo la tormenta!",
                 W(0.6f, E(prefabs.Rabia, data.Rabia, 2), E(prefabs.Meningococo, data.Meningococo, 2, SpawnSide.Left)),
                 W(1.0f, E(prefabs.Poliovirus, data.Poliovirus, 2), E(prefabs.Rabia, data.Rabia, 1)));
-            Storm(146f, 169f);
-            Platform(153f, 2.4f, 2.6f);
-            Platform(159f, 3.8f, 2.6f);
-            Platform(165f, 2.4f, 2.6f);
-            Checkpoint(170f);
+            Storm(146f + d1, 169f + d1);
+            Platform(153f + d1, 2.4f, 2.6f);
+            Platform(159f + d1, 3.8f, 2.6f);
+            Platform(165f + d1, 2.4f, 2.6f);
+            Checkpoint(170f + d1);
 
             // Segundo arco reflejo sobre una pared y luego un hueco.
-            Reflex(173f, 0f, 7f);
-            SolidBlock(176f, 179.5f, FloorY + 5.8f);
-            Platform(184f, 2.4f, 1.6f);
+            Reflex(173f + d1, 0f, 7f);
+            SolidBlock(176f + d1, 179.5f + d1, FloorY + 5.8f);
+            Platform(184f + d1, 2.4f, 1.6f);
 
-            // SURF 2: gérmenes flotando (no saltes debajo... o dispárales), lesiones dobles y descargas más rápidas.
-            Tip(186.3f, "SURF 2", "Ahora hay GÉRMENES flotando: si saltas debajo te pegan. Dispárales mientras surfeas. Las descargas van más rápido.", FloorY, Signpost.Kind.Warning);
-            AxonSurf surf2 = Surf(189f, 251f, 11f, "¡Gérmenes en el axón! Dispárales o no saltes debajo de ellos.");
-            surf2.AddLesion(196f);
-            surf2.AddArc(194.5f, 197.5f, 4, 1.6f);
-            surf2.AddGerm(203f, 2.7f);
-            surf2.AddLine(201.5f, 204.5f, 3);
-            surf2.AddLesion(209f);
-            surf2.AddLesion(212.5f);
-            surf2.AddDischarge(218f, 1.8f, 0.8f);
-            surf2.AddArc(222.5f, 226f, 5, 2f);
-            surf2.AddGerm(230f, 2.6f);
-            surf2.AddLesion(234f, 1.2f);
-            surf2.AddDischarge(239f, 1.6f, 0.7f, 0.5f);
-            surf2.AddLine(241f, 244f, 3);
-            surf2.AddLesion(246f, 1.4f);
-            surf2.AddArc(244.5f, 248f, 4, 2.1f);
-            Checkpoint(254f);
+            // SURF 2 (130 u a 6.2 u/s): gérmenes que hay que reventar, descargas en dos fibras, una que cubre las tres
+            // (frena o acelera para pasarla apagada) y pasos obligados por una sola fibra.
+            Tip(186.3f + d1, "SURF 2", "Ahora hay GÉRMENES en las fibras: dispárales (detrás suele haber premio). Una DESCARGA cubre las tres fibras: frena o acelera para pasarla apagada.", FloorY, Signpost.Kind.Warning);
+            AxonSurf surf2 = Surf(s2, s2 + len2, 6.2f, "¡Gérmenes en las fibras! Dispárales o cámbiate de fibra. Las descargas no se saltan.");
+            const float b = s2;
+            surf2.AddLine(b + 5f, b + 9f, 3, 0);
+            surf2.AddBlock(b + 14f, 0);
+            surf2.AddLine(b + 12f, b + 16f, 3, 1);
+            surf2.AddGerm(b + 23f, -1f, 1);                 // dispárale: detrás hay premio
+            surf2.AddLine(b + 25f, b + 28f, 3, 1);
+            surf2.AddBlock(b + 33f, 0);
+            surf2.AddLesion(b + 33f, 1f, 1);
+            surf2.AddLesion(b + 33.5f, 1.1f, 2);
+            surf2.AddArc(b + 31.5f, b + 35f, 4, 1.7f, 2);
+            surf2.AddDischarge(b + 43f, 2f, 0.9f, 0f, 1, 2);
+            surf2.AddLine(b + 41f, b + 45f, 3, 0);
+            surf2.AddMyelin(b + 52f, 1);
+            surf2.AddGerm(b + 54f, -1f, 0);
+            surf2.AddGerm(b + 55f, -1f, 2);
+            surf2.AddBlock(b + 63f, 1);                     // solo la de abajo... y con una lesión
+            surf2.AddBlock(b + 63f, 2);
+            surf2.AddLesion(b + 66.5f, 1f, 0);
+            surf2.AddArc(b + 65f, b + 68.5f, 4, 1.6f, 0);
+            surf2.AddDischarge(b + 75f, 1.8f, 0.8f, 0.4f, 0, 1);
+            surf2.AddGerm(b + 78f, -1f, 2);
+            surf2.AddLine(b + 85f, b + 86f, 2, 0);          // escalera hacia arriba
+            surf2.AddLine(b + 88f, b + 89f, 2, 1);
+            surf2.AddLine(b + 91f, b + 92f, 2, 2);
+            surf2.AddLesion(b + 97f, 1f, 0);
+            surf2.AddLesion(b + 98f, 1.1f, 1);
+            surf2.AddLesion(b + 97f, 1f, 2);
+            surf2.AddArc(b + 95.5f, b + 99f, 4, 1.7f, 2);
+            surf2.AddDischarge(b + 108f, 2.2f, 0.9f, 0.2f, 0, 2);   // en las tres: pásala apagada
+            surf2.AddLine(b + 111f, b + 114f, 3, 1);
+            surf2.AddBlock(b + 120f, 0);
+            surf2.AddBlock(b + 120f, 1);
+            surf2.AddLine(b + 118f, b + 122f, 3, 2);
+            surf2.AddArc(b + 124f, b + 128f, 4, 1.8f, 2);
+            Checkpoint(254f + d2);
 
             // Ganglio de la raíz dorsal: donde se esconde el virus de la varicela y regresa como herpes zóster.
-            Tip(254.5f, "GANGLIO", "GANGLIO de la raíz dorsal: aquí se esconde el virus de la VARICELA por años y puede volver como HERPES ZÓSTER (culebrilla). Antiviral.");
-            Arena("Arena_3_Ganglio", 258f, 18f, "¡Herpes zóster despertó en el ganglio! Antiviral. El meningococo cruza rápido: Antibiótico.",
+            Tip(254.5f + d2, "GANGLIO", "GANGLIO de la raíz dorsal: aquí se esconde el virus de la VARICELA por años y puede volver como HERPES ZÓSTER (culebrilla). Antiviral.");
+            Arena("Arena_3_Ganglio", 258f + d2, 18f, "¡Herpes zóster despertó en el ganglio! Antiviral. El meningococo cruza rápido: Antibiótico.",
                 W(0.6f, E(prefabs.Herpes, data.Herpes, 2), E(prefabs.Meningococo, data.Meningococo, 1, SpawnSide.Left)),
                 W(1.0f, E(prefabs.Herpes, data.Herpes, 1), E(prefabs.Poliovirus, data.Poliovirus, 2), E(prefabs.Rabia, data.Rabia, 1, SpawnSide.Left)));
-            Platform(261f, 2.4f, 2.6f);
-            Platform(267f, 3.8f, 2.6f);
-            Checkpoint(274f);
+            Platform(261f + d2, 2.4f, 2.6f);
+            Platform(267f + d2, 3.8f, 2.6f);
+            Checkpoint(274f + d2);
 
             // Saltatoria rápida: el impulso ya va con prisa (nodos más seguidos) sobre un hueco largo.
-            Tip(274.5f, "MÁS RÁPIDO", "Fibras más gruesas = impulso más rápido: ahora los nodos se encienden más seguido. ¡No te quedes atrás!", FloorY, Signpost.Kind.Warning);
-            SaltatoryAt(0.7f, new Vector2(279f, 1.8f), new Vector2(282.5f, 2.6f), new Vector2(286f, 1.8f), new Vector2(289.5f, 2.6f), new Vector2(292.5f, 1.8f));
-            Checkpoint(295f);
+            Tip(274.5f + d2, "MÁS RÁPIDO", "Fibras más gruesas = impulso más rápido: ahora los nodos se encienden más seguido. ¡No te quedes atrás!", FloorY, Signpost.Kind.Warning);
+            SaltatoryAt(0.7f, new Vector2(279f + d2, 1.8f), new Vector2(282.5f + d2, 2.6f), new Vector2(286f + d2, 1.8f), new Vector2(289.5f + d2, 2.6f), new Vector2(292.5f + d2, 1.8f));
+            Checkpoint(295f + d2);
 
-            // SURF 3 (final): a toda velocidad rumbo al cerebro. Todo junto y más seguido.
-            Tip(295.5f, "¡A TODA VELOCIDAD!", "Último surf: fibras gruesas con mucha mielina = el impulso más rápido. Lesiones, gérmenes y descargas seguidos. ¡Al cerebro!", FloorY, Signpost.Kind.Warning);
-            AxonSurf surf3 = Surf(298f, 348f, 13f, "¡A toda velocidad! Frena antes de las descargas si hace falta.");
-            surf3.AddLesion(304f);
-            surf3.AddArc(302.5f, 305.5f, 4, 1.7f);
-            surf3.AddGerm(309f, 2.7f);
-            surf3.AddDischarge(313f, 1.5f, 0.6f);
-            surf3.AddLesion(317f);
-            surf3.AddLesion(320f, 1.2f);
-            surf3.AddArc(318f, 321.5f, 5, 2.2f);
-            surf3.AddGerm(324.5f, 2.5f);
-            surf3.AddDischarge(329f, 1.4f, 0.6f, 0.3f);
-            surf3.AddLesion(333f, 1.3f);
-            surf3.AddLine(335.5f, 337f, 3);
-            surf3.AddDischarge(339f, 1.3f, 0.55f, 0.8f);
-            surf3.AddLesion(343f, 1.4f);
-            surf3.AddArc(341.5f, 345.5f, 5, 2.3f);
-            Checkpoint(351f);
+            // SURF 3 (final, 150 u a 7 u/s): rumbo al cerebro, todo junto y más seguido.
+            Tip(295.5f + d2, "¡AL CEREBRO!", "Último surf: fibras gruesas con mucha mielina = el impulso más rápido. Bloqueos, lesiones, gérmenes y descargas seguidos. Junta la MIELINA: te protege de un golpe.", FloorY, Signpost.Kind.Warning);
+            AxonSurf surf3 = Surf(s3, s3 + len3, 7f, "¡Último surf! Lee las fibras con tiempo: cámbiate antes de los bloqueos y frena antes de las descargas.");
+            const float c = s3;
+            surf3.AddLine(c + 5f, c + 9f, 3, 1);
+            surf3.AddLesion(c + 15f, 1.1f, 0);              // tres caminos: saltar, cámbiate o dispárale
+            surf3.AddBlock(c + 15f, 1);
+            surf3.AddGerm(c + 16f, -1f, 2);
+            surf3.AddDischarge(c + 25f, 1.6f, 0.7f, 0f, 0, 1);
+            surf3.AddLine(c + 23f, c + 27f, 3, 2);
+            surf3.AddBlock(c + 36f, 1);                     // de la de arriba a la de abajo
+            surf3.AddBlock(c + 36f, 2);
+            surf3.AddLine(c + 34f, c + 38f, 3, 0);
+            surf3.AddGerm(c + 43f, -1f, 0);
+            surf3.AddLesion(c + 44f, 1.1f, 1);
+            surf3.AddDischarge(c + 44f, 1.5f, 0.6f, 0.3f, 2);
+            surf3.AddMyelin(c + 51f, 1);
+            surf3.AddBlock(c + 55f, 0);
+            surf3.AddBlock(c + 55f, 2);
+            surf3.AddLesion(c + 63f, 1f, 0);
+            surf3.AddLesion(c + 63.5f, 1.2f, 1);
+            surf3.AddLesion(c + 63f, 1f, 2);
+            surf3.AddArc(c + 61.5f, c + 65f, 4, 1.8f, 1);
+            surf3.AddDischarge(c + 73f, 1.4f, 0.6f, 0.5f, 1, 2);
+            surf3.AddGerm(c + 76f, -1f, 0);
+            surf3.AddBlock(c + 84f, 0);
+            surf3.AddBlock(c + 84f, 1);
+            surf3.AddGerm(c + 87f, -1f, 2);
+            surf3.AddLine(c + 92f, c + 93f, 2, 2);          // escalera hacia abajo
+            surf3.AddLine(c + 95f, c + 96f, 2, 1);
+            surf3.AddLine(c + 98f, c + 99f, 2, 0);
+            surf3.AddBlock(c + 106f, 0);
+            surf3.AddDischarge(c + 107f, 1.3f, 0.55f, 0.8f, 1);
+            surf3.AddLesion(c + 108f, 1.2f, 2);
+            surf3.AddDischarge(c + 117f, 1.6f, 0.6f, 0.1f, 0, 2);   // en las tres: a tiempo
+            surf3.AddLine(c + 120f, c + 123f, 3, 1);
+            surf3.AddBlock(c + 128f, 1);
+            surf3.AddBlock(c + 128f, 2);
+            surf3.AddLesion(c + 131f, 1.1f, 0);
+            surf3.AddArc(c + 129.5f, c + 133f, 4, 1.7f, 0);
+            surf3.AddMyelin(c + 137f, 1);
+            surf3.AddGerm(c + 141f, -1f, 0);
+            surf3.AddGerm(c + 142f, -1f, 2);
+            surf3.AddArc(c + 143.5f, c + 147.5f, 5, 2f, 1);
+            Checkpoint(351f + d3);
         }
 
         private void BuildCerebro()
@@ -5964,21 +6036,24 @@ namespace HealingKnight.EditorTools
                 136f, 160f, new Vector2(138f, FloorY + 0.1f), 1.5f, data.HomunculoSemilla, new Color(0.62f, 1f, 0.3f), "Fondo_Estomago",
                 new Vector2(147.8f, FloorY + 11.4f)));
 
-            // ---------- Sala 3 (fase 2): MÉDULA · surfea el impulso hasta la semilla ----------
+            // ---------- Sala 3 (fase 2): MÉDULA · surfea el impulso por las 3 fibras hasta la semilla ----------
             LoadLevelTissue("Medula");
             FloorSegment("Medula_Piso1", 174f, 184f);
-            FloorSegment("Medula_Piso2", 208f, 220f);
-            AxonSurf surf = Surf(184f, 208f, 10f, "¡SURF! → acelera, ← frena. La semilla está del otro lado.");
-            surf.AddLine(186.5f, 189.5f, 3);
-            surf.AddLesion(192f);
-            surf.AddArc(190.5f, 193.5f, 4, 1.6f);
-            surf.AddDischarge(198f, 2.2f, 0.9f);
-            surf.AddLine(200f, 203f, 3);
-            surf.AddLesion(205f, 1.2f);
+            FloorSegment("Medula_Piso2", 214f, 226f);
+            AxonSurf surf = Surf(184f, 214f, 5.5f, "¡SURF! ↑ ↓ cambia de fibra, → acelera, ← frena. La semilla está del otro lado.");
+            surf.AddLine(188f, 191f, 3, 1);
+            surf.AddBlock(195f, 1);
+            surf.AddLine(193f, 197f, 3, 2);
+            surf.AddDischarge(202f, 2.2f, 0.9f, 0f, 0, 1);
+            surf.AddLesion(204f, 1f, 2);
+            surf.AddArc(202.5f, 206f, 4, 1.6f, 2);
+            surf.AddBlock(210f, 0);
+            surf.AddBlock(210f, 2);
+            surf.AddLine(208f, 212f, 3, 1);
             rooms.Add(Room(MetastasisRoom.Kind.Spine, "MÉDULA",
-                "NODO: La semilla está del otro lado de la MÉDULA. ¡Surfea el impulso nervioso!",
-                176f, 218f, new Vector2(178f, FloorY + 0.1f), 1.5f, data.HomunculoSemilla, new Color(1f, 0.85f, 0.3f), "Fondo_Medula",
-                new Vector2(214f, FloorY)));
+                "NODO: La semilla está del otro lado de la MÉDULA. ¡Surfea el impulso por las fibras!",
+                176f, 224f, new Vector2(178f, FloorY + 0.1f), 1.5f, data.HomunculoSemilla, new Color(1f, 0.85f, 0.3f), "Fondo_Medula",
+                new Vector2(220f, FloorY)));
 
             // ---------- Sala 4 (fase 2): ARTERIA · otra vez en la nanocápsula ----------
             LoadLevelTissue("Arteria");

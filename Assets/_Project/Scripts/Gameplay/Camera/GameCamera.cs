@@ -42,8 +42,16 @@ namespace HealingKnight.Gameplay.CameraSystem
         /// <summary>Giro de la cámara en grados mientras hay Override (el vuelo hacia arriba gira la cámara -90°).</summary>
         public static System.Func<float> RollOverride;
 
+        /// <summary>
+        /// Lo pide el surf del impulso (AxonSurf) mientras lo vas montando: ExtraLookAhead = cuánto más se adelanta la
+        /// cámara (para ver venir los obstáculos) y HoldY = una altura fija donde se ven las 3 fibras (solo sube si
+        /// saltas muy alto). 0 / null = normal.
+        /// </summary>
+        public static float ExtraLookAhead;
+        public static float? HoldY;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { Override = null; RollOverride = null; }
+        private static void ResetStatics() { Override = null; RollOverride = null; ExtraLookAhead = 0f; HoldY = null; }
 
 #if HK_CINEMACHINE
         private CinemachineBrain brain;
@@ -134,8 +142,10 @@ namespace HealingKnight.Gameplay.CameraSystem
             float targetY = fixedY;
             if (player != null)
             {
-                targetX = player.Position.x + player.Motor.Facing * lookAhead;
-                if (player.Position.y > fixedY - 2.5f + riseThreshold)
+                targetX = player.Position.x + player.Motor.Facing * (lookAhead + ExtraLookAhead);
+                if (HoldY.HasValue)
+                    targetY = Mathf.Max(HoldY.Value, player.Position.y - 2.2f);
+                else if (player.Position.y > fixedY - 2.5f + riseThreshold)
                     targetY = player.Position.y + 2.5f - riseThreshold;
             }
 

@@ -80,7 +80,7 @@ La tabla de efectividad no cambia: el estilo se suma a lo de siempre (el medicam
 - **El macrófago del Bazo come gérmenes** (`MacrophageChase.EatEnemies`): se come a los que alcanza (fagocitosis);
   llévalo hacia ellos.
 - **Surf con combos** (`AxonSurf`): neurotransmisores seguidos (sin dejar pasar 1.2 s) multiplican los puntos hasta
-  x5; caer en la tabla después de un salto da un acelerón de 0.7 s. Un golpe corta el combo.
+  x5; caer en la tabla después de un salto da 10 puntos. Un golpe corta el combo. Ahora son 3 fibras (ver "Médula").
 - **NODO con personalidad** (`NodoQuips`, uno por nivel): comenta a cada jefe al aparecer y te avisa cuando tienes poca
   vida (cada 45 s como máximo).
 - **Contrarreloj:** desde que ya terminaste un nivel (hay récord que romper), el HUD muestra el TIEMPO del nivel (la pausa no cuenta, `LevelManager.Elapsed`). Al terminar dice tu
@@ -321,15 +321,26 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
   - La de abajo es fácil, pero está llena de CO₂.
 - Al final hay un **viaje en glóbulo rojo** por un capilar (arte `GloboRojo.png`). El glóbulo espera a que te subas.
 
-**Médula (370): la mecánica es SURFEAR el impulso nervioso** (`AxonSurf`).
-- **Surf:** te subes al impulso (un rayo que corre por el axón) y vas pegado a él sobre un hueco largo; saltas y caes
-  en la tabla. → acelera, ← frena. Si te caes, regresas al inicio del surf.
+**Médula (588): la mecánica es SURFEAR el impulso nervioso por TRES FIBRAS** (`AxonSurf`).
+- **Surf:** te subes al impulso (un rayo que corre por el axón) en la fibra de abajo y vas pegado a él sobre un hueco
+  largo; saltas y caes en la tabla. **↑ / ↓ te cambia de fibra** (un brinquito guiado de 0.2 s: no te puedes caer; si
+  presionas dos veces seguidas, sube o baja dos). → acelera, ← frena. Mientras surfeas, abajo ya no te encoge y no hay
+  dash. Solo te pega lo que está en **tu** fibra. La cámara se queda a una altura donde se ven las tres fibras y mira
+  más adelante. Si te caes, regresas al inicio del surf.
   - **Lesiones** (placas sin mielina, como en la esclerosis múltiple): hay que saltarlas.
-  - **Gérmenes flotantes:** te pegan si saltas debajo; se revientan con tus disparos.
-  - **Descargas:** columnas de rayo que se prenden y apagan (con aviso); se cruzan frenando o acelerando.
-  - **Neurotransmisores** dorados: puntos (25 c/u, +500 si juntas todos) y cada 5 te curan un poco.
+  - **Bloqueos de conducción** (la fibra cortada, con una X roja): no se saltan; cámbiate de fibra.
+  - **Gérmenes** a la altura del pecho: dispárales (100 puntos), sáltalos o cámbiate de fibra.
+  - **Descargas:** columnas de rayo en una, dos o las tres fibras que se prenden y apagan (con aviso). No se saltan:
+    cámbiate a una fibra libre o, si cubre las tres, frena o acelera para pasarla apagada.
+  - **Neurotransmisores** dorados: puntos (25 c/u, combo hasta x5, +500 si juntas todos) y cada 5 te curan un poco.
+  - **Vaina de mielina** (cápsula lila): te protege del siguiente golpe (la mielina aísla el axón).
+  - Caer en la tabla después de un salto da 10 puntos (ya no acelera: costaba controlarlo).
   - Al final, la **sinapsis** te avienta a tierra firme.
-  - Tres surfs: tutorial (9 u/s), medio (11 u/s, con gérmenes) y final (13 u/s, todo junto).
+  - Tres surfs más largos y lentos: tutorial (100 u a 5.5 u/s, ≈18 s), medio (130 u a 6.2 u/s, con gérmenes y una
+    descarga en las tres fibras) y final (150 u a 7 u/s, todo junto). Antes eran de 50-62 u a 9, 11 y 13 u/s con
+    acelerones. Se puede ir de 0.6 a 1.3 veces el crucero. La sala de la Médula del jefe final tiene uno corto (30 u).
+  - Se armaron y probaron con un bot (simula las mismas reglas y empieza a distintas horas para las descargas): pasa
+    los cuatro sin golpes. Entre dos cambios obligados de fibra siempre hay al menos ~0.8 s de sobra.
 - **El rayo se ve como rayo:** `LightningBolt` dibuja zigzags que cambian varias veces por segundo (con ramitas y
   resplandor), más chispas (`ParticleFX.Kind.Electric`). Lo usan el impulso y las tormentas. Si existen
   `Art/Nervioso/Impulso01..NN.png`, el impulso los anima.
@@ -717,7 +728,7 @@ limpias, se transforma en la fase siguiente.
 |---|---|---|
 | 1 | Pulmón | La tos te avienta a los huecos: cúbrete bajo los anillos de cartílago. |
 | 1 | Estómago | El ácido sube: trepa los pliegues hasta la semilla de arriba. |
-| 2 | Médula | Surf del impulso nervioso hasta la semilla del otro lado. |
+| 2 | Médula | Surf del impulso nervioso por las 3 fibras hasta la semilla del otro lado. |
 | 2 | Arteria | Otra vez en la nanocápsula: trombos y 3 nódulos flotando. |
 | 3 | Hipocampo | Camino de memoria (puzle, la semilla no dispara). |
 | 3 | Amígdalas | Semilla **acorazada**: tus linfocitos la marcan y ahí le pegas; suelta clones. |

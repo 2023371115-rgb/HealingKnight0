@@ -107,6 +107,8 @@ namespace HealingKnight.Gameplay.Player
         public bool Swinging { get; set; }
         /// <summary>Cargando algo (antígeno): va lento y no dispara ni lanza bombas.</summary>
         public bool Carrying { get; set; }
+        /// <summary>Surfeando el impulso nervioso (AxonSurf): abajo cambia de fibra en vez de encogerte y no hay dash.</summary>
+        public bool Surfing { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -208,7 +210,7 @@ namespace HealingKnight.Gameplay.Player
             locked = input.LockHeld && !shielding;
 
             // Encogerse (abajo: solo en el suelo y sin fijar; fijado, abajo apunta en diagonal abajo).
-            SetCrouch(motor.IsGrounded && move.y < -0.5f && !shielding && !locked);
+            SetCrouch(motor.IsGrounded && move.y < -0.5f && !shielding && !locked && !Surfing);
 
             // Hacia dónde mira.
             if (Mathf.Abs(move.x) > 0.3f) motor.SetFacing(move.x > 0f ? 1 : -1);
@@ -344,7 +346,7 @@ namespace HealingKnight.Gameplay.Player
 
         private bool CanDash(bool shielding)
         {
-            if (shielding || Carrying || Swinging || Time.time < dashReadyAt || config.dashDuration <= 0f) return false;
+            if (shielding || Carrying || Swinging || Surfing || Time.time < dashReadyAt || config.dashDuration <= 0f) return false;
             return motor.IsGrounded || airDashesUsed < config.airDashes;
         }
 
@@ -457,6 +459,7 @@ namespace HealingKnight.Gameplay.Player
         public void Respawn(Vector2 position)
         {
             EndDash();
+            Surfing = false;
             motor.Teleport(position);
             motor.SetFacing(1);
             lastSafePosition = position;
