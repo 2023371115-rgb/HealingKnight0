@@ -8153,6 +8153,7 @@ MonoBehaviour:
     width: 200
     height: 20
   playerPrefab: {fileID: 425968063554487341, guid: 54dcd2a663cdadd44aba32f91b3352fc, type: 3}
+  entranceLessons: 3
   spawnPoint: {x: -7, y: 0.05}
   respawnDelay: 1.5
   exitX: 186
@@ -8163,7 +8164,7 @@ MonoBehaviour:
   levelMedication: {fileID: 0}
   replacesMedication: {fileID: 0}
   stats: {fileID: 11400000, guid: ef0f385d50cc30c48beabfe334ca0bc0, type: 2}
-  introMessage: "NODO: Est\xE1s en el est\xF3mago. Mu\xE9vete con {mover}, salta con {saltar} y dispara con {disparar}. Mant\xE9n {fijar} para quedarte quieto y apuntar a donde quieras; {dash} hace un dash."
+  introMessage: "NODO: Est\xE1s en el est\xF3mago. Mu\xE9vete con {mover}, salta con {saltar} y dispara con {disparar}."
   completeMessage: "\xA1ZONA DESINFECTADA!"
 --- !u!4 &715184048
 Transform:
@@ -21920,7 +21921,7 @@ MonoBehaviour:
       side: 1
     delayBefore: 1
   effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
-  startMessage: "NODO: \xA1Una colonia de H. pylori! Destruye a la MADRE o no dejar\xE1 de soltar cr\xEDas. La H. pylori turquesa neutraliza el \xE1cido: cerca de ella no te quema. Escudo: {escudo}; justo antes del golpe = PARRY."
+  startMessage: "NODO: \xA1Una colonia de H. pylori! Destruye a la MADRE o no dejar\xE1 de soltar cr\xEDas. La H. pylori turquesa neutraliza el \xE1cido: cerca de ella no te quema."
   clearMessage: "\xA1AVANZA!"
 --- !u!4 &1832903740
 Transform:
@@ -23316,7 +23317,7 @@ MonoBehaviour:
       side: 0
     delayBefore: 0.8
   effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
-  startMessage: "H. pylori: una bacteria que se entierra en el moco y sale debajo de ti (enterrada no le haces da\xF1o). Cambia de c\xE1psula con {medicamento} hasta encontrar la que funciona."
+  startMessage: "H. pylori: una bacteria que se entierra en el moco y sale debajo de ti (enterrada no le haces da\xF1o)."
   clearMessage: "\xA1AVANZA!"
 --- !u!4 &1950082879
 Transform:

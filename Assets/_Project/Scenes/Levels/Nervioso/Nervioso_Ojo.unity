@@ -1308,7 +1308,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Level.Signpost
   kind: 1
   label: SIGILO
-  message: "Ese VIGILANTE es un macr\xF3fago del ojo. Si te ve en su cono de luz, sube la inflamaci\xF3n. Ag\xE1chate ({abajo}) detr\xE1s de los pliegues."
+  message: "Ese VIGILANTE es un macr\xF3fago del ojo. Si te ve en su cono de luz, sube la inflamaci\xF3n. Los pliegues cortan su l\xEDnea de visi\xF3n."
   board: {fileID: 493216340}
   labelCenter: {x: 0, y: 1.2664946}
   labelSize: {x: 1.4699999, y: 0.4329896}
@@ -5837,6 +5837,7 @@ MonoBehaviour:
     width: 210
     height: 20
   playerPrefab: {fileID: 425968063554487341, guid: 54dcd2a663cdadd44aba32f91b3352fc, type: 3}
+  entranceLessons: 6
   spawnPoint: {x: -7, y: 0.05}
   respawnDelay: 1.5
   exitX: 196

@@ -20,6 +20,8 @@ namespace HealingKnight.Gameplay.Level
         [Header("Límites del nivel (X = largo; yMin = caída al vacío)")]
         [SerializeField] private Rect levelBounds = new Rect(-10f, -6f, 60f, 20f);
 
+        public PracticeGate.Lessons entranceLessons;
+
         [Header("Jugador")]
         [SerializeField] private PlayerController playerPrefab;
         [SerializeField] private Vector2 spawnPoint = new Vector2(-7f, 0.1f);
@@ -121,6 +123,7 @@ namespace HealingKnight.Gameplay.Level
             foreach (ArenaZone a in arenas) a.Cleared += OnArenaCleared;
 
             if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
+            PracticeGate.Create(player, spawnPoint, entranceLessons);
         }
 
         private float lastSafeY = float.NaN;

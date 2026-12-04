@@ -273,6 +273,8 @@ namespace HealingKnight.Gameplay.Flight
             bool blocked = input.Blocked;
             Shrunk = !blocked && input.LockHeld;
             Vector2 move = blocked ? Vector2.zero : input.Move;
+            if (Mathf.Abs(move.y) > 0.3f && Mathf.Abs(motor.Velocity.y - scroll.y) > 0.5f)
+                PracticeHistory.Used(Practice.Flight);
             if (move.sqrMagnitude > 1f) move.Normalize();
             // Con la cámara girada (vuelo hacia arriba), "arriba" en el control es "adelante" en el mundo.
             if (route != null) move = route.ScreenToWorld(move);

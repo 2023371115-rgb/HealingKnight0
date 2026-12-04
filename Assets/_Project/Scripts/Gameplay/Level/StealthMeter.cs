@@ -54,7 +54,7 @@ namespace HealingKnight.Gameplay.Level
         /// <summary>Ruido de una vez (pisar una célula, disparar).</summary>
         public void Noise(float amount)
         {
-            if (Alerted) return;
+            if (Alerted || PracticeGate.Active != null) return;
             Level = Mathf.Min(1f, Level + amount);
             lastSpotted = Time.time;
         }
@@ -66,10 +66,12 @@ namespace HealingKnight.Gameplay.Level
             float dt = Time.deltaTime;
             PlayerController p = PlayerController.Current;
             EnsureHud();
-            if (!told && p != null && !string.IsNullOrEmpty(tutorial)) { told = true; GameplayEvents.RaiseMessage(tutorial); }
+            if (PracticeGate.Active == null && !PracticeHistory.Knows(Practice.Hide) && !told && p != null && !string.IsNullOrEmpty(tutorial)) { told = true; GameplayEvents.RaiseMessage(tutorial); }
 
             bool blind = Time.time < blindSpotUntil;
-            PlayerHidden = p != null && (blind || HidingSpot.Covers(p));
+            bool covered = p != null && HidingSpot.Covers(p);
+            if (covered && p.IsCrouching) PracticeHistory.Used(Practice.Hide);
+            PlayerHidden = blind || covered;
 
             // Disparar hace ruido.
             foreach (Projectile s in Projectile.Flying)

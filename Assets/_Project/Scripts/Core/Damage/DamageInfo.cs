@@ -34,6 +34,7 @@ namespace HealingKnight.Core.Damage
 
         /// <summary>Si el escudo puede bloquearlo.</summary>
         public bool blockable;
+        public bool fromBomb;
 
         /// <summary>Fuerza del empuje horizontal (unidades por segundo).</summary>
         public float knockback;

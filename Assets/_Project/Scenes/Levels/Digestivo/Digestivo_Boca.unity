@@ -16139,6 +16139,7 @@ MonoBehaviour:
     width: 215
     height: 20
   playerPrefab: {fileID: 425968063554487341, guid: 54dcd2a663cdadd44aba32f91b3352fc, type: 3}
+  entranceLessons: 2
   spawnPoint: {x: -7, y: 0.05}
   respawnDelay: 1.5
   exitX: 201

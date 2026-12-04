@@ -1,6 +1,7 @@
 using System;
 using HealingKnight.Core.Damage;
 using UnityEngine;
+using HealingKnight.Gameplay.Level;
 
 namespace HealingKnight.Gameplay.Player
 {
@@ -131,6 +132,7 @@ namespace HealingKnight.Gameplay.Player
                 flashUntil = Time.time + parryFlashTime;
                 parryFrame = Time.frameCount;
                 controller.Shooter?.ResetCooldown();
+                PracticeHistory.Used(Practice.Parry);
                 Parried?.Invoke();
                 Blocked?.Invoke();
                 return true;

@@ -5,6 +5,7 @@ using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Enemies;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Level;
 
 namespace HealingKnight.Gameplay.Flight
 {
@@ -308,6 +309,9 @@ namespace HealingKnight.Gameplay.Flight
             return keys[keys.Length - 1].y;
         }
 
+        public bool practiceLaunch;
+        private bool practiceAnnounced;
+
         private void Hook()
         {
             PlayerController p = PlayerController.Current;
@@ -352,7 +356,12 @@ namespace HealingKnight.Gameplay.Flight
             float speed = 0f;
             if (!launched)
             {
-                if (clock >= launchDelay)
+                if (practiceLaunch && alive && !PracticeHistory.Knows(Practice.Flight) && !practiceAnnounced)
+                {
+                    practiceAnnounced = true;
+                    GameplayEvents.RaisePractice(Practice.Flight, "Sube o baja la nave con {mover} para despegar.");
+                }
+                if (clock >= launchDelay && (!practiceLaunch || PracticeHistory.Knows(Practice.Flight)))
                 {
                     launched = true;
                     launchKick = 1f;

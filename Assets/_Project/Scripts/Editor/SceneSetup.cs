@@ -119,6 +119,15 @@ namespace HealingKnight.EditorTools
 
         // ---------------------------------------------------------------- medicamentos de cada nivel
 
+        private static PracticeGate.Lessons EntranceLessons(string path)
+        {
+            if (path == EstomagoPath) return PracticeGate.Lessons.Basics | PracticeGate.Lessons.Bombs;
+            if (path == OjoPath) return PracticeGate.Lessons.Cover | PracticeGate.Lessons.Bombs;
+            if (path == BocaPath || path == DelgadoPath || path == NarizPath || path == TraqueaPath ||
+                path == MedulaPath || path == BazoPath) return PracticeGate.Lessons.Bombs;
+            return PracticeGate.Lessons.None;
+        }
+
         /// <summary>
         /// Revisa TODO lo que hay en la escena recién armada (enemigos sueltos, arenas, oleadas de vuelo, jefes y lo que
         /// ellos sueltan) y le da al nivel SOLO los medicamentos que sirven: los que son EFECTIVOS contra algún enemigo
@@ -240,6 +249,8 @@ namespace HealingKnight.EditorTools
                 build();
                 FinishSigns();
                 AssignLevelLoadout(path);
+                LevelManager level = Object.FindAnyObjectByType<LevelManager>();
+                if (level != null) level.entranceLessons = EntranceLessons(path);
             }
             catch (System.Exception e)
             {
@@ -1520,7 +1531,7 @@ namespace HealingKnight.EditorTools
                 pitLiquid = new Color(0.5f, 1f, 0.15f, 1f),
                 drip = new Color(0.55f, 1f, 0.2f, 0.9f),
                 glow = new Color(0.45f, 1f, 0.2f, 1f)
-            }, "NODO: Estás en el estómago. Muévete con {mover}, salta con {saltar} y dispara con {disparar}. Mantén {fijar} para quedarte quieto y apuntar a donde quieras; {dash} hace un dash.");
+            }, "NODO: Estás en el estómago. Muévete con {mover}, salta con {saltar} y dispara con {disparar}.");
 
             // Recorrido (cada parte agrega algo nuevo):
             //  1) Entrada seca (tutorial).
@@ -1537,7 +1548,7 @@ namespace HealingKnight.EditorTools
             Platform(0f, 2.2f, 3f);
             Platform(4.5f, 3.6f, 2.5f);
             Arena("Arena_1_Tutorial", 8f, 14f,
-                "H. pylori: una bacteria que se entierra en el moco y sale debajo de ti (enterrada no le haces daño). Cambia de cápsula con {medicamento} hasta encontrar la que funciona.",
+                "H. pylori: una bacteria que se entierra en el moco y sale debajo de ti (enterrada no le haces daño).",
                 W(0.8f, E(prefabs.HPylori, data.HPylori, 1)),
                 W(0.8f, E(prefabs.HPylori, data.HPylori, 2)));
 
@@ -1560,7 +1571,7 @@ namespace HealingKnight.EditorTools
 
             // ----- 3) Arena de la colonia -----
             Arena("Arena_2_Colonia", 56f, 18f,
-                "NODO: ¡Una colonia de H. pylori! Destruye a la MADRE o no dejará de soltar crías. La H. pylori turquesa neutraliza el ácido: cerca de ella no te quema. Escudo: {escudo}; justo antes del golpe = PARRY.",
+                "NODO: ¡Una colonia de H. pylori! Destruye a la MADRE o no dejará de soltar crías. La H. pylori turquesa neutraliza el ácido: cerca de ella no te quema.",
                 W(0.6f, E(prefabs.HPyloriUreasa, data.HPyloriUreasa, 1), E(prefabs.HPylori, data.HPylori, 2, SpawnSide.Left)),
                 W(1.0f, E(prefabs.HPyloriMadre, data.HPyloriMadre, 1), E(prefabs.HPyloriUreasa, data.HPyloriUreasa, 1, SpawnSide.Left)));
             Food("Hamburguesa", 59.6f, 0.95f, FloatingFood.FoodKind.Sinking);
@@ -2804,7 +2815,7 @@ namespace HealingKnight.EditorTools
             Stealth();
 
             // Córnea y humor acuoso: tutorial de esconderse.
-            Tip(4f, "SIGILO", "Ese VIGILANTE es un macrófago del ojo. Si te ve en su cono de luz, sube la inflamación. Agáchate ({abajo}) detrás de los pliegues.");
+            Tip(4f, "SIGILO", "Ese VIGILANTE es un macrófago del ojo. Si te ve en su cono de luz, sube la inflamación. Los pliegues cortan su línea de visión.");
             Cover(11f);
             WatcherAt(14f, 24f);
             Cover(19f);
@@ -3316,9 +3327,10 @@ namespace HealingKnight.EditorTools
 
             // SURF 1 (tutorial, 100 u a 5.5 u/s): primero cambiar de fibra, luego bloqueos, lesiones, una descarga en dos
             // fibras, un germen, la mielina y un paso por en medio.
-            Tip(65f, "SURF", "Súbete al IMPULSO NERVIOSO: corre por TRES FIBRAS. ↑ ↓ cambia de fibra, → acelera, ← frena. Salta las LESIONES; los BLOQUEOS (con X roja) no se saltan: cámbiate de fibra.", FloorY, Signpost.Kind.ArrowRight);
+            Tip(65f, "SURF", "Súbete al IMPULSO NERVIOSO: corre por TRES FIBRAS. {derecha} acelera y {izquierda} frena. Salta las LESIONES; los BLOQUEOS (con X roja) no se saltan: cámbiate de fibra.", FloorY, Signpost.Kind.ArrowRight);
             AxonSurf surf1 = Surf(s1, s1 + len1, 5.5f, "¡SURF! ↑ ↓ cambia de fibra. → acelera, ← frena. Salta las LESIONES y esquiva los BLOQUEOS cambiándote de fibra.");
             const float a = s1;
+            surf1.practiceLane = true;
             surf1.AddLine(a + 5f, a + 9f, 3, 0);
             surf1.AddLine(a + 14f, a + 19f, 4, 1);          // ↑: súbete por los neurotransmisores
             surf1.AddBlock(a + 24f, 1);                     // bloqueo: cámbiate de fibra
@@ -4771,7 +4783,7 @@ namespace HealingKnight.EditorTools
                 tissue = "Arteria",
                 flight = true
             }, "NODO: Sistema circulatorio. Estás DENTRO del ventrículo izquierdo del corazón, en la NANOCÁPSULA. " +
-               "{mover} para volar, {disparar} dispara, {bomba} lanza un MISIL, {dash} hace un dash y mantener {fijar} te ENCOGE. Espera el latido...");
+               "{disparar} dispara, {bomba} lanza un MISIL, {dash} hace un dash y mantener {fijar} te ENCOGE. Espera el latido...");
 
             // Fondo: sangre oscura que late, glóbulos lejanos y rayitas de velocidad (AmbientLife, tema Blood).
             var back = new GameObject("Fondo");
@@ -4806,6 +4818,7 @@ namespace HealingKnight.EditorTools
             upper.Add(new Vector2(BranchEndX, IliacUpY(BranchEndX)));
             lower.Add(new Vector2(BranchEndX, IliacDownY(BranchEndX)));
             var route = new GameObject("RutaDeVuelo").AddComponent<FlightRoute>();
+            route.practiceLaunch = true;
             route.ConfigureShipArt(PrefabSetup.ArtByWidth(ShipArtPath, 2.3f));   // null si todavía no hay dibujo
             route.Configure(main.ToArray(), 3.1f, 2.2f);
             // La velocidad SUBE por zonas (sale "¡MÁS RÁPIDO!"): de 3.1 en la aorta ascendente a 5.2 en el sprint final.
@@ -6040,7 +6053,7 @@ namespace HealingKnight.EditorTools
             LoadLevelTissue("Medula");
             FloorSegment("Medula_Piso1", 174f, 184f);
             FloorSegment("Medula_Piso2", 214f, 226f);
-            AxonSurf surf = Surf(184f, 214f, 5.5f, "¡SURF! ↑ ↓ cambia de fibra, → acelera, ← frena. La semilla está del otro lado.");
+            AxonSurf surf = Surf(184f, 214f, 5.5f, "¡SURF! {derecha} acelera y {izquierda} frena. La semilla está del otro lado.");
             surf.AddLine(188f, 191f, 3, 1);
             surf.AddBlock(195f, 1);
             surf.AddLine(193f, 197f, 3, 2);

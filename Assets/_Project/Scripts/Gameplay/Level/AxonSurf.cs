@@ -367,6 +367,9 @@ namespace HealingKnight.Gameplay.Level
 
         // ---------- Juego ----------
 
+        public bool practiceLane;
+        private bool NeedsLane => practiceLane && !PracticeHistory.Knows(Practice.Surf);
+
         private void ResetRun()
         {
             state = State.Waiting;
@@ -409,7 +412,8 @@ namespace HealingKnight.Gameplay.Level
                         timer = 0.45f;
                         Attach(player);
                         TakeCamera();
-                        if (!said && !string.IsNullOrEmpty(introMessage)) { said = true; GameplayEvents.RaiseMessage(introMessage); }
+                        if (!said && NeedsLane) { said = true; GameplayEvents.RaisePractice(Practice.Surf, "Sube una fibra con {arriba} para impulsar la tabla."); }
+                        else if (!practiceLane && !said && !string.IsNullOrEmpty(introMessage)) { said = true; GameplayEvents.RaiseMessage(introMessage); }
                         SpeedBanner.Show("¡SURF!", new Color(0.5f, 0.9f, 1f), 1.1f);
                         Sfx.Effect("Neurona_Carga", 0.8f);
                     }
@@ -425,6 +429,7 @@ namespace HealingKnight.Gameplay.Level
                     speed = Mathf.MoveTowards(speed, target, Accel * dt);
                     if (comboTimer > 0f) { comboTimer -= dt; if (comboTimer <= 0f) combo = 0; }
                     boardX += speed * dt;
+                    if (NeedsLane) boardX = Mathf.Min(boardX, StartBoardX + 3f);
                     if (alive && attached) ReadLaneInput(player);
                     if (boardX >= EndBoardX) { boardX = EndBoardX; Finish(player); }
                     break;
@@ -486,7 +491,7 @@ namespace HealingKnight.Gameplay.Level
             {
                 DamageInfo info = DamageInfo.Create(damage, DamageKind.Environment, Team.Neutral, player.Position);
                 info.blockable = false;
-                player.Health.ApplyDamage(info);
+                if (!NeedsLane) player.Health.ApplyDamage(info);
                 bool finished = state == State.Done;
                 if (player.Health.IsAlive) player.Motor.Teleport(new Vector2(finished ? endX + 1.5f : startX - 1.2f, floorY + 0.5f));
                 if (!finished)
@@ -533,6 +538,7 @@ namespace HealingKnight.Gameplay.Level
 
         private void EndSwitch(PlayerController player, ref float y)
         {
+            PracticeHistory.Used(Practice.Surf);
             switching = false;
             laneFrom = lane;
             y = LaneTop(lane) + 0.02f;

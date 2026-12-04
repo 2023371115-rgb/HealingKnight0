@@ -60,6 +60,7 @@ namespace HealingKnight.UI
         {
             PlayerController.Spawned += Bind;
             GameplayEvents.Message += ShowMessage;
+            GameplayEvents.PracticeHint += ShowPractice;
             GameplayEvents.ArenaCleared += OnArenaCleared;
             GameplayEvents.ArenaStarted += OnArenaStarted;
             GameplayEvents.BossStarted += OnBossStarted;
@@ -84,6 +85,7 @@ namespace HealingKnight.UI
         {
             PlayerController.Spawned -= Bind;
             GameplayEvents.Message -= ShowMessage;
+            GameplayEvents.PracticeHint -= ShowPractice;
             GameplayEvents.ArenaCleared -= OnArenaCleared;
             GameplayEvents.ArenaStarted -= OnArenaStarted;
             GameplayEvents.BossStarted -= OnBossStarted;
@@ -236,6 +238,8 @@ namespace HealingKnight.UI
             if (controlsText != null) controlsText.text = PlayerControls.HelpLine();
             if (panel != null) panel.RefreshControls();
         }
+
+        private void ShowPractice(Practice action, string text) => nodo.ShowPractice(action, PlayerControls.Format(text));
 
         private void ShowMessage(string text)
         {

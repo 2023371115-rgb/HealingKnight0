@@ -4,6 +4,7 @@ using HealingKnight.Core.Damage;
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Movement;
 using UnityEngine;
+using HealingKnight.Gameplay.Level;
 
 namespace HealingKnight.Gameplay.Player
 {
@@ -362,6 +363,7 @@ namespace HealingKnight.Gameplay.Player
             slowFalling = false;
             motor.SuspendGravity = true;
             motor.SetVelocity(new Vector2(dashDir * config.dashDistance / config.dashDuration, 0f));
+            PracticeHistory.Used(Practice.Dash);
             Dashed?.Invoke();
         }
 

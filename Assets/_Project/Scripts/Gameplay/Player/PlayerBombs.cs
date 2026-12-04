@@ -3,6 +3,7 @@ using HealingKnight.Core.Damage;
 using HealingKnight.Core.Pooling;
 using HealingKnight.Gameplay.Combat;
 using UnityEngine;
+using HealingKnight.Gameplay.Level;
 
 namespace HealingKnight.Gameplay.Player
 {
@@ -53,6 +54,8 @@ namespace HealingKnight.Gameplay.Player
         private void OnProjectileHit(Projectile projectile, HitResult result)
         {
             if (projectile.SourceTeam != Team.Player || !result.Landed) return;
+            if (result.effectiveness == HealingKnight.Core.Combat.Effectiveness.Effective && projectile.Medication != null)
+                PracticeHistory.Used(Practice.Match);
             AddCharge(result.damageDealt * controller.Config.bombChargePerDamage);
         }
 
@@ -118,7 +121,8 @@ namespace HealingKnight.Gameplay.Player
 
         public bool TryThrow()
         {
-            if (count <= 0 || cooldown > 0f) return false;
+            bool practice = PracticeGate.Active != null && PracticeGate.Active.SuppliesBombs;
+            if ((!practice && count <= 0) || cooldown > 0f) return false;
             PlayerConfig c = controller.Config;
             if (controller.IsFlying)
             {
@@ -143,8 +147,14 @@ namespace HealingKnight.Gameplay.Player
 
         private void Spend(float wait)
         {
-            count--;
             cooldown = wait;
+            if (controller.Shooter.Current != null)
+            {
+                Practice action = PracticeHistory.Style(controller.Shooter.Current.bombStyle);
+                if (PracticeGate.Active == null || !PracticeGate.Active.Teaching(action)) PracticeHistory.Used(action);
+            }
+            if (PracticeGate.Active != null && PracticeGate.Active.SuppliesBombs) return;
+            count--;
             CountChanged?.Invoke(count);
             // Si la barra estaba llena esperando lugar, ahora sí se convierte en bomba.
             if (charge >= 1f && count < controller.Config.maxBombs) { charge = 0f; Add(1); ChargeChanged?.Invoke(charge); }

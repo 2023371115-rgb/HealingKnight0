@@ -74,6 +74,31 @@ actual, más grande) con las teclas para ir hacia adelante y hacia atrás.
 
 La tabla de efectividad no cambia: el estilo se suma a lo de siempre (el medicamento equivocado sigue rebotando).
 
+### Primera práctica de cada mecánica
+
+En una partida nueva, la entrada seca de Estómago tiene una compuerta con una diana antes de H. pylori. NODO da una indicación breve cada vez. Puedes moverte, probar y equivocarte mientras la lees. Las marcas como `{fijar}` muestran la tecla reasignada o el botón del mando. La burbuja conserva su espacio en `ScreenRegions`.
+
+| Mecánica | Primera aparición en la ruta habitual | Enseñanza previa | Práctica jugable |
+|---|---|---|---|
+| Fijar y apuntar | Estómago | Mención en la bienvenida | Fijar y disparar a la diana. |
+| Dash | Estómago | Mención en la bienvenida | Usar el impulso en suelo seco. |
+| Cambio de medicamento | Estómago | Consejo durante el primer combate | Cambiar de cápsula delante de la compuerta. |
+| Tabla de efectividad | Estómago | Ensayo con H. pylori en combate | La diana bacteriana reconoce un tiro efectivo según la tabla del juego. |
+| Parry | Estómago | Consejo durante la colonia | Un pulso visible se acerca y desaparece sin quitar vida al fallar. |
+| Bomba y Racimo · Antibiótico | Estómago | Disponible desde el inicio | Lanzar una bomba contra las dianas y ver las cargas pequeñas. |
+| Perfora · Antiparasitario | Estómago | Disponible desde el inicio | Atravesar las dianas alineadas. |
+| Cadena · Antiviral | Delgado o Boca secreta | Disponible al cambiar de cápsula | Ver cómo la bomba salta entre blancos. |
+| Onda · Antihistamínico | Nariz | Se explicaba su uso contra el polen | Probar la onda amplia. |
+| Charco · Mucolítico | Nariz | Se explicaba su uso contra el moco | Dejar gel bajo las dianas. |
+| Explosiones · Antiinflamatorio | Tráquea | Disponible con el medicamento | Ver las detonaciones sucesivas. |
+| Calma · Anticonvulsivo | Médula | Explicación posterior en Cerebro | Activar el campo antes de llegar a las neuronas. |
+| Corriente · Anticoagulante | Bazo | Se explicaba el uso de la cápsula contra plaquetas | Soltar las dos corrientes a ras del suelo. |
+| Surf | Médula | Recta inicial, premios y aviso | La primera tabla espera antes del peligro hasta que completes un cambio de fibra. |
+| Nave | Arterias y venas | Lista de controles al despegar | Pilotar arriba o abajo antes de que avance la cámara. |
+| Sigilo | Ojo secreto | Pliegue dentro de una zona vigilada | Agacharse en un pliegue de entrada antes del primer vigilante. |
+
+Los estilos salen del arsenal real de la escena. Si entras a Boca antes que a Delgado, puedes aprender Cadena allí. Las bombas de la compuerta son de práctica y se pueden repetir con el contador en cero. El juego recuerda el uso por ranura, incluso cuando descubriste una acción por tu cuenta. En partidas anteriores empieza a registrar las acciones desde la actualización.
+
 **Cada medicamento revienta distinto** (bombas y misiles de la nave; `MedicationData.bombStyle`, lo pone
 `DataSetup.Style`; lo hace `Combat/BombPayload`). Ningún estilo le pega a UN enemigo más de ~1.4 veces lo de una bomba
 normal (lo revisa `BombPayloadTests`): lo que cambia es **cómo reparte** el daño.

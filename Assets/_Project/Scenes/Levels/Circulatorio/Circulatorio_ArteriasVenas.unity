@@ -13506,7 +13506,7 @@ MonoBehaviour:
   levelMedication: {fileID: 0}
   replacesMedication: {fileID: 0}
   stats: {fileID: 11400000, guid: ef0f385d50cc30c48beabfe334ca0bc0, type: 2}
-  introMessage: "NODO: Sistema circulatorio. Est\xE1s DENTRO del ventr\xEDculo izquierdo del coraz\xF3n, en la NANOC\xC1PSULA. {mover} para volar, {disparar} dispara, {bomba} lanza un MISIL, {dash} hace un dash y mantener {fijar} te ENCOGE. Espera el latido..."
+  introMessage: "NODO: Sistema circulatorio. Est\xE1s DENTRO del ventr\xEDculo izquierdo del coraz\xF3n, en la NANOC\xC1PSULA. {disparar} dispara, {bomba} lanza un MISIL, {dash} hace un dash y mantener {fijar} te ENCOGE. Espera el latido..."
   completeMessage: "NODO: \xA1SISTEMA CIRCULATORIO A SALVO! Diste la vuelta completa al cuerpo y deshiciste el gran trombo antes de que llegara al cerebro. \xA1Lo lograste, caballero!"
 --- !u!4 &60478243
 Transform:
@@ -59654,6 +59654,7 @@ MonoBehaviour:
   shipArt: {fileID: 21300000, guid: 1b928d248c800154b8e94c5b4fbf77c4, type: 3}
   baseSpeed: 3.1
   surgeBoost: 2.2
+  practiceLaunch: 1
   launchDelay: 2.4
   launchBoost: 9
   launchMessage: "\xA1El ventr\xEDculo izquierdo se contrae y te DISPARA a la AORTA!"

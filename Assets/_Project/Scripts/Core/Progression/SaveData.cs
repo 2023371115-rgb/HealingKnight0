@@ -11,6 +11,7 @@ namespace HealingKnight.Core.Progression
 
         public int version = CurrentVersion;
         public bool prologueSeen;
+        public int learnedPractice;
         /// <summary>Ya se mostró el FINAL (los cuatro sistemas desinfectados).</summary>
         public bool endingSeen;
         /// <summary>Ya se mostró la ALERTA del Paciente 000 (se abrió el jefe final al terminar los cuatro sistemas).</summary>

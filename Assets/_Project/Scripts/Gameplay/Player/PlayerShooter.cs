@@ -9,6 +9,7 @@ using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Movement;
 using UnityEngine;
+using HealingKnight.Gameplay.Level;
 
 namespace HealingKnight.Gameplay.Player
 {
@@ -148,13 +149,13 @@ namespace HealingKnight.Gameplay.Player
         public void CycleMedication(int step)
         {
             if (loadout.Count == 0) return;
-            selectedIndex = (selectedIndex + step + loadout.Count) % loadout.Count;
-            NotifyChanged();
+            SelectMedication((selectedIndex + step + loadout.Count) % loadout.Count);
         }
 
         public void SelectMedication(int index)
         {
             if (index < 0 || index >= loadout.Count) return;
+            if (index != selectedIndex) PracticeHistory.Used(Practice.Switch);
             selectedIndex = index;
             NotifyChanged();
         }
@@ -237,6 +238,8 @@ namespace HealingKnight.Gameplay.Player
             fireCooldown = c.fireInterval * Mathf.Max(0.2f, fireMul);
             CombatAudio sounds = CombatAudio.Instance;
             Sfx.Play(Sfx.FireSound(Current), sounds != null ? sounds.fireVolume : 0.45f, sounds != null ? sounds.pitchJitter : 0.06f);
+            if (controller.IsLocked && !controller.IsFlying && (PracticeGate.Active == null || !PracticeGate.Active.Teaching(Practice.Aim)))
+                PracticeHistory.Used(Practice.Aim);
             Fired?.Invoke();
             return true;
         }

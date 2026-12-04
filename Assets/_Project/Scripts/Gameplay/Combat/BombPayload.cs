@@ -166,6 +166,7 @@ namespace HealingKnight.Gameplay.Combat
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Projectile, Team.Player, from);
             info.knockback = knockback;
             info.medication = med;
+            info.fromBomb = true;
             return h.Damageable.ApplyDamage(info);
         }
 

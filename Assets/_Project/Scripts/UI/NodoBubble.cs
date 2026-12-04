@@ -125,10 +125,24 @@ namespace HealingKnight.UI
             if (!showing && !DialogueEvents.IsBlocking) Next();   // con una conversación abierta, espera en la fila
         }
 
+        private Practice practice;
+
+        public void ShowPractice(Practice action, string hint)
+        {
+            if (PracticeHistory.Knows(action)) return;
+            practice = action;
+            Display(hint);
+        }
+
         private void Next()
         {
             if (queue.Count == 0) { showing = false; return; }
-            string m = queue.Dequeue();
+            practice = Practice.None;
+            Display(queue.Dequeue());
+        }
+
+        private void Display(string m)
+        {
             showing = true;
             Mood mood = MoodOf(m);
             text.text = m;
@@ -180,6 +194,11 @@ namespace HealingKnight.UI
         {
             float dt = Time.deltaTime;   // se congela en la pausa
             bool hush = DialogueEvents.IsBlocking;   // hay una conversación en el cuadro de abajo: NODO espera
+            if (practice != Practice.None && PracticeHistory.Knows(practice))
+            {
+                practice = Practice.None;
+                showing = false;
+            }
             if (!showing && !hush && queue.Count > 0) Next();
             if (showing && !hush)
             {
@@ -195,7 +214,7 @@ namespace HealingKnight.UI
                 else
                 {
                     // Si hay más mensajes esperando, este dura un poco menos.
-                    hold -= dt * (queue.Count > 0 ? 1.5f : 1f);
+                    if (practice == Practice.None) hold -= dt * (queue.Count > 0 ? 1.5f : 1f);
                     if (hold <= 0f)
                     {
                         if (queue.Count > 0) Next();

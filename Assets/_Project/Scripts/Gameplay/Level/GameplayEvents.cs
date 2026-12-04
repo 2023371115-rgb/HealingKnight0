@@ -14,6 +14,7 @@ namespace HealingKnight.Gameplay.Level
         public static event Action<ArenaZone> ArenaCleared;
         public static event Action LevelCompleted;
         public static event Action PlayerDefeated;
+        public static event Action<Practice, string> PracticeHint;
         public static event Action<string> Message;                     // textos breves de NODO / tutorial
         public static event Action<string, Enemies.EnemyHealth> BossStarted; // nombre, vida del jefe
         public static event Action BossEnded;
@@ -29,6 +30,7 @@ namespace HealingKnight.Gameplay.Level
             LevelCompleted = null;
             PlayerDefeated = null;
             Message = null;
+            PracticeHint = null;
             BossStarted = null;
             BossEnded = null;
             BossNameChanged = null;
@@ -39,6 +41,7 @@ namespace HealingKnight.Gameplay.Level
         public static void RaiseArenaCleared(ArenaZone arena) => ArenaCleared?.Invoke(arena);
         public static void RaiseLevelCompleted() => LevelCompleted?.Invoke();
         public static void RaisePlayerDefeated() => PlayerDefeated?.Invoke();
+        public static void RaisePractice(Practice action, string text) => PracticeHint?.Invoke(action, text);
         public static void RaiseMessage(string text) => Message?.Invoke(text);
         public static void RaiseBossStarted(string name, Enemies.EnemyHealth health) => BossStarted?.Invoke(name, health);
         public static void RaiseBossEnded() => BossEnded?.Invoke();
