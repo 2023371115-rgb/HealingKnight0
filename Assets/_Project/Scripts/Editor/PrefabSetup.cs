@@ -2011,8 +2011,9 @@ namespace HealingKnight.EditorTools
         // ---------- Jefe final: el Homúnculo (Paciente 000) ----------
 
         public const string HomunculusArt = "Assets/_Project/Art/Jefes/Homunculo";
-        // Hojas del Homúnculo: 52 px por unidad; pivote = los pies (medido en cada hoja).
-        private const float HomunculusPpu = 52f;
+        // Hojas del Homúnculo: 104 px por unidad (cuadros agrandados al doble para que no se vean borrosos: miden ~6.5 u
+        // y la cámara muestra 100 px por unidad a 1080p); pivote = los pies (medido en cada hoja).
+        private const float HomunculusPpu = 104f;
         private static readonly Vector2[] HomunculusPivot =
             { new Vector2(0.497f, 0.122f), new Vector2(0.507f, 0.009f), new Vector2(0.5f, 0.055f), new Vector2(0.516f, 0.026f) };
         private static readonly Vector2[] HomunculusChangePivot =

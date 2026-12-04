@@ -18,6 +18,8 @@ namespace HealingKnight.Gameplay.Level
     ///      Médula: impulsos que SALTAN de nodo en nodo por el axón (conducción saltatoria).
     ///      Cerebro / Hipocampo: impulsos que viajan por las neuronas y "sinapsis" que se encienden; burbujas de memoria.
     ///      Ojo: moscas volantes y rayos de luz que salen de la pupila.
+    ///      Tumor (pelea final): células malas de núcleo grande y chueco que se deforman, polvo morado y un pulso
+    ///      irregular (el tumor crece sin ritmo, no como el corazón o la respiración).
     ///  - Un "latido" del fondo (respirar, peristalsis, pulso) y una viñeta suave que oscurece las orillas.
     ///  - Unas pocas manchas de luz MUY tenues por delante (desenfocadas) que dan sensación de profundidad.
     /// </summary>
@@ -25,7 +27,7 @@ namespace HealingKnight.Gameplay.Level
     public class AmbientLife : MonoBehaviour
     {
         // Nuevos temas siempre al final (las escenas guardan el número).
-        public enum Theme { Air, Lungs, Acid, Gut, Colon, Mouth, Nerve, Memory, Throat, Eye, Trachea, Spine, Blood }
+        public enum Theme { Air, Lungs, Acid, Gut, Colon, Mouth, Nerve, Memory, Throat, Eye, Trachea, Spine, Blood, Tumor }
 
         [SerializeField] private Theme theme = Theme.Air;
         [SerializeField] private int count = 30;
@@ -92,7 +94,7 @@ namespace HealingKnight.Gameplay.Level
             if (theme == Theme.Lungs) BuildAlveoli(cam);
 
             // Viñeta: oscurece un poco las orillas de la pintura (no el juego).
-            float dark = theme == Theme.Eye ? 0.4f : theme == Theme.Blood ? 0.5f : theme == Theme.Air || theme == Theme.Trachea ? 0.28f : 0.38f;
+            float dark = theme == Theme.Eye ? 0.4f : theme == Theme.Blood ? 0.5f : theme == Theme.Tumor ? 0.46f : theme == Theme.Air || theme == Theme.Trachea ? 0.28f : 0.38f;
             vignette = CodeSprites.Add(layer, CodeSprites.Vignette, new Color(0.04f, 0f, 0.05f, dark), OrderVignette, Vector2.zero, new Vector2(w * 2.1f, h * 2.1f), "Vineta").transform;
 
             // Manchas de luz desenfocadas por delante (muy tenues). En el Ojo no: ahí hay que ver todo claro.
@@ -129,6 +131,7 @@ namespace HealingKnight.Gameplay.Level
                 case Theme.Nerve: case Theme.Spine: case Theme.Memory: return new Color(0.7f, 0.6f, 1f, 1f);
                 case Theme.Lungs: case Theme.Air: case Theme.Trachea: return new Color(0.85f, 0.95f, 1f, 1f);
                 case Theme.Blood: return new Color(1f, 0.6f, 0.6f, 1f);
+                case Theme.Tumor: return new Color(0.9f, 0.5f, 1f, 1f);
                 default: return new Color(1f, 0.85f, 0.88f, 1f);
             }
         }
@@ -151,6 +154,7 @@ namespace HealingKnight.Gameplay.Level
                 case Theme.Throat: return v < 0.3f ? Kind.Drip : v < 0.6f ? Kind.Lymph : v < 0.8f ? Kind.Bubble : Kind.Mote;
                 case Theme.Eye: return v < 0.35f ? Kind.Floater : Kind.Mote;
                 case Theme.Blood: return v < 0.45f ? Kind.Cell : v < 0.75f ? Kind.Streak : Kind.Mote;
+                case Theme.Tumor: return v < 0.42f ? Kind.Lymph : Kind.Mote;   // "Lymph" con colores de célula de tumor
                 default: return Kind.Mote;
             }
         }
@@ -175,7 +179,7 @@ namespace HealingKnight.Gameplay.Level
                 case Kind.Cell: return new Color(0.6f, 0.15f, 0.3f, 1f);
                 case Kind.Streak: return new Color(0.92f, 0.97f, 1f, 1f);
                 case Kind.Glob: return new Color(0.82f, 0.86f, 0.45f, 1f);
-                case Kind.Lymph: return new Color(0.78f, 0.62f, 0.95f, 1f);
+                case Kind.Lymph: return theme == Theme.Tumor ? new Color(0.86f, 0.42f, 0.84f, 1f) : new Color(0.78f, 0.62f, 0.95f, 1f);
                 case Kind.Glint: return new Color(1f, 1f, 0.95f, 1f);
             }
             switch (theme)
@@ -191,6 +195,7 @@ namespace HealingKnight.Gameplay.Level
                 case Theme.Throat: return new Color(1f, 0.92f, 0.95f, 1f);
                 case Theme.Eye: return new Color(0.7f, 0.85f, 1f, 1f);
                 case Theme.Blood: return Random.value < 0.25f ? new Color(0.8f, 0.6f, 1f, 1f) : new Color(1f, 0.78f, 0.8f, 1f);   // plasma y plaquetas
+                case Theme.Tumor: return new Color(0.95f, 0.62f, 1f, 1f);
             }
             return Color.white;
         }
@@ -367,6 +372,14 @@ namespace HealingKnight.Gameplay.Level
                     b.rim.color = new Color(0.45f, 0.25f, 0.65f, 1f);
                     b.rim.transform.localScale = Vector3.one * 0.65f;
                     b.rim.transform.localPosition = new Vector3(0.08f, 0.05f, 0f);
+                    if (theme == Theme.Tumor)
+                    {
+                        // Célula de tumor: núcleo más oscuro, más grande y cada uno de distinto tamaño y lugar.
+                        b.rim.color = new Color(0.36f, 0.06f, 0.38f, 1f);
+                        b.rim.transform.localScale = new Vector3(Random.Range(0.6f, 0.82f), Random.Range(0.55f, 0.8f), 1f);
+                        b.rim.transform.localPosition = new Vector3(Random.Range(-0.12f, 0.12f), Random.Range(-0.1f, 0.1f), 0f);
+                        b.vel *= 0.6f;   // casi no se mueven: están amontonadas
+                    }
                     break;
 
                 case Kind.Glint:
@@ -500,6 +513,7 @@ namespace HealingKnight.Gameplay.Level
                 case Theme.Gut: case Theme.Colon: case Theme.Acid: return 0.5f + 0.5f * Mathf.Sin(t * 0.7f);   // peristalsis lenta
                 case Theme.Spine: return Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 1.2f)), 8f);    // pulso del líquido cefalorraquídeo
                 case Theme.Blood: return Flight.Heartbeat.SurgeNow;                         // el latido del corazón
+                case Theme.Tumor: return Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 1.1f + Mathf.Sin(t * 0.43f) * 2.2f)), 5f);   // sin ritmo fijo
                 default: return 0f;
             }
         }
@@ -531,7 +545,7 @@ namespace HealingKnight.Gameplay.Level
 
             // Latido / respiración del fondo (LevelBackdrop ya puso la escala base este cuadro).
             float pulse = Pulse();
-            float amount = theme == Theme.Lungs ? 0.035f : theme == Theme.Blood ? 0.02f : theme == Theme.Throat ? 0.015f : theme == Theme.Air || theme == Theme.Trachea ? 0.012f : 0.01f;
+            float amount = theme == Theme.Lungs ? 0.035f : theme == Theme.Blood || theme == Theme.Tumor ? 0.02f : theme == Theme.Throat ? 0.015f : theme == Theme.Air || theme == Theme.Trachea ? 0.012f : 0.01f;
             Vector3 s = transform.localScale * (1f + pulse * amount);
             if (theme == Theme.Gut || theme == Theme.Colon) s.y *= 1f + Mathf.Sin(time * 0.7f + 1.2f) * 0.008f;   // apretón de la peristalsis
             transform.localScale = s;
@@ -545,9 +559,11 @@ namespace HealingKnight.Gameplay.Level
             }
             if (backdropRenderer != null)
             {
-                float k = 1f + flash * 0.18f + (theme == Theme.Lungs ? pulse * 0.05f : 0f) + (theme == Theme.Throat ? pulse * 0.04f : 0f) + (theme == Theme.Blood ? pulse * 0.12f : 0f);
+                float k = 1f + flash * 0.18f + (theme == Theme.Lungs ? pulse * 0.05f : 0f) + (theme == Theme.Throat ? pulse * 0.04f : 0f) + (theme == Theme.Blood ? pulse * 0.12f : 0f)
+                    + (theme == Theme.Tumor ? pulse * 0.06f : 0f);
                 Color tint = backdropBase;
                 if (theme == Theme.Throat) tint = Color.Lerp(backdropBase, new Color(1f, 0.85f, 0.85f, backdropBase.a), pulse * 0.5f);
+                if (theme == Theme.Tumor) tint = Color.Lerp(backdropBase, new Color(1f, 0.78f, 1f, backdropBase.a), pulse * 0.35f);
                 backdropRenderer.color = new Color(Mathf.Min(1f, tint.r * k), Mathf.Min(1f, tint.g * k), Mathf.Min(1f, tint.b * k), tint.a);
             }
 
@@ -660,6 +676,12 @@ namespace HealingKnight.Gameplay.Level
                     }
                     case Kind.Lymph:
                         b.rim.color = new Color(b.rim.color.r, b.rim.color.g, b.rim.color.b, a * 1.3f);
+                        if (theme == Theme.Tumor)   // se deforman (no son redondas) y se hinchan con el pulso
+                        {
+                            float swell = 1f + pulse * 0.08f;
+                            scale = new Vector2(b.size * swell * (1f + Mathf.Sin(time * 1.7f + b.seed) * 0.1f),
+                                b.size * swell * (1f + Mathf.Cos(time * 1.3f + b.seed * 1.7f) * 0.1f));
+                        }
                         break;
                     case Kind.Glint:
                     {

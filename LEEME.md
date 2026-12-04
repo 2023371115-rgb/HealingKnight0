@@ -656,6 +656,8 @@ están en el proyecto de Claude: `claude/sprites-circulatorio.md`.
 - **Hojas con todas las poses:** `python Tools/Art/cortar_hoja.py hoja.png <ruta/Prefijo> Normal Ataca Dano Muere`
   quita el fondo, separa los dibujos (en orden de lectura) y los guarda a la misma escala. Si ya existe
   `<Prefijo>_Normal.png` no lo reemplaza y escala las demás poses para que midan lo mismo; una pose `-` se ignora.
+- **Animaciones** (hojas de muchos cuadros): cada cuadro sale chico y en el juego se vería borroso. Después de
+  cortarlas, agrándalas con `python Tools/Art/agrandar.py 2 <carpeta o archivos>` (ver "Dibujos nítidos").
 - **Ya están** (20 nov): los 7 jefes con sus 4 poses (Ateroma, Plasmodium, Epstein-Barr, T. cruzi, Gran trombo,
   Cálculo y la colonia de Proteus), los 10 enemigos con sus 4 poses (`LDL`, `CelulaEspumosa`, `Esporozoito`, `Merozoito`,
   `Embolo`, `SViridans`, `EColi`, `Leptospira`, `Cercaria` y `Proteus`), `Plaquetas` (bestiario), la nave, el linfocito B, los 8 letreros y los fondos del Bazo, el
@@ -671,7 +673,7 @@ están en el proyecto de Claude: `claude/sprites-circulatorio.md`.
 | Nave | `Art/Nave/Nave_Capsula.png` | La cápsula blanca vista de lado, nariz a la derecha; su mitad de atrás se pinta sola del medicamento |
 | Ficha del coágulo | `Art/Enemigos/Circulatorio/Plaquetas_Normal.png` | Solo para el bestiario |
 | Letreros | `Art/Letreros/Circulatorio/Letrero_<Bienvenida, Info, Peligro, Salida, FlechaDerecha, FlechaArriba, FlechaAbajo, Secreto>.png` | Tablero en blanco. Al ponerlos hay que medir dónde va la palabra (`SignTextAreas`) |
-| Fondos | `Art/Fondos/Fondo_Bazo.png`, `Fondo_Corazon.png`, `Fondo_Rinon.png` | ≈ 2:1, oscuros y sin cosas que parezcan plataformas |
+| Fondos | `Art/Fondos/Fondo_Bazo.png`, `Fondo_Corazon.png`, `Fondo_Rinon.png` (y `Fondo_Homunculo.png` para el jefe final) | ≈ 2:1, oscuros y sin cosas que parezcan plataformas |
 
 En código: `Enemies/BossPoses.cs`, `PrefabSetup.AddBossPoses` / `DrawBoss`, `SceneSetup.BossDrawing` y
 `CodeSprites.ResourceArt` / `AddArt` (para lo que se dibuja en Start). Bazo, Corazón y Riñón ya tienen sus letreros
@@ -724,11 +726,18 @@ limpias, se transforma en la fase siguiente.
 ya juntaste se quedan). Si se acaban las vidas y das **Reintentar**, empiezas en la fase (o en las salas) donde ibas,
 sin la presentación; se olvida al salir al mapa.
 
-**Arte:** `Art/Jefes/Homunculo` (52 px por unidad; los pivotes de cada hoja están medidos en `PrefabSetup`
+**Arte:** `Art/Jefes/Homunculo` (104 px por unidad, `PrefabSetup.HomunculusPpu`: los cuadros se agrandaron al doble
+para que no se vean borrosos, ver "Dibujos nítidos"; los pivotes de cada hoja están medidos en `PrefabSetup`
 → `HomunculusPivot`): 4 fases × (6 quieto + 6 atacando), 3 transformaciones de 6 cuadros (el `changeFit` de
 `HomunculusBoss` hace que el primer y el último cuadro calcen con cada fase), la muerte de 12 cuadros, el clon (165 px
 por unidad) y 4 tentáculos de 8 cuadros (120 px por unidad: normal, mutado, del vaso y necrótico). Para cortar hojas
 nuevas: `Tools/Art/cortar_rejilla.py`.
+
+**Fondo:** el pasillo y la arena usan `Art/Fondos/Fondo_Homunculo.png` (el tumor por dentro; el prompt está en el
+proyecto de Claude, `claude/jefe-final-homunculo.md`) con su vida de fondo (tema `Tumor` de `AmbientLife`: células de
+núcleo grande que se deforman y un pulso sin ritmo), que solo se ve ahí porque las salas tienen la suya. Mientras ese
+PNG no exista se usa el del Bazo pintado de morado. Al ponerlo: *Regenerar proyecto base* (o borra la escena
+`Final_Homunculo` y *Crear proyecto base*).
 
 **Código:** `Scripts/Gameplay/Final/` — `HomunculusBoss` (fases, ataques, resistencia, vasos, orbes), `HomunculusFight`
 (director: arena, portales, salas, reaparecer, final), `MetastasisRoom` / `MetastasisPortal` / `MetastasisSeed`,
@@ -858,6 +867,28 @@ Se abre con el botón **Bestiario** en el menú principal, en el mapa del cuerpo
 - **Un patógeno nuevo:** agrega un `Ficha(...)` en `CreateBestiary()` con su `EnemyData` (el principal primero; después
   sus variantes, como crías, segmentos o su versión de jefe, para que también lo desbloqueen).
 
+## Dibujos nítidos (que no se vean borrosos)
+
+La cámara muestra **100 píxeles por unidad** a 1080p (`orthographicSize` 5.4). Un dibujo se ve nítido si trae al
+menos esos píxeles por cada unidad que mide en el juego; si trae menos, Unity lo estira y se ve borroso (no es la
+compresión: los atlas van sin comprimir). Pasaba con los **cuadros de animación**: al cortar una hoja de 12 cuadros cada
+uno queda de 300 a 460 px y en pantalla se veía al doble. Se agrandaron con IA y se les subieron los píxeles por unidad
+en la misma proporción, así **miden lo mismo** en el juego:
+
+| Dibujos | Antes | Ahora |
+|---|---|---|
+| Homúnculo, 78 cuadros de las 4 fases (`Art/Jefes/Homunculo`) | 52 px/u | 104 px/u (`PrefabSetup.HomunculusPpu`) |
+| CRUZI, 20 cuadros (`Art/Jefes/TCruzi`) | 58 px/u | 116 px/u |
+| Ateroma, 4 poses (`Art/Jefes/Ateroma`) | 58 px/u | 116 px/u |
+| Macrófago del Bazo, 12 cuadros (el juego lo pone de 5 u de alto) | 47 px por unidad en pantalla | 118 (×2.5) |
+
+Para dibujos nuevos, sobre todo animaciones: `python Tools/Art/agrandar.py 2 <carpeta o archivos>` (necesita
+`pip install onnxruntime numpy pillow`). Usa Real-ESRGAN (modelo para caricatura, en `Tools/Art/modelos/`), agranda
+también la transparencia sin dejar halo y multiplica `spritePixelsToUnits` del `.meta` para que midan lo mismo.
+Sobrescribe los PNG (haz commit antes) y no lo corras dos veces sobre el mismo dibujo. Si el código fija los píxeles
+por unidad de ese dibujo (como `HomunculusPpu`), cámbialo ahí también. Cuesta memoria: al doble, cada cuadro ocupa 4
+veces más (la carpeta del Homúnculo pasó de ~48 a ~142 MB sin comprimir; solo se carga en su nivel).
+
 ## Fondos de nivel (imagen)
 
 El Estómago ya usa una imagen de fondo: `Assets/_Project/Art/Fondos/Fondo_Estomago.png` (pintura estilo caricatura, 1672×941).
@@ -916,6 +947,7 @@ Cada nivel tiene vida de adorno en el fondo (`AmbientLife`). Es solo decoración
 | Amígdalas | gotas que caen, linfocitos flotando y burbujitas | late y se enrojece como si estuviera inflamado |
 | Ojo | moscas volantes, polvo y **rayos de luz** que salen de la pupila (más fuertes si el ojo está alerta) | el iris te sigue y el ojo parpadea (`EyeBackdrop`) |
 | Arterias y venas | glóbulos rojos lejanos, plasma, plaquetas y rayitas de velocidad que corren hacia atrás | late con el corazón (`Heartbeat`) |
+| Tumor (jefe final, `Fondo_Homunculo`) | células de tumor (núcleo oscuro, grande y chueco) que se deforman, polvo morado | se hincha con un pulso sin ritmo fijo y se pone más magenta; solo en el pasillo y la arena |
 
 ## Easter egg: el diente
 

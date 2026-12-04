@@ -538,6 +538,7 @@ namespace HealingKnight.EditorTools
                 case "Fondo_Hipocampo": theme = AmbientLife.Theme.Memory; break;
                 case "Fondo_Amigdalas": theme = AmbientLife.Theme.Throat; break;
                 case "Fondo_Ojo": theme = AmbientLife.Theme.Eye; count = 24; break;
+                case TumorBackdrop: theme = AmbientLife.Theme.Tumor; count = 28; break;
                 default: return;
             }
             back.AddComponent<AmbientLife>().Configure(theme, count);
@@ -5867,12 +5868,16 @@ namespace HealingKnight.EditorTools
             }
         }
 
+        /// <summary>Fondo del tumor (pasillo y arena del jefe final). Si todavía no está pintado, se usa el del bazo en morado.</summary>
+        private const string TumorBackdrop = "Fondo_Homunculo";
+
         private void BuildFinal()
         {
             // PACIENTE 000 (ver el plan del jefe final): pasillo de entrada [-10, 22], la ARENA [24, 54] donde el Homúnculo
             // pelea en 4 fases, y lejos a la derecha (sin camino a pie) las 6 SALAS DE METÁSTASIS, cada una con el fondo y
             // el tejido de su órgano: a ellas se llega por los portales que abre el jefe al terminar las fases 1, 2 y 3.
             const float arenaLeft = 24f, arenaRight = 54f, bossX = 39f;
+            bool tumorArt = LoadBackdrop(TumorBackdrop) != null;
             LevelManager manager = BuildLevelBase(362f, new LevelStyle
             {
                 background = new Color(0.1f, 0.02f, 0.1f),
@@ -5881,17 +5886,22 @@ namespace HealingKnight.EditorTools
                 floorEdge = new Color(0.95f, 0.6f, 1f),
                 blob = new Color(0.7f, 0.3f, 0.75f, 0.28f),
                 decor = Decor.Blobs,
-                backdrop = "Fondo_Bazo",
+                backdrop = tumorArt ? TumorBackdrop : "Fondo_Bazo",
                 tissue = "Bazo",
             }, "NODO: Caballero... esto no vino de fuera. Lo hizo el propio cuerpo del paciente.",
                 new Vector2(62f, 400f));   // después de la arena no hay piso: las salas tienen el suyo
 
-            // El fondo general: el bazo, pero morado (células que ya no obedecen).
+            // El fondo general: el del tumor (con su vida de fondo, que solo se ve en el pasillo y la arena: las salas
+            // tienen la suya) o, si falta, el bazo pintado de morado (células que ya no obedecen).
             Transform fondo = environment.Find("Fondo");
             if (fondo != null)
             {
-                fondo.GetComponent<SpriteRenderer>().color = new Color(0.8f, 0.6f, 1f);
-                fondo.GetComponent<LevelBackdrop>().Configure(-10f, 60f);
+                if (tumorArt) fondo.GetComponent<LevelBackdrop>().ConfigureZone(-10f, 62f);
+                else
+                {
+                    fondo.GetComponent<SpriteRenderer>().color = new Color(0.8f, 0.6f, 1f);
+                    fondo.GetComponent<LevelBackdrop>().Configure(-10f, 60f);
+                }
             }
 
             // ---------- Pasillo ----------
