@@ -100,6 +100,8 @@ namespace HealingKnight.Core.Progression
                 string temporary = path + ".tmp";
                 string backup = path + ".bak";
                 data.version = SaveData.CurrentVersion;
+                data.creador = Firma.Creador;
+                data.sello = Firma.SelloCodificado;
                 File.WriteAllText(temporary, JsonUtility.ToJson(data, true));
                 if (ReadCandidate(temporary) == null) throw new IOException("El guardado temporal no se pudo verificar.");
 

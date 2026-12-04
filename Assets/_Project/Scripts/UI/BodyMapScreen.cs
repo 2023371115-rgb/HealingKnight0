@@ -155,16 +155,18 @@ namespace HealingKnight.UI
         public const string Credits =
             "<size=150%><b>HEALING KNIGHT</b></size>\n" +
             "Un viaje por el cuerpo humano\n\n\n" +
+            "<size=120%><b>Creado por</b></size>\n" +
+            "<size=130%><b>" + Firma.Creador + "</b></size>\n\n\n" +
             "<size=120%><b>Idea, diseño y dirección</b></size>\n" +
-            "(escribe aquí los nombres del equipo)\n\n" +
+            "<b>" + Firma.Creador + "</b>\n\n" +
             "<size=120%><b>Programación</b></size>\n" +
-            "(nombres)\n\n" +
+            "<b>" + Firma.Creador + "</b>\n\n" +
             "<size=120%><b>Arte de personajes, jefes y fondos</b></size>\n" +
-            "(nombres)\n\n" +
+            "<b>" + Firma.Creador + "</b>\n\n" +
             "<size=120%><b>Música y sonidos</b></size>\n" +
-            "(nombres)\n\n" +
+            "<b>" + Firma.Creador + "</b>\n\n" +
             "<size=120%><b>Pruebas</b></size>\n" +
-            "(nombres)\n\n" +
+            "<b>" + Firma.Creador + "</b>\n\n" +
             "<size=120%><b>Gracias a</b></size>\n" +
             "Todos los que jugaron, probaron y opinaron\n\n\n" +
             "Información educativa: solo un MÉDICO puede decir qué tienes y qué medicina tomar.\n" +

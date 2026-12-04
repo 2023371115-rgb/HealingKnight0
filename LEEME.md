@@ -745,7 +745,7 @@ Al desinfectar los cuatro sistemas ya no se acaba el juego: en el mapa del cuerp
 Paciente 000** (`BodyMapScreen.BuildFinalAlert`, se guarda `finalAlertSeen`) y se abre el jefe final (ver
 "Jefe final: Paciente 000" abajo). Al vencerlo sale **"¡PACIENTE 001: SANO!"** con las luces de los sistemas
 encendiéndose una por una y el botón **Créditos** (`BodyMapScreen.BuildEnding`, se guarda `finalEndingSeen`).
-Los créditos son el texto `BodyMapScreen.Credits`: **edítalos ahí** con los nombres del equipo.
+Los créditos son el texto `BodyMapScreen.Credits`. Creador: **Edgar Tinajero** (idea, diseño, dirección, programación, arte, música y pruebas).
 
 **Controles guardados:** los cambios de teclas se guardan por acción y posición (`hk.controles2` en PlayerPrefs:
 "acción|posición|tecla"). Antes se guardaba el JSON de Unity, que busca por un id que cambia cada vez que le das Play,
@@ -1210,8 +1210,8 @@ La intensidad sube en ~1 s, espera 3 s y baja en ~4 s (para que no "parpadee").
 - Producción v5: arreglo de 32 compases (A, A', B, B') con la melodía que cambia, redobles al final de cada 8,
   subidas de ruido y platillo antes de cada parte nueva, reverb y eco que dan la vuelta al loop (no se nota el corte),
   bombeo con el bombo (sidechain), swing en el house y un limitador suave en la batería.
-- **Para Victor:** si hace su música, que exporte cada canción en esas 6 capas (mismo largo exacto, en loop) con los
-  mismos nombres, y edite el `manifest.json` (sobre todo `bpm` y `bars`, que se usan para cambiar en el compás).
+- **Para cambiar la música:** exporta cada canción en esas 6 capas (mismo largo exacto, en loop) con los
+  mismos nombres, y edita el `manifest.json` (sobre todo `bpm` y `bars`, que se usan para cambiar en el compás).
 - Si una escena no tiene carpeta, suena la pista normal de `Resources/Music` como antes.
 - El importador (`Editor/MusicAdaptiveImporter.cs`) pone esos audios en "Decompress On Load" para que las capas
   no se desfasen.
@@ -1288,7 +1288,7 @@ Los niveles secretos tienen su propia música adaptativa: **Amígdalas** (`Respi
 
 Van en `Assets/_Project/Audio/Resources/Music` y el juego las elige por el nombre de la escena: `Musica_<Escena>` (p. ej. `Musica_Nervioso_Hipocampo`) le gana a `Musica_<Sistema>`. Cuando empieza un jefe cambia con fundido a `..._Jefe` y al terminar regresa. Al morir no se reinicia. El volumen está en `Data/Resources/CombatAudio` (Music Volume).
 
-Las actuales son de ejemplo, hechas con `Tools/Audio/generar_musica.py` (secuenciador en Python). Para poner la de Víctor: guárdala en `.ogg` con el mismo nombre; que sea un loop que empate al final y que no tenga demasiados graves, para que se oigan los efectos.
+Las actuales son de ejemplo, hechas con `Tools/Audio/generar_musica.py` (secuenciador en Python). Para poner otra: guárdala en `.ogg` con el mismo nombre; que sea un loop que empate al final y que no tenga demasiados graves, para que se oigan los efectos.
 
 ## Estructura de carpetas
 

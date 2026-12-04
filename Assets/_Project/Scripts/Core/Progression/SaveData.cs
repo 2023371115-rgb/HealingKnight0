@@ -10,6 +10,8 @@ namespace HealingKnight.Core.Progression
         public const int CurrentVersion = 1;
 
         public int version = CurrentVersion;
+        public string creador = Firma.Creador;
+        public string sello = Firma.SelloCodificado;
         public bool prologueSeen;
         public int learnedPractice;
         /// <summary>Ya se mostró el FINAL (los cuatro sistemas desinfectados).</summary>
