@@ -59,7 +59,15 @@ namespace HealingKnight.Gameplay
             }
         }
 
-        private static Sprite glow, ring, beam, vignette;
+        private static Sprite glow, ring, beam, vignette, capsule;
+
+        /// <summary>Cápsula (píldora acostada) de 1 x 0.5 unidades, como Art/Placeholders/Capsule.png.</summary>
+        public static Sprite Capsule => capsule != null ? capsule : (capsule = Make(64, 32, new Vector2(0.5f, 0.5f), (u, v) =>
+        {
+            // u, v de -1 a 1 en un cuadro de 2:1: los extremos son medios círculos.
+            float x = Mathf.Max(0f, Mathf.Abs(u) * 2f - 1f), y = Mathf.Abs(v);
+            return Mathf.Clamp01((1f - Mathf.Sqrt(x * x + y * y)) * 16f);
+        }));
 
         /// <summary>Mancha de luz suave (centro opaco que se desvanece hacia la orilla). 1 unidad, centrada.</summary>
         public static Sprite Glow => glow != null ? glow : (glow = Make(64, 64, new Vector2(0.5f, 0.5f), (u, v) =>

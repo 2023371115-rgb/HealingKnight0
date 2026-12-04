@@ -117,6 +117,10 @@ namespace HealingKnight.Gameplay.Combat
                 spriteRenderer.color = data.color;
                 if (data.medication != null && data.medication.capsuleSprite != null)
                     spriteRenderer.sprite = data.medication.capsuleSprite;
+                // Si el prefab perdió su dibujo (al regenerar, la referencia a Placeholders/Capsule puede quedar
+                // "Missing"), la cápsula se dibuja con una figura en código en vez de volverse invisible.
+                else if (spriteRenderer.sprite == null)
+                    spriteRenderer.sprite = CodeSprites.Capsule;
             }
         }
 
