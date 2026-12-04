@@ -44,7 +44,8 @@ namespace HealingKnight.EditorTools
 
                 EditorUtility.DisplayProgressBar("Healing Knight", "Creando Sprite Atlas...", 0.95f);
                 AtlasSetup.CreateAll();
-                SpriteRefRepair.Repair(out int _);   // dibujos que quedaron "Missing" al reimportar (cápsula, rieles)
+                PrefabRefRepair.Repair(out int prefabRefs, out int prefabLost);   // escenas que apuntaban a prefabs que se volvieron a crear
+                SpriteRefRepair.Repair(out int spriteRefs);   // dibujos que quedaron "Missing" al reimportar (cápsula, rieles)
 
                 EditorSceneManager.OpenScene(SceneSetup.MainMenuPath);
 

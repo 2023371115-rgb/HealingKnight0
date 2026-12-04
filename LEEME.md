@@ -23,6 +23,8 @@ Para probar mecánicas sin pasar por el menú, abre **Healing Knight → Abrir e
 
 Si cambia la estructura del proyecto base (nuevos enemigos, niveles, etc.) y todavía no has personalizado los assets generados, usa **Healing Knight → Regenerar proyecto base**: borra `Data`, `Prefabs`, `Scenes` y `Art/Placeholders` de `_Project` y los vuelve a crear.
 
+**Si borras solo la carpeta `Prefabs`** (o un prefab) y corres *Crear proyecto base*, los prefabs se crean de nuevo con IDs internos nuevos y las escenas que ya existían pierden lo que les cambiaban (las neuronas, tormentas y enemigos se amontonan en x = 0 y las arenas pierden sus enemigos). *Crear proyecto base* lo repara solo al final; también está **Healing Knight → Reparar escenas (prefabs que se volvieron a crear)**.
+
 ## Controles
 
 Son los de **Cuphead**. Se cambian en **Controles** (menú principal o pausa): ahí eliges el esquema de teclado
