@@ -7,6 +7,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -240,6 +241,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (Points == 0) { Escape(); return; }
             if (ReachedTarget() && pointIndex < Points - 1)
             {
+                DialogueEvents.Raise(health, "persecucion", new Vector2(centerX, floorY + 2.6f));
                 pointIndex++;
                 LockScreen();
                 if (!string.IsNullOrEmpty(fleeMessage)) GameplayEvents.RaiseMessage(fleeMessage);
@@ -308,6 +310,7 @@ namespace HealingKnight.Gameplay.Enemies
             LevelManager.Unblock(this);
             GameplayEvents.RaiseBossEnded();
             if (!string.IsNullOrEmpty(escapeMessage)) GameplayEvents.RaiseMessage(escapeMessage);
+            DialogueEvents.Raise(health, "escapa", new Vector2(centerX, floorY + 2.6f));
             Shake(0.2f, 0.5f);
         }
 

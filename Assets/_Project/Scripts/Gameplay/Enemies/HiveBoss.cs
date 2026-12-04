@@ -7,6 +7,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -254,6 +255,7 @@ namespace HealingKnight.Gameplay.Enemies
 
                 case Attack.Bombing:
                     state = State.Bombing;
+                    DialogueEvents.Raise(health, "bombardeo");
                     // Cruza hacia el lado contrario de donde está.
                     float mid = (WalkableArea.MinX + WalkableArea.MaxX) * 0.5f;
                     bombingTargetX = Position.x < mid ? WalkableArea.MaxX - 1.5f : WalkableArea.MinX + 1.5f;
@@ -330,6 +332,7 @@ namespace HealingKnight.Gameplay.Enemies
             SetCells(false);
             if (minionPrefab == null) return;
             Sfx.EffectAt("Colmena_Enjambre", Position);
+            DialogueEvents.Raise(health, "invoca");
             minions.RemoveAll(m => m == null || !m.IsAlive);
             int toSpawn = Mathf.Min(minionsPerSwarm, maxMinionsAlive - minions.Count);
             for (int i = 0; i < toSpawn; i++)

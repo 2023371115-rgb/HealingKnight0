@@ -318,7 +318,8 @@ namespace HealingKnight.UI
                 "<b>Respiratorio:</b> limpiaste la nariz, la tráquea y los pulmones (¡hasta la tuberculosis!).\n" +
                 "<b>Nervioso:</b> protegiste la médula, el cerebro y el hipocampo de la rabia.\n" +
                 "<b>Circulatorio:</b> filtraste el bazo, le devolviste el ritmo al corazón y deshiciste el gran trombo.\n" +
-                (withFinal ? "<b>Paciente 000:</b> y al final venciste al Homúnculo, un tumor hecho con las células del propio paciente, hasta en sus metástasis.\n" : "") +
+                (withFinal ? "<b>Paciente 000:</b> y al final venciste al Homúnculo, un tumor hecho con las células del propio paciente, hasta en sus metástasis. " +
+                    "(En la vida real el cáncer son muchas enfermedades distintas y no hay una sola cura: por eso se estudia tanto y detectarlo a tiempo importa tanto.)\n" : "") +
                 "\nRecuerda: en la vida real solo un MÉDICO puede decir qué tienes y qué medicina tomar. Lo demás depende de ti: " +
                 "lávate las manos, come bien, muévete, vacúnate, cuídate del sol y descansa.";
             TextMeshProUGUI body = CartoonUI.Text(shade.transform, story, 28f, TextSoft, false, TextAlignmentOptions.Center, 0f);

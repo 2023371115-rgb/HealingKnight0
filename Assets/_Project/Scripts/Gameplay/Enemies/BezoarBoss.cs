@@ -8,6 +8,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -196,6 +197,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 case 0: // rodar hacia el jugador
                     state = State.WindRoll;
+                    DialogueEvents.Raise(health, "rodar");
                     rollDir = player.Position.x >= transform.position.x ? 1f : -1f;
                     passesLeft = rollPasses + (Phase - 1);
                     timer = 0.7f / Speed;

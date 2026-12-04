@@ -728,9 +728,93 @@ nuevas: `Tools/Art/cortar_rejilla.py`.
 **Código:** `Scripts/Gameplay/Final/` — `HomunculusBoss` (fases, ataques, resistencia, vasos, orbes), `HomunculusFight`
 (director: arena, portales, salas, reaparecer, final), `MetastasisRoom` / `MetastasisPortal` / `MetastasisSeed`,
 `HomunculusClone`, `HomunculusTentacle`, `TumorVessel`, `NecrosisPatch`, `FallingChunk`, `CoughWave`, `CellSpit`,
-`DriftingClot`, `OmegaOrb` / `OmegaMeter` / `OmegaBeam`, `BossSpeech`, `ScreenFade`, `FloatingText`, `FinalFX`. El nivel lo
+`DriftingClot`, `OmegaOrb` / `OmegaMeter` / `OmegaBeam`, `ScreenFade`, `FloatingText`, `FinalFX`. El nivel lo
 arma `SceneSetup.BuildFinal`; los datos, `DataSetup.CreateFinalEnemies`; los prefabs, `PrefabSetup.BuildHomunculus`.
 En el bestiario tiene su propia pestaña (**Paciente 000**), con datos reales del cáncer para niños.
+
+**Lo que dice** (`Dialogos/Resources/Dialogos/homunculo.json`, ver *Diálogos y voces*): su voz cambia en cada fase
+(balbuceo de bebé → modulada → en capas → rota). Se presenta al salir (cuadro de diálogo), cada fase empieza con su
+conversación con NODO, presume en cada metástasis, grita cuando le cortas los vasos y se burla si le pegas con el
+medicamento que ya resiste. Al morir: la escena final, su mismo sonido de bebé del principio... y silencio absoluto
+(`Music.SilenceNow`). La nota sobre el cáncer de verdad está en el final del juego (mapa del cuerpo).
+
+## Diálogos y voces (estilo Undertale)
+
+Los jefes **hablan**, pero nadie dice palabras: cada criatura tiene su **voz sintetizada** (burbujas, rugidos, piedras,
+zumbidos, chasquidos...) que suena con las letras mientras el texto se escribe, como en Undertale, Animal Crossing o
+Banjo-Kazooie. Son 22 voces (16 jefes, 4 del Homúnculo, NODO y el caballero), 19 personajes y unas 200 líneas.
+
+**Dónde sale:**
+- **Cuadro de diálogo** (abajo; **pausa el juego**): las presentaciones, las fases del Homúnculo y su final. Retrato con
+  expresión, nombre, apodo y el texto con su efecto. **Saltar o disparar**, Espacio, Enter o clic: termina la línea o
+  pasa a la siguiente; **mantenerlo** acelera; **Esc / Start dos veces** salta la conversación (con un cuadro abierto Esc
+  no abre la pausa).
+- **Globos** encima del jefe (no pausan): lo que dice a media pelea. Las líneas de NODO salen en su globo de siempre,
+  que ahora también suena con su voz.
+
+**Opciones** (menú principal y pausa → **Diálogos y voces**): volumen de las voces (aparte de la música y los efectos),
+velocidad del texto (Lenta, Normal, Rápida, Inmediata), letras animadas (apágalas si cuesta leer), avance automático y
+**Escuchar** una voz de muestra (NODO y los jefes que ya conociste, para no adelantar a nadie).
+
+**Los guiones** son JSON en `Dialogos/Resources/Dialogos/` (fuera de `Data`: *Regenerar proyecto base* no los toca). Se
+editan sin tocar código y se recargan al darle Play:
+| Archivo | Qué tiene |
+|---|---|
+| `voces.json` | Las 22 voces y los 19 personajes (nombre, apodo, voz, letras por segundo, efecto, color, su EnemyData en `enemigo` y a qué vida dice `fase2` y `final`) |
+| `digestivo.json`, `respiratorio.json`, `nervioso.json`, `circulatorio.json`, `rinon.json` | Lo de cada jefe |
+| `homunculo.json` | Sus 4 fases, las 3 metástasis, los vasos y el final |
+| `reactivos.json` | Reacciones a lo que haces y lo que dicen cuando regresas después de perder |
+
+Una conversación: `{ "id", "personaje", "evento", "escena", "pausa", "unaVez", "alRepetir", "espera", "maxPorPelea",
+"lineas": [ { "quien", "texto", "emocion", "efecto", "velocidad", "voz", "retrato", "sonidos" } ] }`
+- `pausa`: true = cuadro de diálogo; false = globo. `escena`: solo en escenas cuyo nombre lo contenga (la lombriz dice
+  otra cosa en cada intestino).
+- `unaVez`: se guarda como vista en la partida (`SaveData.seenDialogues`); la siguiente vez sale solo su última frase en
+  un globo (`"alRepetir": "ultima"`) o nada (`"nada"`).
+- `espera` (segundos) y `maxPorPelea`: para que las reacciones no se repitan sin parar.
+- `quien`: otro personaje en la misma conversación (casi siempre `nodo`). `sonidos`: línea sin texto que solo hace
+  sonidos (el cálculo gigante no habla).
+- Efectos: `vibrar`, `temblor`, `onda`, `rebote`, `pulso`, `distorsion`, `golpe`. Emociones: `neutral`, `sonriente`,
+  `enojado`, `sorprendido`, `herido`, `derrotado` (y `feliz`, `burlon`, `orgulloso`, `furioso`, `asustado`,
+  `confundido`, `triste`, `inocente`, que usan la cara dibujada más parecida).
+- En el texto usa `...` (no `…`); sirven las etiquetas de TextMeshPro (`<b>`, `<color>`, `<alpha>`: la colmena "repite"
+  palabras en transparente) y `{medicamento}` (el que acabas de usar).
+
+**Eventos:**
+| Evento | Cuándo |
+|---|---|
+| `presentacion` | Empieza la pelea (basta con poner su EnemyData en `enemigo`) |
+| `regresa` | Empieza la pelea y ya perdiste contra él en esta sesión |
+| `fase2`, `final` | Su vida baja de `fase2` / `fase3` (en `voces.json`) |
+| `derrota` | Muere |
+| `bomba`, `escudo`, `medicamento_incorrecto`, `bloqueado` | Le cae una bomba / bloqueas con el escudo / le pegas con lo que no le hace nada / tu disparo rebota (armadura, cápsula, invulnerable) |
+| `fallos`, `quieto`, `poca_vida`, `sin_dano`, `cambia_arma` | 14 disparos en 9 s sin pegarle a nada / 7 s sin moverte / te queda 30 % de vida / 35 s sin que te peguen / 5 cambios de medicamento en 10 s |
+| De cada jefe | Bezoar `rodar` · Tenia `segmento`, `regenera` · Lombriz `persecucion`, `escapa`, `embestida`, `invoca` · Sarro `placa`, `desnudo`, `recupera` · Reina `invoca` · Colmena `bombardeo`, `invoca` · Absceso `marcado`, `encapsula`, `centro` · Rabia `division1`, `division2`, `divisiones`, `aturdido` · Toxoplasma `oculta`, `detecta`, `sorprendido`, `deslumbrado` · Epstein-Barr `infecta`, `linfocito`, `rescata` · CRUZI `llamarada`, `arritmia`, `final` · Ateroma `coagulo` · Plasmodium `cambia`, `merozoitos` · Gran Trombo `embolos`, `cerca` · Proteus `regenera` · Cálculo `se_mueve`, `grieta1`, `grieta2` · Homúnculo `presentacion`, `fase2`-`fase4`, `metastasis1`-`3`, `vaso_cortado`, `resiste`, `cambia_arma`, `final` |
+
+Un evento nuevo en un jefe es una línea en su código, `DialogueEvents.Raise(health, "mi_evento");`, y su conversación en
+el JSON. Si el evento no tiene conversación no pasa nada.
+
+**Voces:** cada voz es frecuencia (Hz), duración de cada sonido (ms), **fuente** (`senoidal`, `electronica` NODO, `robot`
+caballero, `triangular`, `elastica`, `resonante`, `cuadrada`, `dentada`, `ruido`, `burbuja`, `rugido`, `dragon`,
+`mineral`, `derrumbe`, `capas`, `fm`, `eco`, `metal`, `chasquido`, `electrica`, `latido`, `estatica`, `balbuceo`,
+`distorsion`), variación de tono, volumen y cada cuántas letras suena. Se sintetiza al empezar en un banco de 5 sonidos:
+las vocales siempre suenan igual (como en Animal Crossing) y los signos hacen pausas (coma corta, punto largo). Si
+alguien graba sonidos de verdad: `Audio/Resources/Voces/<voz>_1.wav` ... `_5.wav` y se usan esos.
+
+**Retratos** (opcionales): `Art/Retratos/Resources/Retratos/<personaje>_<cara>.png` con las 6 caras (`neutral`,
+`sonriente`, `enojado`, `sorprendido`, `herido`, `derrotado`; si falta una usa la neutral) y, para la boca abierta,
+`<personaje>_<cara>_habla.png`. El Homúnculo usa `homunculo_f1` ... `homunculo_f4`. Una hoja con las 6 caras se corta con
+`python Tools/Art/cortar_hoja.py hoja.png Assets/_Project/Art/Retratos/Resources/Retratos/bezoar neutral sonriente enojado sorprendido herido derrotado --centrar`
+(`--centrar` deja las 6 caras en el mismo lienzo para que no brinquen al cambiar de expresión).
+Sin retratos el cuadro usa el dibujo del jefe en la pelea y anima la cara con código (enojado tiembla, sorprendido
+salta, herido se sacude, derrotado se encoge). Los prompts en inglés están en el proyecto de Claude:
+`claude/retratos-dialogos.md`.
+
+**Código:** `Scripts/Gameplay/Dialogue/` — `DialogueDirector` (escucha las peleas y decide qué se dice), `DialogueEvents`
+(lo que llaman los jefes), `DialogueLibrary` (lee los JSON), `VoiceSynth` y `VoicePlayer` (las voces), `SpeechBubble`
+(globos), `TextFx` (efectos de letras), `DialogueSettings` (opciones), `DialogueAnchor` (de dónde salen los globos) y
+`DialogueModel` / `DialogueRun` (los datos); en la interfaz, `UI/DialogueBox` y `UI/DialogueOptionsScreen`. Pruebas:
+`Tests/EditMode/DialogueTests`.
 
 ## Menú y mapa del cuerpo (estilo caricatura)
 
@@ -1064,6 +1148,7 @@ Assets/
 │   ├── Art/                  Sprites (Placeholders se generan solos; reemplázalos con tu arte)
 │   ├── Audio/
 │   ├── Data/                 ScriptableObjects: balance y contenido, editables sin código
+│   ├── Dialogos/Resources/Dialogos/   Guiones y voces de los jefes (JSON, se editan sin código)
 │   │   ├── Combat/           EffectivenessTable (tabla medicamento × amenaza)
 │   │   ├── Enemies/          H. pylori, Giardia, Rotavirus, Entamoeba, C. difficile, Oxiuro, S. mutans, Jefe_Lombriz
 │   │   ├── Medications/      Antibiótico, Antiviral, ..., Antiparasitario, Mucolítico

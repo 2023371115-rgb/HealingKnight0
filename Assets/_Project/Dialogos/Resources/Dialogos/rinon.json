@@ -1,0 +1,213 @@
+{
+  "conversaciones": [
+    {
+      "id": "proteus_presentacion",
+      "personaje": "proteus",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¡Bienvenido a mi exposición arquitectónica!",
+          "emocion": "sonriente"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Estás provocando una acumulación de cristales."
+        },
+        {
+          "texto": "¡No son cristales! ¡Son arte!",
+          "emocion": "enojado",
+          "efecto": "vibrar"
+        },
+        {
+          "texto": "¡Contempla mi obra maestra!",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "proteus_regenera",
+      "personaje": "proteus",
+      "evento": "regenera",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "Un pequeño ajuste por aquí...",
+          "emocion": "sonriente",
+          "efecto": "onda"
+        }
+      ]
+    },
+    {
+      "id": "proteus_fase2",
+      "personaje": "proteus",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡No toques las estructuras de soporte!",
+          "emocion": "enojado",
+          "efecto": "vibrar"
+        }
+      ]
+    },
+    {
+      "id": "proteus_derrota",
+      "personaje": "proteus",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡MI ARQUITECTURA! ¡BÁRBARO!",
+          "emocion": "herido",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "calculo_presentacion",
+      "personaje": "calculo",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "",
+          "emocion": "enojado",
+          "sonidos": 5
+        },
+        {
+          "quien": "nodo",
+          "texto": "Eso es una piedra. Una piedra absurdamente grande."
+        }
+      ]
+    },
+    {
+      "id": "calculo_se_mueve",
+      "personaje": "calculo",
+      "evento": "se_mueve",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "",
+          "emocion": "enojado",
+          "sonidos": 3
+        },
+        {
+          "quien": "nodo",
+          "texto": "Y aparentemente también está de mal humor."
+        }
+      ]
+    },
+    {
+      "id": "calculo_grieta1",
+      "personaje": "calculo",
+      "evento": "grieta1",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "",
+          "emocion": "herido",
+          "sonidos": 2
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Bien! Sigue atacando los puntos de fractura.",
+          "emocion": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "calculo_grieta2",
+      "personaje": "calculo",
+      "evento": "grieta2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "",
+          "emocion": "herido",
+          "sonidos": 3
+        },
+        {
+          "quien": "nodo",
+          "texto": "Su estructura está perdiendo estabilidad."
+        }
+      ]
+    },
+    {
+      "id": "calculo_final",
+      "personaje": "calculo",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "",
+          "emocion": "furioso",
+          "sonidos": 4
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Cuidado con los fragmentos!",
+          "emocion": "alerta"
+        }
+      ]
+    },
+    {
+      "id": "calculo_derrota",
+      "personaje": "calculo",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "",
+          "emocion": "derrotado",
+          "sonidos": 4
+        },
+        {
+          "quien": "nodo",
+          "texto": "Obstrucción eliminada. Excelente trabajo, caballero.",
+          "emocion": "feliz"
+        }
+      ]
+    }
+  ]
+}

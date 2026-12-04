@@ -1,0 +1,293 @@
+{
+  "conversaciones": [
+    {
+      "id": "reina_presentacion",
+      "personaje": "reina",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Quién osa interrumpir la tranquilidad de su majestad?",
+          "emocion": "orgulloso"
+        },
+        {
+          "quien": "nodo",
+          "texto": "¿Tranquilidad? Llevas horas provocando ataques de tos."
+        },
+        {
+          "texto": "¡Es el himno de mi reino! ¡Cof! ¡Cof!",
+          "emocion": "enojado"
+        },
+        {
+          "texto": "¡Inclínate ante la reina!",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "reina_invoca",
+      "personaje": "reina",
+      "evento": "invoca",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Guardias! ¡Expulsen al intruso!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "reina_fase2",
+      "personaje": "reina",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Qué criatura tan insolente!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "reina_final",
+      "personaje": "reina",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡QUE TIEMBLEN LOS PULMONES!",
+          "emocion": "furioso",
+          "efecto": "vibrar"
+        }
+      ]
+    },
+    {
+      "id": "reina_derrota",
+      "personaje": "reina",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Mi corona... mi reino... mis súbditos... ¡cof!",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 18
+        }
+      ]
+    },
+    {
+      "id": "colmena_presentacion",
+      "personaje": "colmena",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Intruso detectado. <alpha=#66>Detectado.<alpha=#FF>"
+        },
+        {
+          "texto": "Un individuo. Una máquina. Una amenaza."
+        },
+        {
+          "texto": "Nosotros somos multitud. <alpha=#66>Multitud.<alpha=#FF>",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "colmena_bombardeo",
+      "personaje": "colmena",
+      "evento": "bombardeo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 14,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Iniciando dispersión."
+        }
+      ]
+    },
+    {
+      "id": "colmena_invoca",
+      "personaje": "colmena",
+      "evento": "invoca",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "La colonia debe expandirse. <alpha=#66>Expandirse.<alpha=#FF>"
+        }
+      ]
+    },
+    {
+      "id": "colmena_fase2",
+      "personaje": "colmena",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Recalculando estrategia.",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "colmena_final",
+      "personaje": "colmena",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "La supervivencia del colectivo es prioritaria.",
+          "emocion": "furioso",
+          "efecto": "vibrar"
+        }
+      ]
+    },
+    {
+      "id": "colmena_derrota",
+      "personaje": "colmena",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Conexión... perdida... <alpha=#66>nosotros...<alpha=#FF>",
+          "emocion": "derrotado",
+          "efecto": "distorsion",
+          "velocidad": 16
+        }
+      ]
+    },
+    {
+      "id": "absceso_presentacion",
+      "personaje": "absceso",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Quién está ahí? ¡No entren!",
+          "emocion": "asustado"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Está completamente encapsulado."
+        },
+        {
+          "texto": "¡Mi casa! ¡Mi escondite!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "absceso_marcado",
+      "personaje": "absceso",
+      "evento": "marcado",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡ME ENCONTRARON!",
+          "emocion": "asustado",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "absceso_encapsula",
+      "personaje": "absceso",
+      "evento": "encapsula",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡No pueden verme! ¡No pueden verme!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "absceso_centro",
+      "personaje": "absceso",
+      "evento": "centro",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Dejen de fabricar esas cosas!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "absceso_derrota",
+      "personaje": "absceso",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Solo quería que me dejaran tranquilo...",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 20
+        }
+      ]
+    }
+  ]
+}

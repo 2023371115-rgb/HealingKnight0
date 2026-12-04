@@ -70,6 +70,8 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>Se dispara con cada golpe recibido (aunque no haga daño).</summary>
         public event Action<DamageInfo, HitResult> Hit;
         public event Action<EnemyHealth> Died;
+        /// <summary>El jugador le pegó mientras era invulnerable (no le hizo nada). Los jefes se burlan con esto.</summary>
+        public event Action<DamageInfo> Deflected;
 
         /// <summary>Cualquier enemigo derrotado (para Linfocito, arenas, estadísticas).</summary>
         public static event Action<EnemyHealth> AnyDied;
@@ -122,7 +124,12 @@ namespace HealingKnight.Gameplay.Enemies
 
         public HitResult ApplyDamage(DamageInfo info)
         {
-            if (dead || Invulnerable || info.sourceTeam == Team.Enemy || data == null) return HitResult.Ignored;
+            if (dead || info.sourceTeam == Team.Enemy || data == null) return HitResult.Ignored;
+            if (Invulnerable)
+            {
+                if (info.sourceTeam == Team.Player) Deflected?.Invoke(info);
+                return HitResult.Ignored;
+            }
 
             Effectiveness effectiveness = Effectiveness.Effective;
             float amount = info.amount;

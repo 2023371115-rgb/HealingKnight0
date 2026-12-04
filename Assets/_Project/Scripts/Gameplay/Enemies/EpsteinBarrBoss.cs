@@ -8,6 +8,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -157,6 +158,10 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     aiming = healthy[Random.Range(0, healthy.Count)];
                     aimTimer = 1f;
+                    // Si el linfocito que escoge está junto al caballero, se lo quiere "robar".
+                    PlayerController near = PlayerController.Current;
+                    bool byKnight = near != null && Vector2.Distance(aiming.transform.position, near.Position) < 3.5f;
+                    DialogueEvents.Raise(health, byKnight ? "linfocito" : "infecta");
                 }
             }
         }
@@ -194,6 +199,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             cures++;
             if (dead) return;
+            DialogueEvents.Raise(health, "rescata");
             var go = new GameObject("LinfocitoT");
             go.transform.position = cell.transform.position;
             go.AddComponent<TCellStrike>().Launch(health, strikeDamage);

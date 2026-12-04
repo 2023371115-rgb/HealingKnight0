@@ -5,6 +5,7 @@ using HealingKnight.Gameplay.Enemies;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Flight
 {
@@ -175,6 +176,7 @@ namespace HealingKnight.Gameplay.Flight
             {
                 toldWarn = true;
                 GameplayEvents.RaiseMessage("¡Ya casi llega al CEREBRO! ¡ANTICOAGULANTE, rápido!");
+                DialogueEvents.Raise(health, "cerca");
                 SpeedBanner.Show("¡CASI EN EL CEREBRO!", new Color(1f, 0.6f, 0.7f), 1.6f);
             }
 
@@ -226,6 +228,7 @@ namespace HealingKnight.Gameplay.Flight
         private void DropEmboli(FlightRoute route, int count)
         {
             if (emboliPrefab == null) return;
+            DialogueEvents.Raise(health, "embolos");
             for (int i = 0; i < count; i++)
             {
                 Vector2 world = (Vector2)transform.position + new Vector2(-1.6f, (i - (count - 1) * 0.5f) * 1.6f);

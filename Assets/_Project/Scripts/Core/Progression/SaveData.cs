@@ -23,6 +23,20 @@ namespace HealingKnight.Core.Progression
         /// <summary>Bestiario: patógenos que ya viste (se desbloquea su ficha) y los que ya derrotaste.</summary>
         public List<string> seenPathogens = new List<string>();
         public List<string> defeatedPathogens = new List<string>();
+        /// <summary>Conversaciones de los jefes que ya se vieron completas (las presentaciones no se repiten enteras).</summary>
+        public List<string> seenDialogues = new List<string>();
+
+        public bool HasSeenDialogue(string id) => seenDialogues != null && !string.IsNullOrEmpty(id) && seenDialogues.Contains(id);
+
+        /// <summary>Marca una conversación como vista. Devuelve true si es la primera vez.</summary>
+        public bool MarkDialogueSeen(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (seenDialogues == null) seenDialogues = new List<string>();
+            if (seenDialogues.Contains(id)) return false;
+            seenDialogues.Add(id);
+            return true;
+        }
 
         // Reservado por si después se agregan estrellas o puntaje por nivel.
         public List<LevelRecord> records = new List<LevelRecord>();

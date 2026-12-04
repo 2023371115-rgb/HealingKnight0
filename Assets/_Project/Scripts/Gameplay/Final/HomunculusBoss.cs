@@ -14,6 +14,7 @@ using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
 using Random = UnityEngine.Random;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Final
 {
@@ -90,6 +91,9 @@ namespace HealingKnight.Gameplay.Final
         private static readonly Color Mutant = new Color(0.72f, 0.3f, 1f);
 
         private EnemyHealth health;
+        private DialogueAnchor voiceAnchor;
+        /// <summary>Su personaje en los guiones (Dialogos/Resources/Dialogos/homunculo.json).</summary>
+        public const string Speaker = "homunculo";
         private State state = State.Hidden;
         private int phase = 1;
         private float floorY, homeX, arenaMin, arenaMax, t;
@@ -132,6 +136,7 @@ namespace HealingKnight.Gameplay.Final
         {
             health = GetComponent<EnemyHealth>();
             bodyBox = GetComponent<Hurtbox>();
+            voiceAnchor = gameObject.AddComponent<DialogueAnchor>();   // sus globos salen arriba de la cabeza de cada fase
             health.DamageScale = ScaleDamage;
             health.Hit += OnHit;
             health.Died += OnDied;
@@ -214,11 +219,12 @@ namespace HealingKnight.Gameplay.Final
             ParticleFX.Explosion((Vector2)transform.position + Vector2.up * 2.5f, FinalFX.Nucleus);
             ScreenFeedback.Blast(0.6f);
 
-            if (fullIntro)
-            {
-                Say("Yo también soy el Paciente. Solo quiero seguir creciendo.", 4f);
-                yield return new WaitForSeconds(3.2f);
-            }
+            // La primera vez se presenta (cuadro de diálogo que pausa); si vuelves a una fase más adelante, te saluda.
+            DialogueEvents.BeginFight(Speaker, health, transform);
+            bool talked = !fullIntro;
+            if (fullIntro) DialogueEvents.Raise(Speaker, "presentacion", transform, () => talked = true);
+            else DialogueEvents.Raise(Speaker, "regresa", transform);
+            while (!talked) yield return null;
             GameplayEvents.RaiseBossStarted(FullName, health);
             if (straightToMetastasis)
             {
@@ -300,6 +306,9 @@ namespace HealingKnight.Gameplay.Final
             if (bodyBox != null) bodyBox.SetBox(BodyOffset[i], BodySize[i]);
             coreRoot.localPosition = new Vector3(CoreOffset[i].x, CoreOffset[i].y, 0f);
             if (resistIcon != null) resistIcon.transform.parent.localPosition = new Vector3(0f, HeadTop[i] + 0.7f, 0f);
+            if (voiceAnchor != null) voiceAnchor.height = HeadTop[i] + 1.3f;
+            // Cada fase tiene su voz (balbuceo, modulada, en capas, rota) y sus retratos.
+            DialogueEvents.SetLook(Speaker, "homunculo_" + phase, "homunculo_f" + phase);
         }
 
         /// <summary>Fin de la fase 1-3: se encoge, se protege y manda la metástasis (el director abre los portales).</summary>
@@ -317,6 +326,7 @@ namespace HealingKnight.Gameplay.Final
             FinalFX.Shake(0.35f, 0.5f);
             Sfx.Effect("Lombriz_Ruge", 0.9f);
             SpeedBanner.Show("¡METÁSTASIS!", new Color(1f, 0.5f, 0.85f), 2f);
+            DialogueEvents.Raise(Speaker, "metastasis" + phase, transform);
             ThresholdReached?.Invoke(phase);
         }
 
@@ -353,12 +363,10 @@ namespace HealingKnight.Gameplay.Final
             PlayIdle();
             ParticleFX.Explosion((Vector2)transform.position + Vector2.up * 2.5f, Mutant);
             ScreenFeedback.Blast(0.7f);
-            switch (phase)
-            {
-                case 2: Say("Lo que no me mata... me enseña.", 3.2f); break;
-                case 3: Say("Necesito más sangre... ¡más espacio!", 3.2f); break;
-                case 4: Say("Crecí demasiado... ya no puedo sostenerme.", 3.5f); break;
-            }
+            // Cada fase nueva empieza con su conversación (pausa el juego; si ya la viste, solo su última frase).
+            bool talked = false;
+            DialogueEvents.Raise(Speaker, "fase" + phase, transform, () => talked = true);
+            while (!talked) yield return null;
             StartPhase(false);
         }
 
@@ -373,6 +381,7 @@ namespace HealingKnight.Gameplay.Final
             ClearHazards();
             if (orb != null) { Destroy(orb.gameObject); orb = null; }
             health.SetHealth01(PhaseTop[phase - 1]);
+            DialogueEvents.Raise(Speaker, "regresa", transform);
             if (phase == 3)
             {
                 foreach (TumorVessel v in vessels) if (v != null) v.Retract();
@@ -744,7 +753,11 @@ namespace HealingKnight.Gameplay.Final
             }
         }
 
-        public void OnVesselCut() => Sfx.Effect("Lombriz_Ruge", 0.4f);
+        public void OnVesselCut()
+        {
+            Sfx.Effect("Lombriz_Ruge", 0.4f);
+            DialogueEvents.Raise(Speaker, "vaso_cortado", transform);
+        }
 
         public void ExplainVesselDrain()
         {
@@ -870,6 +883,7 @@ namespace HealingKnight.Gameplay.Final
                 {
                     resistPopCooldown = 0.8f;
                     FloatingText.Spawn(info.sourcePosition + Vector2.up * 0.6f, "¡RESISTE!", new Color(0.8f, 0.8f, 0.85f), 0.7f);
+                    DialogueEvents.Raise(Speaker, "resiste", transform);
                 }
             }
             if (phase >= 4) return k;   // colapso: el núcleo está expuesto, todo cuenta
@@ -977,10 +991,6 @@ namespace HealingKnight.Gameplay.Final
         }
 
         // ================================================================== dibujo
-
-        /// <summary>Lo que dice el Homúnculo, en su globo morado encima de la cabeza.</summary>
-        public void Say(string text, float seconds) =>
-            BossSpeech.Say(transform, new Vector2(0f, HeadTop[Mathf.Clamp(phase, 1, 4) - 1] + 1.3f), text, seconds);
 
         private Sprite[] IdleOf(int p) => p == 1 ? idle1 : p == 2 ? idle2 : p == 3 ? idle3 : idle4;
 

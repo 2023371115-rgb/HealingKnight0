@@ -61,6 +61,7 @@ namespace HealingKnight.UI
             }
             Build();
             gameObject.AddComponent<GameOverScreen>();
+            gameObject.AddComponent<DialogueBox>();   // las conversaciones con los jefes y NODO
         }
 
         private void OnEnable()

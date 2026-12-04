@@ -1,0 +1,445 @@
+{
+  "conversaciones": [
+    {
+      "id": "epstein_presentacion",
+      "personaje": "epstein",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Ah, el famoso caballero. He oído hablar de ti.",
+          "emocion": "sonriente"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Libera inmediatamente a esos linfocitos.",
+          "emocion": "enojado"
+        },
+        {
+          "texto": "¿Liberarlos? Querido amigo, estamos perfectamente a gusto.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "epstein_infecta",
+      "personaje": "epstein",
+      "evento": "infecta",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 16,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Ven. Tengo una propuesta para ti.",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "epstein_rescata",
+      "personaje": "epstein",
+      "evento": "rescata",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "Qué poco agradecidos.",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "epstein_fase2",
+      "personaje": "epstein",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Todos tenemos un lado oscuro, caballero.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "epstein_final",
+      "personaje": "epstein",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Dejen de escuchar a esa máquina!",
+          "emocion": "furioso",
+          "efecto": "vibrar"
+        }
+      ]
+    },
+    {
+      "id": "epstein_derrota",
+      "personaje": "epstein",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "No necesito vencerte... solo permanecer oculto.",
+          "emocion": "derrotado"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_presentacion",
+      "personaje": "cruzi",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Así que tú eres el caballero que recorre estas tierras.",
+          "emocion": "orgulloso",
+          "efecto": "ninguno"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Detectamos que estás alterando el funcionamiento cardíaco."
+        },
+        {
+          "texto": "¿Alterando? ¡Este corazón late al ritmo de mi poder!",
+          "emocion": "enojado",
+          "efecto": "pulso"
+        },
+        {
+          "texto": "¡Contempla la grandeza de CRUZI!",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_llamarada",
+      "personaje": "cruzi",
+      "evento": "llamarada",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡ARDE!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_arritmia",
+      "personaje": "cruzi",
+      "evento": "arritmia",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Que el corazón baile a mi ritmo!",
+          "emocion": "burlon",
+          "efecto": "pulso"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_final",
+      "personaje": "cruzi",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡NINGÚN CABALLERO HA DERROTADO A ESTE DRAGÓN!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_derrota",
+      "personaje": "cruzi",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "El corazón... ya no responde a mi llamado...",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 16
+        }
+      ]
+    },
+    {
+      "id": "ateroma_presentacion",
+      "personaje": "ateroma",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Mmm... ¿qué quieres?"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Estás bloqueando una arteria."
+        },
+        {
+          "texto": "Pues busca otra.",
+          "emocion": "burlon"
+        },
+        {
+          "texto": "Cinco minutitos más..."
+        }
+      ]
+    },
+    {
+      "id": "ateroma_coagulo",
+      "personaje": "ateroma",
+      "evento": "coagulo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Ahora sí. Nadie me mueve.",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "ateroma_derrota",
+      "personaje": "ateroma",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Qué fastidio...",
+          "emocion": "derrotado"
+        }
+      ]
+    },
+    {
+      "id": "plasmodium_presentacion",
+      "personaje": "plasmodium",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¡Flota eritrocitaria, formación de combate!",
+          "emocion": "orgulloso"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Está utilizando los glóbulos rojos como refugios."
+        },
+        {
+          "texto": "¡Inicien la invasión!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "plasmodium_cambia",
+      "personaje": "plasmodium",
+      "evento": "cambia",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Abandonen la nave!",
+          "emocion": "sorprendido"
+        }
+      ]
+    },
+    {
+      "id": "plasmodium_merozoitos",
+      "personaje": "plasmodium",
+      "evento": "merozoitos",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Escuadrón, despliegue inmediato!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "plasmodium_final",
+      "personaje": "plasmodium",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡No aceptaremos la rendición!",
+          "emocion": "furioso",
+          "efecto": "vibrar"
+        }
+      ]
+    },
+    {
+      "id": "plasmodium_derrota",
+      "personaje": "plasmodium",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Comando central... hemos perdido la flota...",
+          "emocion": "derrotado",
+          "velocidad": 26
+        }
+      ]
+    },
+    {
+      "id": "trombo_presentacion",
+      "personaje": "trombo",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Crecer. Avanzar."
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Caballero! ¡Se dirige hacia el cerebro!",
+          "emocion": "alerta"
+        },
+        {
+          "texto": "Nada... me detiene.",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "trombo_embolos",
+      "personaje": "trombo",
+      "evento": "embolos",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 18,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Avanzar. Avanzar."
+        }
+      ]
+    },
+    {
+      "id": "trombo_fase2",
+      "personaje": "trombo",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡MÁS RÁPIDO!",
+          "emocion": "furioso",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "trombo_cerca",
+      "personaje": "trombo",
+      "evento": "cerca",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡NADA ME DETENDRÁ!",
+          "emocion": "furioso",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "trombo_derrota",
+      "personaje": "trombo",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Avanzar... avan...",
+          "emocion": "derrotado",
+          "velocidad": 10
+        }
+      ]
+    }
+  ]
+}

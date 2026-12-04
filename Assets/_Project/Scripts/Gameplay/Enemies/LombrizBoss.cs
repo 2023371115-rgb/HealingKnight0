@@ -6,6 +6,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -248,6 +249,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             UpdateMound(false);
             state = State.Moving;
+            if (attack == Attack.Lunge) DialogueEvents.Raise(health, "embestida");
             Sfx.EffectAt("Lombriz_Sale", new Vector2(startX, transform.position.y));
             progress = 0f;
             hitThisAttack = false;
@@ -433,6 +435,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (minionPrefab == null) return;
             minions.RemoveAll(m => m == null || !m.IsAlive);
+            DialogueEvents.Raise(health, "invoca");
 
             int toSpawn = Mathf.Min(minionsPerSummon, maxMinionsAlive - minions.Count);
             for (int i = 0; i < toSpawn; i++)

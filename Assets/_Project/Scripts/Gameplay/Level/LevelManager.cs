@@ -248,6 +248,8 @@ namespace HealingKnight.Gameplay.Level
             if (hasLevel) GameSession.CompleteCurrentLevel();
 
             yield return new WaitForSecondsRealtime(completeDelay);
+            // Si un jefe se está despidiendo en un cuadro de diálogo, se le deja terminar.
+            while (Dialogue.DialogueEvents.IsBlocking) yield return null;
 
             if (hasLevel)
             {

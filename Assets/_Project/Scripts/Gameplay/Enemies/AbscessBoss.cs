@@ -9,6 +9,7 @@ using HealingKnight.Gameplay.Flight;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -85,6 +86,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (dead) return;
             marked = markTime;
             health.SetTint(new Color(1f, 0.9f, 0.3f), 0.45f);
+            DialogueEvents.Raise(health, "marcado");
             if (!explainedMark)
             {
                 explainedMark = true;
@@ -179,6 +181,7 @@ namespace HealingKnight.Gameplay.Enemies
                 minions.RemoveAll(m => m == null || !m.IsAlive);
                 Summon(4);
                 SpeedBanner.Show("¡SE ENCAPSULÓ!", new Color(1f, 0.95f, 0.75f), 1.4f);
+                DialogueEvents.Raise(health, "encapsula");
                 GameplayEvents.RaiseMessage("¡El absceso se ENCAPSULÓ! Ahora nada le entra. Vence a la oleada y se volverá a abrir.");
             }
             if (!encapsulated)
@@ -234,6 +237,7 @@ namespace HealingKnight.Gameplay.Enemies
                 pool.Release(done);
             });
             pusShots.Add(p);
+            DialogueEvents.Raise(health, "centro");
             if (!toldPus)
             {
                 toldPus = true;

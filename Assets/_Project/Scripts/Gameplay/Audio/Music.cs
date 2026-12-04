@@ -126,6 +126,18 @@ namespace HealingKnight.Gameplay.Audio
             current = clip != null ? next : null;
         }
 
+        /// <summary>
+        /// SILENCIO ABSOLUTO ya, sin fundido (el final del Homúnculo): se callan la canción, la música adaptativa y el
+        /// ambiente. La siguiente escena pone su música como siempre.
+        /// </summary>
+        public static void SilenceNow()
+        {
+            AdaptiveMusic.Stop();
+            StopAll();
+            levelTrack = null;
+            Ambience.Silence();
+        }
+
         private static void StopAll()
         {
             if (a == null) return;

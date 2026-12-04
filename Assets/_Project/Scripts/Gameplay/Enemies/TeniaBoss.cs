@@ -7,6 +7,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -459,6 +460,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (seg == null) { Destroy(clone); return; }
             seg.Died += _ => OnSegmentCut(seg);
             body.Insert(0, seg);
+            DialogueEvents.Raise(health, "regenera");
         }
 
         /// <summary>La cabeza siempre te mira (el dibujo se voltea) y abre la boca al atacar.</summary>
@@ -520,6 +522,7 @@ namespace HealingKnight.Gameplay.Enemies
             int idx = charging.IndexOf(seg);
             if (idx >= 0) { charging.RemoveAt(idx); chargeDelay.RemoveAt(idx); }
             body.Remove(seg);
+            if (state != State.Dead) DialogueEvents.Raise(health, "segmento");
             if (state == State.Dead || walkerPrefab == null || seg == null) return;
             walkers.RemoveAll(w => w == null || !w.IsAlive);
             if (walkers.Count >= maxWalkers) return;

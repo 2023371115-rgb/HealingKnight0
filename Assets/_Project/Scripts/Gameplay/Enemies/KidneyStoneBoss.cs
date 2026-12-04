@@ -8,6 +8,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -38,6 +39,7 @@ namespace HealingKnight.Gameplay.Enemies
         private readonly List<Pebble> pebbles = new List<Pebble>();
         private readonly List<Wave> waves = new List<Wave>();
         private EnemyHealth health;
+        private bool slammed;
         private Hurtbox box;
         private Transform art;
         private int current;
@@ -218,6 +220,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (cam != null && cam.TryGetComponent(out GameCamera gc)) gc.Shake(0.3f, 0.3f);
             for (int i = 0; i < 3; i++) SpawnPebble(i % 2 == 0 ? -1f : 1f, i * 0.6f);
             if (next == 1) GameplayEvents.RaiseMessage("¡Se le cayó un pedazo! Salta las piedritas que ruedan. Ahora la grieta de ARRIBA.");
+            DialogueEvents.Raise(health, next == 1 ? "grieta1" : "grieta2");
         }
 
         private static void SpeedBannerShow(string text) => Flight.SpeedBanner.Show(text, new Color(0.6f, 0.95f, 1f), 0.9f);
@@ -254,6 +257,8 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void Slam()
         {
+            if (!slammed) DialogueEvents.Raise(health, "se_mueve");   // la primera vez que se mueve
+            slammed = true;
             Sfx.EffectAt("Tos_Fuerte", transform.position, 0.9f);
             Camera cam = Camera.main;
             if (cam != null && cam.TryGetComponent(out GameCamera gc)) gc.Shake(0.25f, 0.25f);

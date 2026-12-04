@@ -137,18 +137,21 @@ namespace HealingKnight.UI
 
             var column = new GameObject("Botones", typeof(RectTransform));
             column.transform.SetParent(menuRoot.transform, false);
-            UIFactory.Place(UIFactory.Rect(column), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -205f), new Vector2(560f, 440f));
-            UIFactory.VerticalLayout(column, 12f);
+            UIFactory.Place(UIFactory.Rect(column), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -218f), new Vector2(560f, 480f));
+            UIFactory.VerticalLayout(column, 10f);
 
             playButton = CartoonUI.Button(column.transform, "¡JUGAR!", OnPlay, new Vector2(500f, 110f), CartoonUI.Red, 56f);
             Button bestiaryButton = null;
             bestiaryButton = CartoonUI.Button(column.transform, "Bestiario", () => BestiaryScreen.Open(() => UIFactory.Select(bestiaryButton)),
-                new Vector2(420f, 68f), new Color(0.35f, 0.55f, 0.6f), 30f);
+                new Vector2(420f, 62f), new Color(0.35f, 0.55f, 0.6f), 30f);
             Button controlsButton = null;
             controlsButton = CartoonUI.Button(column.transform, "Controles", () => ControlsScreen.Open(() => UIFactory.Select(controlsButton)),
-                new Vector2(420f, 68f), new Color(0.95f, 0.6f, 0.25f), 30f);
-            slotsButton = CartoonUI.Button(column.transform, SlotsLabel(), ShowSlots, new Vector2(420f, 68f), new Color(0.75f, 0.35f, 0.55f), 28f);
-            CartoonUI.Button(column.transform, "Salir", Quit, new Vector2(420f, 68f), new Color(0.55f, 0.3f, 0.5f), 30f);
+                new Vector2(420f, 62f), new Color(0.95f, 0.6f, 0.25f), 30f);
+            Button voicesButton = null;
+            voicesButton = CartoonUI.Button(column.transform, "Diálogos y voces", () => DialogueOptionsScreen.Open(() => UIFactory.Select(voicesButton)),
+                new Vector2(420f, 62f), new Color(0.3f, 0.62f, 0.55f), 28f);
+            slotsButton = CartoonUI.Button(column.transform, SlotsLabel(), ShowSlots, new Vector2(420f, 62f), new Color(0.75f, 0.35f, 0.55f), 28f);
+            CartoonUI.Button(column.transform, "Salir", Quit, new Vector2(420f, 62f), new Color(0.55f, 0.3f, 0.5f), 30f);
 
             TextMeshProUGUI footer = CartoonUI.Text(menuRoot.transform, "PACIENTE 001  ·  AURELIS NANOMEDICINA  ·  PROGRAMA CENTINELA", 22f, new Color(1f, 0.85f, 0.88f, 0.75f), false, TextAlignmentOptions.Center, 0.12f);
             UIFactory.Place(footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(1600f, 36f));

@@ -7,6 +7,7 @@ using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -45,6 +46,7 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float phase2At = 0.5f;
 
         private EnemyHealth health;
+        private bool hidOnce;
         private ComponentPool<Projectile> pool;
         private State state = State.Hidden;
         private int cyst, patternsLeft, pattern;
@@ -132,6 +134,8 @@ namespace HealingKnight.Gameplay.Enemies
             peekTimer = 1.2f;
             dazzledThisTrip = false;
             hideTime = Angry ? Random.Range(2f, 3f) : Random.Range(4f, 5.5f);
+            if (hidOnce) DialogueEvents.Raise(health, "oculta");   // la primera vez es al empezar (va la presentación)
+            hidOnce = true;
         }
 
         private void Update()
@@ -192,8 +196,19 @@ namespace HealingKnight.Gameplay.Enemies
                     if (!alive) break;
                     float d = Vector2.Distance(p.Position + Vector2.up * 0.9f, cysts[cyst]);
                     bool noticed = meter != null && (meter.Level > 0.55f || meter.Alerted);
-                    if (d < 2.6f && !noticed) { Stun(surpriseStun, "¡Lo SORPRENDISTE! Está mareado: ¡ANTIPARASITARIO!"); break; }
-                    if ((noticed && d < 8f) || timer > hideTime) { state = State.WindPop; timer = 0f; Sfx.EffectAt("Parasito_Prepara", transform.position, 0.9f); }
+                    if (d < 2.6f && !noticed)
+                    {
+                        Stun(surpriseStun, "¡Lo SORPRENDISTE! Está mareado: ¡ANTIPARASITARIO!");
+                        DialogueEvents.Raise(health, "sorprendido");
+                        break;
+                    }
+                    if ((noticed && d < 8f) || timer > hideTime)
+                    {
+                        if (noticed && d < 8f) DialogueEvents.Raise(health, "detecta");
+                        state = State.WindPop;
+                        timer = 0f;
+                        Sfx.EffectAt("Parasito_Prepara", transform.position, 0.9f);
+                    }
                     break;
                 }
 
@@ -369,7 +384,11 @@ namespace HealingKnight.Gameplay.Enemies
             Shake(0.08f, 0.2f);
 
             bool there = target == cyst && (state == State.Hidden || state == State.WindPop || state == State.Out);
-            if (there) Stun(lightStun, "¡La luz lo DESLUMBRÓ! ¡Ahora!");
+            if (there)
+            {
+                Stun(lightStun, "¡La luz lo DESLUMBRÓ! ¡Ahora!");
+                DialogueEvents.Raise(health, "deslumbrado");
+            }
             else if (!explainedLens)
             {
                 explainedLens = true;
@@ -383,6 +402,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (dazzledThisTrip || !LightBeam.Lights(transform.position)) return false;
             dazzledThisTrip = true;
             Stun(1.8f, "¡El haz de luz lo deslumbró!");
+            DialogueEvents.Raise(health, "deslumbrado");
             return true;
         }
 

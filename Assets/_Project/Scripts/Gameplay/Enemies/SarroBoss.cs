@@ -8,6 +8,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -106,8 +107,9 @@ namespace HealingKnight.Gameplay.Enemies
             health.ApplyDamage(DamageInfo.Create(ripDamage, DamageKind.Environment, Team.Player, hook.transform.position));
             Sfx.EffectAt("Lombriz_Ruge", transform.position, 0.8f);
             if (!health.IsAlive) return;
-            if (plates.Count > 0) { health.Invulnerable = true; return; }
+            if (plates.Count > 0) { health.Invulnerable = true; DialogueEvents.Raise(health, "placa"); return; }
             state = State.Exposed;
+            DialogueEvents.Raise(health, "desnudo");
             timer = exposedTime;
             if (!explainedExposed) { explainedExposed = true; GameplayEvents.RaiseMessage(exposedMessage); }
         }
@@ -151,7 +153,13 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f) { if (alive) Throw(player); BeginWalk(); }
                     break;
                 case State.Exposed:
-                    if (timer <= 0f) { GrowPlates(); GameplayEvents.RaiseMessage("¡Le volvió a crecer el sarro! Arráncalo otra vez."); BeginWalk(); }
+                    if (timer <= 0f)
+                    {
+                        GrowPlates();
+                        GameplayEvents.RaiseMessage("¡Le volvió a crecer el sarro! Arráncalo otra vez.");
+                        DialogueEvents.Raise(health, "recupera");
+                        BeginWalk();
+                    }
                     break;
             }
 

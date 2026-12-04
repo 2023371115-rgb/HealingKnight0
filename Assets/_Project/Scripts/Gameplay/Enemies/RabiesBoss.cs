@@ -8,6 +8,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -78,6 +79,7 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float phase3At = 0.3f;
 
         private EnemyHealth health;
+        private int splits;
         private ComponentPool<Projectile> pool;
         private LightningStorm storm;
         private readonly List<Chain> chains = new List<Chain>();
@@ -126,6 +128,7 @@ namespace HealingKnight.Gameplay.Enemies
         public int Scare(Vector2 position, float radius, float seconds)
         {
             int scared = 0;
+            Transform screaming = null;
             foreach (Chain c in chains)
             {
                 foreach (RabiesSegment s in c.segments)
@@ -133,10 +136,12 @@ namespace HealingKnight.Gameplay.Enemies
                     if (s == null || Vector2.Distance(s.transform.position, position) > radius) continue;
                     c.stun = Mathf.Max(c.stun, seconds);
                     scared++;
+                    if (screaming == null && c.Head != null) screaming = c.Head.transform;
                     break;
                 }
             }
             if (scared > 0) Sfx.Effect("Rabia_Chillido", 1f);
+            if (screaming != null) DialogueEvents.Raise(health, "aturdido", screaming);
             return scared;
         }
         private void OnEnable() => health.Died += OnDied;
@@ -317,6 +322,7 @@ namespace HealingKnight.Gameplay.Enemies
                     tail.segments.AddRange(back);
                     chains.Add(tail);
                     RefreshHeads(tail);
+                    if (c.segments.Count > 0) Argue(c, tail);   // se partió en dos: cada cabeza dice que es la original
                 }
                 RefreshHeads(c);
                 break;
@@ -330,6 +336,26 @@ namespace HealingKnight.Gameplay.Enemies
                 health.Invulnerable = false;
                 health.Kill();
             }
+        }
+
+        /// <summary>Las cabezas discuten: la primera vez, cuál es la original; después, ya no saben quiénes son.</summary>
+        private void Argue(Chain front, Chain back)
+        {
+            splits++;
+            Transform first = front.Head != null ? front.Head.transform : null;
+            Transform second = back.Head != null ? back.Head.transform : null;
+            if (splits == 1)
+            {
+                if (first != null) DialogueEvents.Raise(health, "division1", first);
+                if (second != null) StartCoroutine(Answer(second));
+            }
+            else if (second != null) DialogueEvents.Raise(health, "divisiones", second);
+        }
+
+        private System.Collections.IEnumerator Answer(Transform head)
+        {
+            yield return new WaitForSeconds(1.5f);
+            if (head != null && !finished) DialogueEvents.Raise(health, "division2", head);
         }
 
         private static void RefreshHeads(Chain c)

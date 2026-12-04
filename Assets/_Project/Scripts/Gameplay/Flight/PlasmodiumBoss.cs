@@ -9,6 +9,7 @@ using HealingKnight.Gameplay.Enemies;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Flight
 {
@@ -267,6 +268,7 @@ namespace HealingKnight.Gameplay.Flight
             if (bursts == 1)
                 GameplayEvents.RaiseMessage("¡El glóbulo REVENTÓ y salieron MEROZOÍTOS! (Eso da la FIEBRE de la malaria.) El Plasmodium está al descubierto: ¡dale!");
             SpawnMerozoites(health.Health01 < 0.5f ? 4 : 3);
+            DialogueEvents.Raise(health, "merozoitos");
         }
 
         /// <summary>Se mete a otro glóbulo sano y se vuelve a esconder.</summary>
@@ -287,6 +289,7 @@ namespace HealingKnight.Gameplay.Flight
                 healthy.Add(0);
             }
             Infect(healthy[Random.Range(0, healthy.Count)]);
+            DialogueEvents.Raise(health, "cambia");
             if (!toldHide)
             {
                 toldHide = true;

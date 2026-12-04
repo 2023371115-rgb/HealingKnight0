@@ -46,6 +46,15 @@ namespace HealingKnight.Gameplay.Audio
             }
         }
 
+        /// <summary>Se calla ya (sin fundido) hasta la siguiente escena.</summary>
+        public static void Silence()
+        {
+            target = null;
+            if (source == null) return;
+            source.Stop();
+            source.volume = 0f;
+        }
+
         private static void EnsureSource()
         {
             if (source != null) return;

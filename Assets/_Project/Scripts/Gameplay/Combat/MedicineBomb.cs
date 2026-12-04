@@ -14,6 +14,12 @@ namespace HealingKnight.Gameplay.Combat
     /// </summary>
     public class MedicineBomb : MonoBehaviour
     {
+        /// <summary>Cada cosa que alcanza una explosión (los jefes reaccionan cuando les cae una bomba).</summary>
+        public static event Action<Hurtbox> HitTarget;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => HitTarget = null;
+
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private SpriteRenderer blastRenderer;
         [SerializeField] private float gravity = 30f;
@@ -133,6 +139,7 @@ namespace HealingKnight.Gameplay.Combat
                 info.knockback = 5f;
                 info.medication = medication;
                 h.Damageable.ApplyDamage(info);
+                HitTarget?.Invoke(h);
             }
         }
 

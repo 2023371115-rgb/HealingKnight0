@@ -8,6 +8,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -224,6 +225,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (minionPrefab == null) return;
             Sfx.EffectAt("Colmena_Enjambre", transform.position);
+            DialogueEvents.Raise(health, "invoca");
             for (int i = 0; i < 2; i++)
             {
                 Vector3 pos = new Vector3(transform.position.x + (i == 0 ? -2f : 2f), floorY + 3f, 0f);

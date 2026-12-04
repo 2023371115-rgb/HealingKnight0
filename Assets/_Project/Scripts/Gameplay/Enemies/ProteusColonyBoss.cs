@@ -8,6 +8,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -32,6 +33,7 @@ namespace HealingKnight.Gameplay.Enemies
         private class Shard { public Transform t, shadow; public float x, y, wait; public bool alive; }
 
         private EnemyHealth health;
+        private bool regenerating;
         private BossPoses poses;
         private Transform art;
         private ComponentPool<Projectile> pool;
@@ -122,7 +124,10 @@ namespace HealingKnight.Gameplay.Enemies
             // ¿Le pegaron? (para la regeneración)
             if (health.Health01 < lastHealth - 0.0001f) lastHit = t;
             // La biopelícula se rehace si la dejas en paz.
-            if (t - lastHit > 2.5f && health.Health01 < 1f) health.Heal(regenPerSecond * dt);
+            bool regen = t - lastHit > 2.5f && health.Health01 < 1f;
+            if (regen && !regenerating) DialogueEvents.Raise(health, "regenera");
+            regenerating = regen;
+            if (regen) health.Heal(regenPerSecond * dt);
             lastHealth = health.Health01;
 
             if (!angry && health.Health01 < 0.5f)

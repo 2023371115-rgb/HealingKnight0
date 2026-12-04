@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HealingKnight.Gameplay.Audio;
+using HealingKnight.Gameplay.Dialogue;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,6 +15,7 @@ namespace HealingKnight.UI
     ///    normal, ALERTA (empieza con "¡" o habla de peligro) o FELIZ (premios, zona limpia).
     /// Caras opcionales: Art/UI/Resources/Nodo/Nodo_Normal.png, Nodo_Alerta.png y Nodo_Feliz.png
     /// (sin ellas se dibuja la insignia "N").
+    /// Mientras escribe suena su voz (pitidos electrónicos agudos, el perfil "nodo" de los diálogos).
     /// </summary>
     public class NodoBubble : MonoBehaviour
     {
@@ -37,6 +39,8 @@ namespace HealingKnight.UI
         private float typed, hold, shake;
         private int totalChars;
         private bool countChecked;    // ya se contaron las letras con el texto visible
+        private string plain = "";
+        private VoiceProfile voice;
 
         public static NodoBubble Create(Transform canvas, string system)
         {
@@ -127,7 +131,9 @@ namespace HealingKnight.UI
             text.text = m;
             // OJO: si el globo estaba escondido, el texto está inactivo y TextMeshPro cuenta 0 letras (por eso a veces
             // solo salía la primera, "E"). Se estima con el texto sin etiquetas y se cuenta bien en cuanto se vea.
-            totalChars = Mathf.Max(1, System.Text.RegularExpressions.Regex.Replace(m, "<[^>]*>", "").Length);
+            plain = System.Text.RegularExpressions.Regex.Replace(m, "<[^>]*>", "");
+            totalChars = Mathf.Max(1, plain.Length);
+            if (voice == null) voice = DialogueLibrary.Voice("nodo");
             countChecked = false;
             CountChars();
             text.maxVisibleCharacters = 0;
@@ -175,8 +181,11 @@ namespace HealingKnight.UI
                 CountChars();
                 if (typed < totalChars)
                 {
+                    int before = Mathf.Min(totalChars, Mathf.FloorToInt(typed));
                     typed += CharsPerSecond * dt;
-                    text.maxVisibleCharacters = Mathf.Min(totalChars, Mathf.FloorToInt(typed));
+                    int now = Mathf.Min(totalChars, Mathf.FloorToInt(typed));
+                    for (int i = before; i < now; i++) VoicePlayer.Letter(voice, i < plain.Length ? plain[i] : ' ', i, 0.6f);
+                    text.maxVisibleCharacters = now;
                 }
                 else
                 {

@@ -10,6 +10,7 @@ using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Final
 {
@@ -272,15 +273,18 @@ namespace HealingKnight.Gameplay.Final
 
         private IEnumerator Outro()
         {
-            Vector2 core = boss != null ? boss.CorePosition : new Vector2(bossX, floorY + 3f);
-            yield return new WaitForSeconds(0.5f);
-            BossSpeech.Say(core + Vector2.up * 2.6f, "Solo quería... sobrevivir.", 3.4f);
-            yield return new WaitForSeconds(3.6f);
-            GameplayEvents.RaiseMessage("NODO: La vida también es convivir con los demás. Tú no supiste.");
-            yield return new WaitForSeconds(4.2f);
-            GameplayEvents.RaiseMessage("NODO: Nota para el registro: en la vida real el cáncer son muchas enfermedades distintas y no hay una sola cura. " +
-                "Por eso los médicos lo estudian tanto... y por eso detectarlo a tiempo importa tanto.");
-            yield return new WaitForSeconds(8.5f);
+            yield return new WaitForSeconds(0.8f);
+            // La última conversación (pausa el juego). La nota sobre el cáncer de verdad va en el final del juego.
+            bool talked = false;
+            DialogueEvents.Raise(HomunculusBoss.Speaker, "final", null, () => talked = true);
+            while (!talked) yield return null;
+            // En sus últimos instantes vuelve a hacer el mismo sonido de bebé de su primera aparición...
+            yield return new WaitForSecondsRealtime(0.5f);
+            DialogueEvents.Babble("homunculo_1", 3);
+            yield return new WaitForSecondsRealtime(1.6f);
+            // ...y después, silencio absoluto.
+            Music.SilenceNow();
+            yield return new WaitForSecondsRealtime(3.5f);
             if (LevelManager.Current != null) LevelManager.Current.CompleteNow();
         }
 

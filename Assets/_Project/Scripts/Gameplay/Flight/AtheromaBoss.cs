@@ -7,6 +7,7 @@ using HealingKnight.Gameplay.Enemies;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Flight
 {
@@ -124,6 +125,7 @@ namespace HealingKnight.Gameplay.Flight
                 GameplayEvents.RaiseMessage("¡Se ROMPIÓ y le salió un COÁGULO! Mientras esté, tus balas no le hacen nada: ¡ANTICOAGULANTE al coágulo!");
                 Sfx.EffectAt("Coagulo_Disuelve", Front, 0.6f);
                 GrowClot();
+                DialogueEvents.Raise(health, "coagulo");
             }
             if (ruptured && clot == null && !health.Shelled)
             {

@@ -100,7 +100,8 @@ namespace HealingKnight.Gameplay.Player
             // La pausa se lee siempre, incluso con el personaje bloqueado.
             PausePressed = pause.WasPressedThisFrame();
 
-            if (Blocked)
+            // Bloqueado, o el cuadro de diálogo se acaba de cerrar con este mismo botón.
+            if (Blocked || Time.frameCount <= Dialogue.DialogueEvents.QuietInputUntilFrame)
             {
                 Move = Vector2.zero;
                 JumpHeld = LockHeld = false;

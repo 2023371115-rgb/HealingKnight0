@@ -6,7 +6,10 @@ using TMPro;
 
 namespace HealingKnight.UI
 {
-    /// <summary>Menú de pausa (Esc / Start): Reanudar, Bestiario, Controles, Reiniciar nivel, Mapa del cuerpo, Menú principal.</summary>
+    /// <summary>
+    /// Menú de pausa (Esc / Start): Reanudar, Bestiario, Controles, Diálogos y voces, Reiniciar nivel, Mapa del
+    /// cuerpo, Menú principal. No se abre mientras hay una conversación en pantalla (ahí Esc la salta).
+    /// </summary>
     public class PauseMenu : MonoBehaviour
     {
         private GameObject root;
@@ -25,17 +28,17 @@ namespace HealingKnight.UI
             UIFactory.Stretch(overlay.rectTransform);
             root = overlay.gameObject;
 
-            Image card = CartoonUI.Blob(root.transform, "TarjetaPausa", new Color(0.28f, 0.08f, 0.17f, 0.98f), new Vector2(900f, 900f), 10f, 1.2f);
+            Image card = CartoonUI.Blob(root.transform, "TarjetaPausa", new Color(0.28f, 0.08f, 0.17f, 0.98f), new Vector2(900f, 960f), 10f, 1.2f);
             Transform content = card.transform;
             TextMeshProUGUI title = CartoonUI.Text(content, "PAUSA", 78f, CartoonUI.Cream, true, TextAlignmentOptions.Center, 0.24f);
             UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(760f, 110f));
 
             var column = new GameObject("Buttons", typeof(RectTransform));
             column.transform.SetParent(content, false);
-            UIFactory.Place(UIFactory.Rect(column), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(700f, 600f));
-            UIFactory.VerticalLayout(column, 14f);
+            UIFactory.Place(UIFactory.Rect(column), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -80f), new Vector2(700f, 680f));
+            UIFactory.VerticalLayout(column, 12f);
 
-            Vector2 size = new Vector2(650f, 84f);
+            Vector2 size = new Vector2(650f, 80f);
             resumeButton = CartoonUI.Button(column.transform, "Reanudar", Resume, size, CartoonUI.Mint, 36f);
             Button bestiary = null;
             bestiary = CartoonUI.Button(column.transform, "Bestiario", () => BestiaryScreen.Open(() => UIFactory.Select(bestiary)),
@@ -43,6 +46,9 @@ namespace HealingKnight.UI
             Button controls = null;
             controls = CartoonUI.Button(column.transform, "Controles", () => ControlsScreen.Open(() => UIFactory.Select(controls)),
                 size, new Color(0.35f, 0.55f, 0.6f), 32f);
+            Button voices = null;
+            voices = CartoonUI.Button(column.transform, "Diálogos y voces", () => DialogueOptionsScreen.Open(() => UIFactory.Select(voices)),
+                size, new Color(0.3f, 0.62f, 0.55f), 32f);
             CartoonUI.Button(column.transform, "Reiniciar nivel", GameSession.ReloadCurrentScene, size, CartoonUI.Red, 34f);
             CartoonUI.Button(column.transform, "Mapa del cuerpo", GameSession.GoToBodyMap, size, new Color(0.35f, 0.62f, 0.82f), 34f);
             CartoonUI.Button(column.transform, "Menú principal", GameSession.GoToMainMenu, size, new Color(0.57f, 0.34f, 0.61f), 34f);
@@ -61,9 +67,11 @@ namespace HealingKnight.UI
         private void Update()
         {
             PlayerController player = PlayerController.Current;
-            bool showButton = !paused && !GameOverScreen.IsOpen && !BestiaryScreen.IsOpen && !ControlsScreen.IsOpen;
+            bool showButton = !paused && !GameOverScreen.IsOpen && !BestiaryScreen.IsOpen && !ControlsScreen.IsOpen
+                && !DialogueOptionsScreen.IsOpen && !DialogueBox.BlocksPause;
             if (pauseButton != null && pauseButton.gameObject.activeSelf != showButton) pauseButton.gameObject.SetActive(showButton);
-            if (BestiaryScreen.IsOpen || ControlsScreen.IsOpen || GameOverScreen.IsOpen) return;   // Esc / B / Start cierran esa pantalla, no la pausa
+            if (BestiaryScreen.IsOpen || ControlsScreen.IsOpen || GameOverScreen.IsOpen || DialogueOptionsScreen.IsOpen) return;   // Esc / B / Start cierran esa pantalla, no la pausa
+            if (!paused && DialogueBox.BlocksPause) return;   // en una conversación, Esc la salta
             if (player != null && player.Input.PausePressed) Toggle();
         }
 

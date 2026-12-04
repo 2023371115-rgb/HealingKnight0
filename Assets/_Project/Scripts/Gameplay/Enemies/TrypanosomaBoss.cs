@@ -11,6 +11,7 @@ using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
+using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
@@ -354,6 +355,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             arrhythmia = true;
             state = State.Burrowed;
+            DialogueEvents.Raise(health, "arritmia");
             timer = arrhythmiaTime;
             arrhythmiaTimer = arrhythmiaEvery;
             health.Shelled = true;
@@ -418,6 +420,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void StartPhaseTwo()
         {
             phaseTwo = true;
+            DialogueEvents.Raise(health, "final");
             SpriteRenderer art = poses != null ? poses.Target : null;
             if (art != null)
             {
@@ -519,6 +522,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             state = State.BreathRise;
             timer = 1.6f;
+            DialogueEvents.Raise(health, "llamarada");
             sweepsLeft = Angry ? 2 : 1;
             breathCooldown = 6f + breathSweepTime * sweepsLeft;
             // Empieza en el lado más cercano y barre hacia el otro.

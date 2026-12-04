@@ -904,6 +904,11 @@ namespace HealingKnight.EditorTools
                 PrefabSetup.ArtSprite($"Assets/_Project/Art/Aliados/Resources/Aliados/{ally}.png", 100f, new Vector2(0.5f, 0.5f));
             foreach (string face in new[] { "Normal", "Alerta", "Feliz" })   // caras de NODO como Sprite (Resources)
                 PrefabSetup.ArtSprite($"{UIArtFolder}/Resources/Nodo/Nodo_{face}.png", 100f, new Vector2(0.5f, 0.5f));
+            // Retratos de los cuadros de diálogo (los que existan), como Sprite.
+            const string portraits = "Assets/_Project/Art/Retratos/Resources/Retratos";
+            if (System.IO.Directory.Exists(portraits))
+                foreach (string png in System.IO.Directory.GetFiles(portraits, "*.png"))
+                    PrefabSetup.ArtSprite(png.Replace('\\', '/'), 100f, new Vector2(0.5f, 0.5f));
             var hud = new GameObject("HUD", typeof(HUD)).GetComponent<HUD>();
             SetupUtils.SetRef(hud, "titleFont", signFont);                        // letra del globo de NODO y de los letreros
             SetupUtils.SetString(hud, "theme", signTheme.system ?? (IsCirculatory ? "Circulatorio" : "Digestivo"));  // color del globo de NODO
