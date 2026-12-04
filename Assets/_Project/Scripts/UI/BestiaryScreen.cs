@@ -44,6 +44,7 @@ namespace HealingKnight.UI
         private readonly List<Button> tabs = new List<Button>();
         private readonly Dictionary<GameObject, BestiaryEntry> cards = new Dictionary<GameObject, BestiaryEntry>();
         private GameObject lastShown;
+        private float lastNavTime = -10f;   // cuándo se movió la selección con teclado o control (no con el mouse)
         private Image picture, pictureGlow;
         private TextMeshProUGUI title, scientific, kind, where, body, counter, missing, partial;
         private RectTransform chips;
@@ -163,7 +164,7 @@ namespace HealingKnight.UI
             note.enableAutoSizing = true; note.fontSizeMin = 14f; note.fontSizeMax = 20f;
             UIFactory.Place(note.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 54f), new Vector2(1000f, 30f));
             TextMeshProUGUI help = CartoonUI.Text(canvas.transform,
-                "Flechas / stick: elegir     Q / E  o  LB / RB: sistema     Rueda / stick derecho: leer más     Esc / B: volver", 18f, new Color(1f, 1f, 1f, 0.45f), false, TextAlignmentOptions.Center, 0f);
+                "Clic / flechas / stick: elegir     Q / E  o  LB / RB: sistema     Rueda / stick derecho: leer más     Esc / B: volver", 18f, new Color(1f, 1f, 1f, 0.45f), false, TextAlignmentOptions.Center, 0f);
             help.enableAutoSizing = true; help.fontSizeMin = 12f; help.fontSizeMax = 18f;
             UIFactory.Place(help.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 20f), new Vector2(1000f, 28f));
 
@@ -276,14 +277,15 @@ namespace HealingKnight.UI
                 Button card = BuildCard(e, number);
                 if (first == null) first = card;
             }
-            if (first != null) { UIFactory.Select(first); ShowEntry(cards[first.gameObject]); lastShown = first.gameObject; }
+            if (first != null) { UIFactory.Select(first); Pin(first.gameObject); }
         }
 
         private Button BuildCard(BestiaryEntry e, int number)
         {
             bool seen = save.HasSeen(e.id);
             Color fill = seen ? (e.ally ? new Color(0.35f, 0.6f, 0.45f) : e.boss ? new Color(0.55f, 0.25f, 0.3f) : new Color(0.38f, 0.2f, 0.35f)) : new Color(0.22f, 0.15f, 0.2f);
-            Button card = CartoonUI.Button(grid, "", () => ShowEntry(e), new Vector2(180f, 206f), fill, 20f);
+            Button card = null;
+            card = CartoonUI.Button(grid, "", () => Pin(card.gameObject), new Vector2(180f, 206f), fill, 20f);
             Transform body = card.transform.Find("Relleno");
             Transform parent = body != null ? body : card.transform;
 
@@ -313,6 +315,22 @@ namespace HealingKnight.UI
         }
 
         // ---------- Ficha ----------
+
+        /// <summary>
+        /// Abre la ficha de esa tarjeta y la deja marcada (borde que brilla). Con el mouse solo cambia al hacer CLIC:
+        /// pasar por encima de otra tarjeta (por ejemplo, camino a la barra para leer más) ya no cambia la ficha.
+        /// </summary>
+        private void Pin(GameObject cardObject)
+        {
+            if (cardObject == null || !cards.TryGetValue(cardObject, out BestiaryEntry e)) return;
+            lastShown = cardObject;
+            foreach (GameObject c in cards.Keys)
+            {
+                CartoonButton juicy = c != null ? c.GetComponent<CartoonButton>() : null;
+                if (juicy != null) juicy.Highlight = c == cardObject;
+            }
+            ShowEntry(e);
+        }
 
         private void ShowEntry(BestiaryEntry e)
         {
@@ -405,13 +423,12 @@ namespace HealingKnight.UI
             if (prev) ShowTab(tab - 1);
             else if (next) ShowTab(tab + 1);
 
-            // Si te mueves con el teclado o el control, la ficha sigue a la selección.
+            // Si te mueves con el teclado o el control, la ficha sigue a la selección. Con el mouse, pasar por encima
+            // selecciona la tarjeta (se ilumina) pero la ficha solo cambia con clic.
+            if (NavigatedThisFrame()) lastNavTime = Time.unscaledTime;
             GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-            if (selected != null && selected != lastShown && cards.TryGetValue(selected, out BestiaryEntry entry))
-            {
-                lastShown = selected;
-                ShowEntry(entry);
-            }
+            if (selected != null && selected != lastShown && cards.ContainsKey(selected) && Time.unscaledTime - lastNavTime < 0.35f)
+                Pin(selected);
 
             // Leer más con el stick derecho o AvPág / RePág.
             float s = 0f;
@@ -426,6 +443,15 @@ namespace HealingKnight.UI
                 float h = Mathf.Max(1f, scroll.content.rect.height - scroll.viewport.rect.height);
                 scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + s * 600f * Time.unscaledDeltaTime / h);
             }
+        }
+
+        private static bool NavigatedThisFrame()
+        {
+            Keyboard k = Keyboard.current;
+            if (k != null && (k.upArrowKey.isPressed || k.downArrowKey.isPressed || k.leftArrowKey.isPressed || k.rightArrowKey.isPressed
+                || k.wKey.isPressed || k.aKey.isPressed || k.sKey.isPressed || k.dKey.isPressed || k.tabKey.isPressed)) return true;
+            Gamepad g = Gamepad.current;
+            return g != null && (g.dpad.ReadValue().sqrMagnitude > 0.25f || g.leftStick.ReadValue().sqrMagnitude > 0.25f);
         }
 
         private static bool BackPressed()

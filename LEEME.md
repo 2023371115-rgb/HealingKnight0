@@ -968,7 +968,7 @@ Se abre con el botón **Bestiario** en el menú principal, en el mapa del cuerpo
   actualiza sola) y los textos reales: qué enfermedad causa, datos de la vida real, cómo se trata de verdad, cómo se
   previene y una pista para el juego. Abajo lleva el aviso de que es información educativa y que solo un médico
   diagnostica y receta.
-- **Controles:** flechas / stick para elegir, **Q / E** o **LB / RB** para cambiar de sistema, rueda del mouse,
+- **Controles:** **clic** en una tarjeta para abrir su ficha (queda marcada con borde brillante; pasar el mouse por encima de otra ya no la cambia, así puedes ir a leer o arrastrar el texto sin perderla), flechas / stick para elegir, **Q / E** o **LB / RB** para cambiar de sistema, rueda del mouse,
   AvPág / RePág o stick derecho para leer más, **Esc / B** para volver.
 - **Dónde está:** los textos viven en `Editor/DataSetup.cs` → `CreateBestiary()` (se crea `Data/Resources/Bestiario.asset`).
   El dibujo de cada ficha es el `_Normal` del enemigo (o del jefe) y lo asigna "Regenerar proyecto base". La pantalla es
