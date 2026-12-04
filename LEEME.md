@@ -733,11 +733,11 @@ para que no se vean borrosos, ver "Dibujos nítidos"; los pivotes de cada hoja e
 por unidad) y 4 tentáculos de 8 cuadros (120 px por unidad: normal, mutado, del vaso y necrótico). Para cortar hojas
 nuevas: `Tools/Art/cortar_rejilla.py`.
 
-**Fondo:** el pasillo y la arena usan `Art/Fondos/Fondo_Homunculo.png` (el tumor por dentro; el prompt está en el
+**Fondo:** el pasillo y la arena usan `Art/Fondos/Fondo_Homunculo.png` (el tumor por dentro: tejido sano rosa a la
+izquierda, que se ve al empezar, y el corazón del tumor hacia la derecha, que se ve en la arena; el prompt está en el
 proyecto de Claude, `claude/jefe-final-homunculo.md`) con su vida de fondo (tema `Tumor` de `AmbientLife`: células de
-núcleo grande que se deforman y un pulso sin ritmo), que solo se ve ahí porque las salas tienen la suya. Mientras ese
-PNG no exista se usa el del Bazo pintado de morado. Al ponerlo: *Regenerar proyecto base* (o borra la escena
-`Final_Homunculo` y *Crear proyecto base*).
+núcleo grande que se deforman y un pulso sin ritmo), que solo se ve ahí porque las salas tienen la suya. Si se borra
+ese PNG, el generador vuelve a poner el del Bazo pintado de morado.
 
 **Código:** `Scripts/Gameplay/Final/` — `HomunculusBoss` (fases, ataques, resistencia, vasos, orbes), `HomunculusFight`
 (director: arena, portales, salas, reaparecer, final), `MetastasisRoom` / `MetastasisPortal` / `MetastasisSeed`,
@@ -912,6 +912,10 @@ llevan el tallo de relleno.
 
 Boca (nivel secreto): `Fondo_Boca` (dientes, lengua, úvula y saliva), tejido rojo vino (más oscuro que la lengua
 para que las plataformas resalten) y saliva azul pálido en los huecos.
+
+Jefe final: `Fondo_Homunculo` (el tumor por dentro, morado y magenta, con el centro tranquilo para que el Homúnculo
+resalte) sobre el tejido del Bazo pintado de morado. Solo cubre el pasillo y la arena: cada sala de metástasis tiene el
+fondo de su órgano.
 
 Para ponerle fondo a otro nivel:
 1. Guarda el PNG en `Art/Fondos/` (por ejemplo `Fondo_Intestino.png`). Ideal: más ancho que 16:9 (≈ 2:1) y sin

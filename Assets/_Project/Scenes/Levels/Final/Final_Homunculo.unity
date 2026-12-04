@@ -14251,6 +14251,7 @@ GameObject:
   - component: {fileID: 2136732667}
   - component: {fileID: 2136732669}
   - component: {fileID: 2136732668}
+  - component: {fileID: 2136732670}
   m_Layer: 0
   m_Name: Fondo
   m_TagString: Untagged
@@ -14286,12 +14287,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Level.LevelBackdrop
   levelStartX: -10
-  levelEndX: 60
+  levelEndX: 62
   heightCover: 1.2
   slide: 0.9
   verticalOffset: 0
   verticalParallax: 0.15
-  onlyInside: 0
+  onlyInside: 1
 --- !u!212 &2136732669
 SpriteRenderer:
   serializedVersion: 3
@@ -14341,8 +14342,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -300
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 1aa8f120070eeb245a847359ae7b8cfe, type: 3}
-  m_Color: {r: 0.8, g: 0.6, b: 1, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 970babb055b448058f64f15fe11a1405, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -14352,6 +14353,20 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &2136732670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2136732666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4994e1255666c88408cd168fbe3704d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Level.AmbientLife
+  theme: 13
+  count: 28
 --- !u!1 &2141559778
 GameObject:
   m_ObjectHideFlags: 0
