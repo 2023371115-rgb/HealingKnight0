@@ -2469,17 +2469,29 @@ namespace HealingKnight.EditorTools
             }
         }
 
+        /// <summary>
+        /// Torre de sarro entre dientes (PlaqueWall). Con 'animateHeads', sus tres cabezas salen por turnos, escupen sarro y
+        /// se arrancan con el hilo: necesita unas 11 u de piso libre enfrente (para esquivar, engancharlas y salir
+        /// disparado hacia atrás con cada jalón sin caerte a un hueco).
+        /// </summary>
         private void Plaque(float x, bool animateHeads = false)
         {
             var wall = Node("PlacaEntreDientes", x, FloorY).AddComponent<PlaqueWall>();
             wall.Configure(9f, PrefabSetup.ArtByWidth($"{MouthArt}/Placa.png", 2.5f));
             if (!animateHeads) return;
 
+            Sprite[] holes = PlaqueSprites("PlacaCavidades"), emerge = PlaqueSprites("PlacaSalida"), attack = PlaqueSprites("PlacaAtaque");
             Sprite[] pull = PlaqueSprites("PlacaJalon");
-            wall.ConfigureEncounter(PlaqueSprites("PlacaCavidades").Single(),
-                PlaqueSprites("PlacaSalida"), PlaqueSprites("PlacaAtaque"),
-                pull.Where(sprite => sprite.name != "TrozoSarro").ToArray(),
-                pull.Single(sprite => sprite.name == "TrozoSarro"), prefabs.EnemyProjectile);
+            Sprite chunk = pull.FirstOrDefault(sprite => sprite.name == "TrozoSarro");
+            pull = pull.Where(sprite => sprite != chunk).ToArray();
+            // PlaqueWall usa los cuadros 0-7 al salir, el 11 del ataque y los 0-6 del jalón: si la hoja no está o le faltan,
+            // queda la placa de siempre (un solo jalón) en vez de tronar al armar la escena.
+            if (holes.Length != 1 || emerge.Length < 8 || attack.Length < 12 || pull.Length < 7 || chunk == null)
+            {
+                Debug.LogWarning("Boca: faltan cuadros de las cabezas de la placa (PlacaCavidades, PlacaSalida, PlacaAtaque, PlacaJalon). Queda la placa normal.");
+                return;
+            }
+            wall.ConfigureEncounter(holes[0], emerge, attack, pull, chunk, prefabs.EnemyProjectile);
         }
 
         private static Sprite[] PlaqueSprites(string name) =>
@@ -2558,11 +2570,12 @@ namespace HealingKnight.EditorTools
 
         private void BuildBoca()
         {
-            // Rediseño (215 u): mecánica propia, el HILO DENTAL (columpiarse de diente en diente y arrancar placa),
+            // Rediseño (233 u): mecánica propia, el HILO DENTAL (columpiarse de diente en diente y arrancar placa),
             // muelas que mastican, lengua que se ondula, encías inflamadas que se cruzan colgado, lluvia de azúcar,
             // olas de saliva y el jefe Sarro. Los dientes de arriba salen de la ENCÍA del techo y los de abajo
-            // salen del piso: nada flota. Ver LEEME "Boca".
-            LevelManager manager = BuildLevelBase(215f, new LevelStyle
+            // salen del piso: nada flota. Las dos torres de sarro tienen tres cabezas que se arrancan con el hilo, con
+            // 11 u de piso libre enfrente para pelear. Ver LEEME "Boca".
+            LevelManager manager = BuildLevelBase(233f, new LevelStyle
             {
                 background = new Color(0.14f, 0.03f, 0.06f),
                 wall = new Color(0.45f, 0.12f, 0.2f),
@@ -2580,9 +2593,9 @@ namespace HealingKnight.EditorTools
                 liquidOutline = new Color(0.2f, 0.28f, 0.42f, 1f),
                 liquidCrest = new Color(1f, 1f, 1f, 0.95f)
             }, "NIVEL SECRETO · BOCA. NODO: Placa bacteriana detectada. Te traje HILO DENTAL: botón {herramienta}.",
-                new Vector2(24f, 6f), new Vector2(40f, 8f), new Vector2(54f, 9f), new Vector2(97f, 22f), new Vector2(122f, 36f));
+                new Vector2(24f, 6f), new Vector2(48f, 8f), new Vector2(62f, 9f), new Vector2(105f, 22f), new Vector2(130f, 36f));
 
-            GumCeiling(-4f, 219f, FloorY + 10f);   // la encía de arriba: de ahí cuelgan los dientes y las muelas
+            GumCeiling(-4f, 237f, FloorY + 10f);   // la encía de arriba: de ahí cuelgan los dientes y las muelas
             Floss();
 
             Arena("Arena_1_Caries", 8f, 16f, "S. mutans (caries): te lanza ácido en arco desde lejos. Escóndete detrás de los dientes. Antibiótico.",
@@ -2595,68 +2608,73 @@ namespace HealingKnight.EditorTools
             Tip(21f, "HILO DENTAL", "Hueco de saliva: lanza el HILO DENTAL ({herramienta}) al gancho del diente, columpiate con {mover} y salta ({saltar}) para soltarte.");
             Hook(27f, 7.2f);
 
-            // Las tres cabezas de la primera placa enseñan el jalón con el hilo.
-            Plaque(35f, animateHeads: true);
+            // Primera torre de sarro: sus tres cabezas enseñan el jalón con el hilo. Piso libre de 30 a 41.8 para
+            // esquivar el sarro, engancharlas y salir disparado hacia atrás sin caer al hueco del hilo.
+            Checkpoint(31f);
+            Plaque(42.5f, animateHeads: true);
 
             // Columpios encadenados.
-            Hook(42.5f, 7.4f);
-            Hook(46.5f, 7.8f);
-            EnemyAt(prefabs.SMutans, 51f, FloorY);
-            Hook(56.5f, 7.6f);
-            Hook(60.5f, 8.2f);
-            Checkpoint(64f);
+            Hook(50.5f, 7.4f);
+            Hook(54.5f, 7.8f);
+            EnemyAt(prefabs.SMutans, 59f, FloorY);
+            Hook(64.5f, 7.6f);
+            Hook(68.5f, 8.2f);
+            Checkpoint(72f);
 
             // Muelas que mastican: crúzalas entre mordida y mordida.
-            Tip(65f, "¡MUELAS!", "¡Muelas! Bajan a ritmo y aplastan: pasa cuando suban. Biología: las muelas muelen la comida.", FloorY, Signpost.Kind.Warning);
-            Molar(70f, 0f);
-            Molar(75.5f, 0.6f);
-            Molar(81f, 1.2f);
-            Molar(86.5f, 1.8f);
-            EnemyAt(prefabs.SMutans, 92f, FloorY);
-            Checkpoint(94f);
+            Tip(73f, "¡MUELAS!", "¡Muelas! Bajan a ritmo y aplastan: pasa cuando suban. Biología: las muelas muelen la comida.", FloorY, Signpost.Kind.Warning);
+            Molar(78f, 0f);
+            Molar(83.5f, 0.6f);
+            Molar(89f, 1.2f);
+            Molar(94.5f, 1.8f);
+            EnemyAt(prefabs.SMutans, 100f, FloorY);
+            Checkpoint(102f);
 
             // La lengua: un piso que se ondula sobre un charco de saliva (y ganchos por si te caes).
-            Tip(95f, "LENGUA", "La LENGUA se mueve: sus pedazos suben y bajan. Si te resbalas, engánchate a un diente.");
-            Tongue(97f, 119f, 6);
-            Hook(103f, 8.4f);
-            Hook(113f, 8.4f);
-            Checkpoint(120f);
+            Tip(103f, "LENGUA", "La LENGUA se mueve: sus pedazos suben y bajan. Si te resbalas, engánchate a un diente.");
+            Tongue(105f, 127f, 6);
+            Hook(111f, 8.4f);
+            Hook(121f, 8.4f);
+            Checkpoint(128f);
 
-            // NUEVO: encías inflamadas (gingivitis). Un hueco largo que se cruza SOLO con el hilo, de diente en diente,
-            // con un diente-isla a la mitad y una placa al final que se arranca colgado.
-            Tip(121f, "GINGIVITIS", "Encías inflamadas por la placa (gingivitis): no hay piso. Columpiate de diente en diente: suelta y vuelve a lanzar el hilo en el aire.", FloorY, Signpost.Kind.Warning);
-            Hook(125.5f, 7.6f);
-            Hook(130.5f, 8.4f);
-            Hook(135.5f, 7.4f);
-            Hook(140.5f, 8.2f);
-            ToothStep(146f, 1.8f, 3f, FloorY - 3.5f);      // diente-isla para descansar
-            Checkpoint(146f);
-            EnemyAt(prefabs.SMutans, 146.8f, FloorY + 1.8f);
-            Hook(150.5f, 7.8f);
-            Hook(155f, 8.6f);
-            Plaque(160.5f);                                // al bajar: arráncala para seguir
-            Checkpoint(162f);
+            // Encías inflamadas (gingivitis): un hueco largo que se cruza SOLO con el hilo, de diente en diente, con un
+            // diente-isla a la mitad. Al otro lado, la segunda torre de sarro.
+            Tip(129f, "GINGIVITIS", "Encías inflamadas por la placa (gingivitis): no hay piso. Columpiate de diente en diente: suelta y vuelve a lanzar el hilo en el aire.", FloorY, Signpost.Kind.Warning);
+            Hook(133.5f, 7.6f);
+            Hook(138.5f, 8.4f);
+            Hook(143.5f, 7.4f);
+            Hook(148.5f, 8.2f);
+            ToothStep(154f, 1.8f, 3f, FloorY - 3.5f);      // diente-isla para descansar
+            Checkpoint(154f);
+            EnemyAt(prefabs.SMutans, 154.8f, FloorY + 1.8f);
+            Hook(158.5f, 7.8f);
+            Hook(163f, 8.6f);
+
+            // Segunda torre de sarro (tres cabezas): piso libre de 166 a 177.8 para pelear; si pierdes, regresas aquí.
+            Checkpoint(167f);
+            Plaque(178.5f, animateHeads: true);
+            Checkpoint(180f);
 
             // Arena de placa bajo la lluvia de azúcar, con olas de saliva que ayudan.
-            Sugar(163f, 185f);
-            Saliva(161f, 188f, 12f);
-            Arena("Arena_2_Placa", 164f, 22f, "¡La placa! Rompe los DULCES antes de que el S. mutans se los coma y crezca. La SALIVA te ayuda.",
+            Sugar(181f, 203f);
+            Saliva(179f, 206f, 12f);
+            Arena("Arena_2_Placa", 182f, 22f, "¡La placa! Rompe los DULCES antes de que el S. mutans se los coma y crezca. La SALIVA te ayuda.",
                 W(0.6f, E(prefabs.SMutans, data.SMutans, 3, SpawnSide.Both)),
                 W(1.0f, E(prefabs.SMutans, data.SMutans, 3, SpawnSide.Both)),
                 W(1.0f, E(prefabs.SMutans, data.SMutans, 4, SpawnSide.Both)));
-            ToothStep(169f, 1.8f, 2f);
-            ToothStep(175f, 2.8f, 2f);
-            ToothStep(181f, 1.8f, 2f);
-            Hook(172f, 8.4f);
-            Hook(178f, 8.4f);
-            Checkpoint(188f);
+            ToothStep(187f, 1.8f, 2f);
+            ToothStep(193f, 2.8f, 2f);
+            ToothStep(199f, 1.8f, 2f);
+            Hook(190f, 8.4f);
+            Hook(196f, 8.4f);
+            Checkpoint(206f);
 
             // Jefe: el Sarro. Ganchos en el techo para esquivar las ondas columpiándote.
-            Arena("Arena_Sarro", 190f, 22f, null,
+            Arena("Arena_Sarro", 208f, 22f, null,
                 W(1.2f, E(prefabs.SarroJefe, data.SarroJefe, 1)));
-            Hook(192f, 8f);
-            Hook(200f, 8.4f);
-            Hook(207f, 8f);
+            Hook(210f, 8f);
+            Hook(218f, 8.4f);
+            Hook(225f, 8f);
 
             SetupUtils.SetString(manager, "completeMessage", "NODO: ¡Boca limpia! Recuerda: cepillo, hilo dental y poca azúcar.");
             SetupUtils.SetFloat(manager, "completeDelay", 4f);

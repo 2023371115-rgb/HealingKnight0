@@ -383,14 +383,19 @@ Los niveles largos tienen **puntos de regreso** invisibles (`CheckpointTrigger`)
 
 ## Boca y niveles secretos (Amígdalas, Ojo)
 
-**Boca (215, secreto del Estómago: el diente):** su mecánica propia es el **hilo dental** (`FlossGrapple` + `FlossHook`).
+**Boca (233, secreto del Estómago: el diente):** su mecánica propia es el **hilo dental** (`FlossGrapple` + `FlossHook`).
 - **Nada flota:** los dientes de arriba y las muelas salen de la **encía del techo** (`GumCeiling`) y los de abajo salen
   del piso (`ToothStep`, dientes sólidos que sirven de escalón).
 - **Gingivitis (nuevo):** un hueco largo sin piso que solo se cruza columpiándose de diente en diente (suelta y vuelve a
-  lanzar el hilo en el aire), con un diente-isla a la mitad y una placa que se arranca colgado.
+  lanzar el hilo en el aire), con un diente-isla a la mitad. Al otro lado está la segunda torre de sarro.
 - Con R (clic central / Select) te enganchas al gancho más cercano, que se marca con un círculo amarillo.
 - Con A/D te columpias; con W/S recoges o sueltas hilo. Saltar o volver a apretar R te suelta con impulso.
-- La **placa entre dientes** (`PlaqueWall`) no se quita con balas: engánchala y jálala.
+- **Torres de sarro** (`PlaqueWall`, placa entre dientes; hay dos, en x 42.5 y 178.5): cierran el paso y las balas no
+  les hacen nada. Sus **tres cabezas** salen por turnos de las cavidades, te escupen un trozo de sarro y se quedan
+  expuestas 2 s con un aro azul: engánchalas con el hilo y mantente colgado para arrancarlas (cada jalón te avienta hacia
+  atrás). Cuando no queda ninguna, la torre se cae. Enfrente de cada torre hay unas 11 u de piso libre y un punto de
+  regreso, para esquivar y engancharlas sin caer a un hueco. Hojas: `Art/Boca/PlacaCavidades`, `PlacaSalida` (12
+  cuadros), `PlacaAtaque` (12) y `PlacaJalon` (12 + `TrozoSarro`); si faltan, la torre es la de antes (un solo jalón).
 - **Muelas que mastican** (`ChewingMolar`): bajan a ritmo y aplastan.
 - **Lengua** (`MovingPlatform`, estilo Tongue): plataformas que suben y bajan en ola.
 - **Lluvia de azúcar** (`SugarRain`): si un S. mutans se come un dulce, se cura y crece; rompe los dulces disparándoles.
