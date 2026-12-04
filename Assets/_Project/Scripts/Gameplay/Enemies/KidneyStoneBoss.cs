@@ -4,6 +4,7 @@ using HealingKnight.Core.Flow;
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.CameraSystem;
 using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Effects;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
@@ -44,6 +45,7 @@ namespace HealingKnight.Gameplay.Enemies
         private Transform art;
         private int current;
         private float floorY, t, slamTimer, hop = -1f, contactCooldown, tinkCooldown;
+        private float face = 1f;   // -1 = volteado: la grieta que toca siempre queda del lado donde estás tú
         private bool dead, toldTink;
 
         private BossPoses poses;
@@ -135,7 +137,7 @@ namespace HealingKnight.Gameplay.Enemies
             for (int i = 0; i < cracks.Count; i++) cracks[i].glow.gameObject.SetActive(i == current);
         }
 
-        private Vector2 CrackWorld => (Vector2)art.position + (Vector2)(art.localRotation * (Vector3)(cracks[Mathf.Min(current, cracks.Count - 1)].local * art.localScale.x));
+        private Vector2 CrackWorld => art.TransformPoint(cracks[Mathf.Min(current, cracks.Count - 1)].local);
 
         private void Update()
         {
@@ -184,7 +186,19 @@ namespace HealingKnight.Gameplay.Enemies
             }
             transform.position = new Vector3(transform.position.x, y, 0f);
             float shrink = Mathf.Lerp(0.7f, 1f, health.Health01);
-            art.localScale = new Vector3(sx, sy, 1f) * shrink;
+            // Se voltea para que la grieta que brilla te dé la cara: si quedaba del otro lado (atrás de la piedra), las
+            // balas rebotaban en la piedra antes de llegar y no había forma de pegarle.
+            if (player != null && hop < 0f && cracks.Count > 0)
+            {
+                float crackX = cracks[Mathf.Min(current, cracks.Count - 1)].local.x;
+                float toPlayer = player.Position.x - transform.position.x;
+                if (Mathf.Abs(crackX) > 0.3f && Mathf.Abs(toPlayer) > 1.2f && Mathf.Sign(crackX * face) != Mathf.Sign(toPlayer))
+                {
+                    face = -face;
+                    ParticleFX.Play(ParticleFX.Kind.Burst, (Vector2)transform.position + Vector2.up * radius, new Color(0.85f, 0.73f, 0.45f), 10);
+                }
+            }
+            art.localScale = new Vector3(sx * face, sy, 1f) * shrink;
             art.localPosition = new Vector3(0f, radius * shrink * sy, 0f);
             art.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 6f);
 

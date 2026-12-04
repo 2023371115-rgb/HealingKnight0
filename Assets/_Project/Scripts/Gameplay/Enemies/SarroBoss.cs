@@ -34,7 +34,9 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private Sprite idleSprite, attackSprite, exposedSprite, deadSprite;
         [SerializeField] private Sprite plateArt;
         [SerializeField] private float walkSpeed = 1.3f;
-        [SerializeField] private float exposedTime = 7f;
+        [SerializeField] private float exposedTime = 4.5f;
+        [Tooltip("Lo más que puede perder de su vida total en una sola vez que queda expuesto (luego se vuelve a blindar).")]
+        [SerializeField] private float maxLossPerExposure = 0.28f;
         [SerializeField] private float ripDamage = 25f;
         [SerializeField] private Projectile projectilePrefab;
         [SerializeField] private LayerMask groundMask = 1 << 6;
@@ -49,7 +51,8 @@ namespace HealingKnight.Gameplay.Enemies
         private State state = State.Intro;
         private float timer, floorY, contactCooldown;
         private int facing = -1;
-        private bool explainedExposed;
+        private bool explainedExposed, panicStomped;
+        private float exposedFrom;
 
         private void Awake() => health = GetComponent<EnemyHealth>();
         private void OnEnable() => health.Died += OnDied;
@@ -110,7 +113,9 @@ namespace HealingKnight.Gameplay.Enemies
             if (plates.Count > 0) { health.Invulnerable = true; DialogueEvents.Raise(health, "placa"); return; }
             state = State.Exposed;
             DialogueEvents.Raise(health, "desnudo");
-            timer = exposedTime;
+            timer = Mathf.Min(exposedTime, 4.5f);   // el prefab viejo traía 7 s: demasiado tiempo quieto
+            exposedFrom = health.Health01;
+            panicStomped = false;
             if (!explainedExposed) { explainedExposed = true; GameplayEvents.RaiseMessage(exposedMessage); }
         }
 
@@ -153,6 +158,20 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f) { if (alive) Throw(player); BeginWalk(); }
                     break;
                 case State.Exposed:
+                    // Expuesto ya no se queda quieto: huye de ti asustado y a la mitad pisotea de pánico.
+                    if (alive)
+                    {
+                        float away = player.Position.x < transform.position.x ? 1f : -1f;
+                        MoveX(away * walkSpeed * 1.7f * dt);
+                        if (!panicStomped && timer < 2.4f)
+                        {
+                            panicStomped = true;
+                            SpawnWave(-1); SpawnWave(1);
+                            Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.8f);
+                        }
+                    }
+                    // Si ya le quitaste bastante en esta vez, le vuelve a crecer el sarro antes.
+                    if (exposedFrom - health.Health01 >= maxLossPerExposure) timer = 0f;
                     if (timer <= 0f)
                     {
                         GrowPlates();

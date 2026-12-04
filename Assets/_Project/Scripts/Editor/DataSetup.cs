@@ -303,7 +303,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Bola de comida (o pelo, o chicle) que no se digiere y se queda atorada; puede tapar la salida del " +
                     "estómago. Este está lleno de H. pylori: el antibiótico lo deshace.";
-                e.maxHealth = 320f;
+                e.maxHealth = 420f;   // +30 % (era 320: se vencía muy rápido)
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.tint = new Color(0.78f, 0.55f, 0.32f);
@@ -316,7 +316,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Parasito;
                 e.biologia = "Gusano plano que puede medir varios metros. Se agarra a la pared del intestino con la cabeza (escólex), " +
                     "que tiene ganchos y ventosas. Se contagia al comer carne de cerdo o res mal cocida. Se trata con antiparasitario.";
-                e.maxHealth = 260f;
+                e.maxHealth = 340f;   // +30 % (era 260: se vencía muy rápido)
                 e.meleeDamageTakenMultiplier = 0.7f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.98f, 0.93f, 0.8f);
@@ -678,7 +678,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Bordetella pertussis paraliza los cilios con su toxina y provoca ataques de tos en ráfaga. " +
                     "Al toser manda ondas por el piso: sáltalas.";
-                e.maxHealth = 320f;
+                e.maxHealth = 420f;   // +30 % (era 320: se vencía muy rápido)
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.55f, 0.75f, 0.95f);
@@ -766,7 +766,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Inflamacion;
                 e.biologia = "Una placa de ateroma grande: grasa, células espumosas y una capa dura encima. Si se rompe, las plaquetas " +
                     "forman un coágulo sobre ella y la arteria se tapa: así empiezan muchos infartos.";
-                e.maxHealth = 450f;
+                e.maxHealth = 580f;   // +30 % (era 450: se vencía muy rápido)
                 e.meleeDamageTakenMultiplier = 0f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.attackDamage = 9f;
@@ -825,7 +825,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Muchas bacterias Proteus pegadas en una BIOPELÍCULA: una capa de baba que las protege de los medicamentos y " +
                     "donde crecen cristales. Por eso las infecciones con biopelícula tardan más en curarse. Antibiótico.";
-                e.maxHealth = 300f;
+                e.maxHealth = 390f;   // +30 % (era 300: se vencía muy rápido)
                 e.meleeDamageTakenMultiplier = 0.5f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 4;
                 e.attackDamage = 8f;
@@ -1019,7 +1019,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Virus;
                 e.biologia = "Causa la mononucleosis (\"la enfermedad del beso\"): fiebre, garganta inflamada, mucho cansancio y el " +
                     "bazo hinchado. Se mete a los linfocitos B. No hay medicina que lo cure: lo controlan los linfocitos T.";
-                e.maxHealth = 520f;
+                e.maxHealth = 650f;   // +30 % (era 520: se vencía muy rápido)
                 e.meleeDamageTakenMultiplier = 0.5f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.attackDamage = 9f;
@@ -1065,7 +1065,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Parasito;
                 e.biologia = "El parásito de la malaria. Vive dentro de los glóbulos rojos, se multiplica y los revienta; por eso da " +
                     "fiebre cada 2 o 3 días y anemia. Lo pasa el mosquito Anopheles. Antiparasitario.";
-                e.maxHealth = 520f;
+                e.maxHealth = 650f;   // +30 % (era 520: se vencía muy rápido)
                 e.meleeDamageTakenMultiplier = 0f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.attackDamage = 9f;
