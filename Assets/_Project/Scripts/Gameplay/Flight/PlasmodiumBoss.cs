@@ -353,8 +353,10 @@ namespace HealingKnight.Gameplay.Flight
             if (poses != null) poses.Show(BossPoses.Pose.Defeated);
             foreach (RedCell c in cells) if (c.ringMark != null) c.ringMark.gameObject.SetActive(false);
             GameplayEvents.RaiseBossEnded();
-            // El circuito es muy largo: vencer a un minijefe te devuelve tus vidas.
+            // El circuito es muy largo: vencer a un minijefe te devuelve tus vidas y, si mueres después, reapareces
+            // ya pasándolo (no hay que volver a pelear con él).
             bool lives = LevelManager.Current != null && LevelManager.Current.RefillLives();
+            if (LevelManager.Current != null) LevelManager.Current.SetCheckpoint(transform.position.x + ringRadius + 1f);
             GameplayEvents.RaiseMessage((lives ? "¡Recuperas tus vidas! " : "") + "¡Malaria vencida! En la vida real se previene con mosquiteros y repelente, y se cura con " +
                 "medicamentos antipalúdicos que receta un médico. Los glóbulos rojos ya están a salvo.");
         }

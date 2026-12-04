@@ -239,8 +239,10 @@ namespace HealingKnight.Gameplay.Flight
             if (solid != null) solid.enabled = false;
             if (clot != null) clot.Kill();
             GameplayEvents.RaiseBossEnded();
-            // El circuito es muy largo: vencer a un minijefe te devuelve tus vidas.
+            // El circuito es muy largo: vencer a un minijefe te devuelve tus vidas y, si mueres después, reapareces
+            // ya pasándolo (no hay que volver a pelear con él).
             bool lives = LevelManager.Current != null && LevelManager.Current.RefillLives();
+            if (LevelManager.Current != null) LevelManager.Current.SetCheckpoint(transform.position.x + width * 0.5f + 1f);
             GameplayEvents.RaiseMessage((lives ? "¡Recuperas tus vidas! " : "") + "¡La placa se deshizo y la sangre vuelve a pasar! En la vida real se previene comiendo bien, " +
                 "haciendo ejercicio y sin fumar; las estatinas bajan el colesterol.");
         }
