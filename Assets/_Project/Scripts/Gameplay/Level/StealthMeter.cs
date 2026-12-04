@@ -91,8 +91,7 @@ namespace HealingKnight.Gameplay.Level
             // HUD.
             fill.localScale = new Vector3(Mathf.Max(0.001f, Level) * 3.8f, 0.22f, 1f);
             fill.localPosition = new Vector3(-1.9f + Level * 1.9f, 0f, 0f);
-            Camera cam = Camera.main;
-            if (cam != null) hud.localPosition = new Vector3(0f, cam.orthographicSize - 1.1f, 10f);
+            CodeSprites.PlaceSideMeter(hud);
             eye.color = PlayerHidden ? new Color(0.5f, 0.6f, 0.7f) : Level > 0.6f ? new Color(1f, 0.35f, 0.35f) : Color.white;
 
             // Uveítis: todo oscuro menos un círculo alrededor de ti.

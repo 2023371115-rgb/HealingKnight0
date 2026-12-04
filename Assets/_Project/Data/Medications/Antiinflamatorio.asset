@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 537b419a2c4320740997a18c4ac3a249, type: 3}
+  m_Name: Antiinflamatorio
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Combat.MedicationData
+  displayName: Antiinflamatorio
+  color: {r: 1, g: 0.5, b: 0.75, a: 1}
+  icon: {fileID: 0}
+  capsuleSprite: {fileID: 0}
+  isRegional: 0
+  calmsNeurons: 0
+  description: "Reduce la inflamaci\xF3n. Parcial contra bacterias y virus."
+  trait: EXPLOTA
+  fireIntervalMultiplier: 1.15
+  speedMultiplier: 1
+  rangeMultiplier: 1
+  damageMultiplier: 1
+  radiusMultiplier: 1
+  knockbackMultiplier: 1
+  pierce: 0
+  chain: 0
+  splashRadius: 1.4
+  splashFactor: 0.5
+  stunTime: 0
+  fireSound: {fileID: 8300000, guid: ac0746680926b13449cf4c8722cf1b13, type: 3}
+  hitSound: {fileID: 8300000, guid: 38df4af2b2327b94dbdd27767dfe74e3, type: 3}

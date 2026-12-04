@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using HealingKnight.Core.Progression;
 using HealingKnight.Gameplay.CameraSystem;
 using HealingKnight.Gameplay.Enemies;
@@ -2468,8 +2469,21 @@ namespace HealingKnight.EditorTools
             }
         }
 
-        private void Plaque(float x) =>
-            Node("PlacaEntreDientes", x, FloorY).AddComponent<PlaqueWall>().Configure(9f, PrefabSetup.ArtByWidth($"{MouthArt}/Placa.png", 2.5f));
+        private void Plaque(float x, bool animateHeads = false)
+        {
+            var wall = Node("PlacaEntreDientes", x, FloorY).AddComponent<PlaqueWall>();
+            wall.Configure(9f, PrefabSetup.ArtByWidth($"{MouthArt}/Placa.png", 2.5f));
+            if (!animateHeads) return;
+
+            Sprite[] pull = PlaqueSprites("PlacaJalon");
+            wall.ConfigureEncounter(PlaqueSprites("PlacaCavidades").Single(),
+                PlaqueSprites("PlacaSalida"), PlaqueSprites("PlacaAtaque"),
+                pull.Where(sprite => sprite.name != "TrozoSarro").ToArray(),
+                pull.Single(sprite => sprite.name == "TrozoSarro"), prefabs.EnemyProjectile);
+        }
+
+        private static Sprite[] PlaqueSprites(string name) =>
+            AssetDatabase.LoadAllAssetsAtPath($"{MouthArt}/{name}.png").OfType<Sprite>().OrderBy(sprite => sprite.name).ToArray();
 
         private void Sugar(float fromX, float toX) =>
             Node("LluviaDeAzucar", fromX, FloorY).AddComponent<SugarRain>().Configure(fromX, toX, FloorY + 9f, 1.4f, data.SMutans,
@@ -2581,8 +2595,8 @@ namespace HealingKnight.EditorTools
             Tip(21f, "HILO DENTAL", "Hueco de saliva: lanza el HILO DENTAL ({herramienta}) al gancho del diente, columpiate con {mover} y salta ({saltar}) para soltarte.");
             Hook(27f, 7.2f);
 
-            // Placa entre dientes: solo se quita jalándola con el hilo.
-            Plaque(35f);
+            // Las tres cabezas de la primera placa enseñan el jalón con el hilo.
+            Plaque(35f, animateHeads: true);
 
             // Columpios encadenados.
             Hook(42.5f, 7.4f);

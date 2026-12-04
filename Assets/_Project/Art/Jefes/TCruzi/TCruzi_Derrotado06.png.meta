@@ -1,0 +1,717 @@
+fileFormatVersion: 2
+guid: 53d47efde1e45184eb608ef55043bffe
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8445253574319606049
+    second: TCruzi_Derrotado06_0
+  - first:
+      213: 7261351191483031904
+    second: TCruzi_Derrotado06_1
+  - first:
+      213: 5010030122930240954
+    second: TCruzi_Derrotado06_2
+  - first:
+      213: -3215667526664476746
+    second: TCruzi_Derrotado06_3
+  - first:
+      213: 6639337673935119179
+    second: TCruzi_Derrotado06_4
+  - first:
+      213: 2105119018899526999
+    second: TCruzi_Derrotado06_5
+  - first:
+      213: 7905507609849554249
+    second: TCruzi_Derrotado06_6
+  - first:
+      213: 5808962225320541129
+    second: TCruzi_Derrotado06_7
+  - first:
+      213: 4002995645639850749
+    second: TCruzi_Derrotado06_8
+  - first:
+      213: -7977035413010314295
+    second: TCruzi_Derrotado06_9
+  - first:
+      213: -2144434991584345466
+    second: TCruzi_Derrotado06_10
+  - first:
+      213: -6042906128793868655
+    second: TCruzi_Derrotado06_11
+  - first:
+      213: -537079412294964440
+    second: TCruzi_Derrotado06_12
+  - first:
+      213: 192312367523113515
+    second: TCruzi_Derrotado06_13
+  - first:
+      213: -8013203563363579859
+    second: TCruzi_Derrotado06_14
+  - first:
+      213: -8544242923661371056
+    second: TCruzi_Derrotado06_15
+  - first:
+      213: 5987675124290862352
+    second: TCruzi_Derrotado06_16
+  - first:
+      213: -1826483804839267860
+    second: TCruzi_Derrotado06_17
+  - first:
+      213: -537251122790235368
+    second: TCruzi_Derrotado06_18
+  - first:
+      213: 6947704103822140671
+    second: TCruzi_Derrotado06_19
+  - first:
+      213: 6431490923599388804
+    second: TCruzi_Derrotado06_20
+  - first:
+      213: -787270243658175717
+    second: TCruzi_Derrotado06_21
+  - first:
+      213: 4160978853380262234
+    second: TCruzi_Derrotado06_22
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 57.875
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_0
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 242
+        width: 48
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1290b678161933570800000000000000
+      internalID: 8445253574319606049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_1
+      rect:
+        serializedVersion: 2
+        x: 234
+        y: 236
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 061a4b5bf6085c460800000000000000
+      internalID: 7261351191483031904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_2
+      rect:
+        serializedVersion: 2
+        x: 130
+        y: 200
+        width: 35
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abd734f3ad3378540800000000000000
+      internalID: 5010030122930240954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_3
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 227
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b7a76dfb67af53d0800000000000000
+      internalID: -3215667526664476746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_4
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 83
+        width: 244
+        height: 151
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4365ce007aa32c50800000000000000
+      internalID: 6639337673935119179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_5
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 185
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 755dc632892e63d10800000000000000
+      internalID: 2105119018899526999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_6
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 143
+        width: 53
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 945ea36394106bd60800000000000000
+      internalID: 7905507609849554249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_7
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 168
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cbb4e1ed549d9050800000000000000
+      internalID: 5808962225320541129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_8
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 163
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfa7cc7b45f7d8730800000000000000
+      internalID: 4002995645639850749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_9
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 167
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cb0fc65e80eb4190800000000000000
+      internalID: -7977035413010314295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_10
+      rect:
+        serializedVersion: 2
+        x: 113
+        y: 102
+        width: 57
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68282b2acbf6d32e0800000000000000
+      internalID: -2144434991584345466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_11
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 118
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 196e53e74e8432ca0800000000000000
+      internalID: -6042906128793868655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_12
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 56
+        width: 54
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82babfdbe19eb88f0800000000000000
+      internalID: -537079412294964440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_13
+      rect:
+        serializedVersion: 2
+        x: 149
+        y: 101
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2a2120541b3ba200800000000000000
+      internalID: 192312367523113515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_14
+      rect:
+        serializedVersion: 2
+        x: 158
+        y: 80
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d28c1dc90d16bc090800000000000000
+      internalID: -8013203563363579859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_15
+      rect:
+        serializedVersion: 2
+        x: 182
+        y: 55
+        width: 25
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 059d48c8450cc6980800000000000000
+      internalID: -8544242923661371056
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_16
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 65
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01dbccd2dce781350800000000000000
+      internalID: 5987675124290862352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_17
+      rect:
+        serializedVersion: 2
+        x: 267
+        y: 73
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce13d8818a607a6e0800000000000000
+      internalID: -1826483804839267860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_18
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 51
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81388e643fc4b88f0800000000000000
+      internalID: -537251122790235368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_19
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 60
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff4a7d862143b6060800000000000000
+      internalID: 6947704103822140671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_20
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 23
+        width: 34
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4806a456bee314950800000000000000
+      internalID: 6431490923599388804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_21
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 40
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1be48072ed0315f0800000000000000
+      internalID: -787270243658175717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TCruzi_Derrotado06_22
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 22
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5984a9a834ceb930800000000000000
+      internalID: 4160978853380262234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      TCruzi_Derrotado06_0: 8445253574319606049
+      TCruzi_Derrotado06_1: 7261351191483031904
+      TCruzi_Derrotado06_10: -2144434991584345466
+      TCruzi_Derrotado06_11: -6042906128793868655
+      TCruzi_Derrotado06_12: -537079412294964440
+      TCruzi_Derrotado06_13: 192312367523113515
+      TCruzi_Derrotado06_14: -8013203563363579859
+      TCruzi_Derrotado06_15: -8544242923661371056
+      TCruzi_Derrotado06_16: 5987675124290862352
+      TCruzi_Derrotado06_17: -1826483804839267860
+      TCruzi_Derrotado06_18: -537251122790235368
+      TCruzi_Derrotado06_19: 6947704103822140671
+      TCruzi_Derrotado06_2: 5010030122930240954
+      TCruzi_Derrotado06_20: 6431490923599388804
+      TCruzi_Derrotado06_21: -787270243658175717
+      TCruzi_Derrotado06_22: 4160978853380262234
+      TCruzi_Derrotado06_3: -3215667526664476746
+      TCruzi_Derrotado06_4: 6639337673935119179
+      TCruzi_Derrotado06_5: 2105119018899526999
+      TCruzi_Derrotado06_6: 7905507609849554249
+      TCruzi_Derrotado06_7: 5808962225320541129
+      TCruzi_Derrotado06_8: 4002995645639850749
+      TCruzi_Derrotado06_9: -7977035413010314295
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

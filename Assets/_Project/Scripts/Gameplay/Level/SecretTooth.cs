@@ -59,8 +59,7 @@ namespace HealingKnight.Gameplay.Level
             }
             if (timer >= travelDelay)
             {
-                enabled = false;
-                if (targetLevel != null) GameSession.StartLevel(targetLevel);
+                gameObject.SetActive(false);
             }
         }
 
@@ -68,7 +67,8 @@ namespace HealingKnight.Gameplay.Level
         {
             triggered = true;
             bool isNew = GameSession.FindSecret(secretId);
-            GameplayEvents.RaiseMessage(isNew ? firstMessage : againMessage);
+            string name = targetLevel != null ? targetLevel.displayName : "Nivel secreto";
+            GameplayEvents.RaiseMessage(isNew ? $"{name} desbloqueado. Juégalo después desde el mapa." : $"{name} ya está disponible en el mapa.");
             Sfx.Effect("Diente_Secreto");
             Sfx.Effect("Escudo_Parry", 0.6f);
         }

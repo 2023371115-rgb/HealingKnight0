@@ -8,6 +8,19 @@ namespace HealingKnight.Gameplay
     /// </summary>
     public static class CodeSprites
     {
+        // Los medidores son sprites de la cámara. Alinearlos con el HUD (1920 x 1080, Expand).
+        public static void PlaceSideMeter(Transform meter, float shake = 0f)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            float halfHeight = cam.orthographicSize;
+            float halfWidth = halfHeight * cam.aspect;
+            float unit = Mathf.Min(2f * halfWidth / 1920f, 2f * halfHeight / 1080f);
+            meter.localScale = Vector3.one * (unit * 100f);
+            // La fila de salud cerebral, cuando está activa, termina a 336 unidades del borde.
+            meter.localPosition = new Vector3(-halfWidth + 312f * unit, halfHeight - (390f - shake) * unit, 10f);
+        }
+
         private static Sprite circle, square;
 
         public static Sprite Circle

@@ -20,19 +20,22 @@ namespace HealingKnight.Gameplay.Level
 
         private Transform ring;
         private float pulled;
+        private bool fixedAnchor;
 
         /// <summary>Se dispara cuando el jalón lo arranca.</summary>
         public event Action<FlossHook> Ripped;
 
         public bool Rippable => ripTime > 0f;
         public float RopeLength => ropeLength;
+        public float PullProgress => Rippable ? Mathf.Clamp01(pulled / ripTime) : 0f;
         public bool Attached { get; private set; }
 
-        public void Configure(float rip, bool ring, float length)
+        public void Configure(float rip, bool ring, float length, bool fixedAnchor = false)
         {
             ripTime = rip;
             drawRing = ring;
             ropeLength = length;
+            this.fixedAnchor = fixedAnchor;
         }
 
         private void OnEnable() => All.Add(this);
@@ -67,7 +70,7 @@ namespace HealingKnight.Gameplay.Level
         {
             if (!Rippable) return false;
             pulled += dt;
-            transform.localPosition += (Vector3)(UnityEngine.Random.insideUnitCircle * 0.02f);
+            if (!fixedAnchor) transform.localPosition += (Vector3)(UnityEngine.Random.insideUnitCircle * 0.02f);
             if (pulled < ripTime) return false;
             Ripped?.Invoke(this);
             return true;

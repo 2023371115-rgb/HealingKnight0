@@ -1,0 +1,535 @@
+fileFormatVersion: 2
+guid: abdb4b04093d7914f88a9e0fef7db3db
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8085294211193012791
+    second: Polen_Muere_0
+  - first:
+      213: -5632283594382125398
+    second: Polen_Muere_1
+  - first:
+      213: 7554454725701987083
+    second: Polen_Muere_2
+  - first:
+      213: -6687339708323265685
+    second: Polen_Muere_3
+  - first:
+      213: -6269977892045276362
+    second: Polen_Muere_4
+  - first:
+      213: -999528901459237121
+    second: Polen_Muere_5
+  - first:
+      213: -7804343933159637272
+    second: Polen_Muere_6
+  - first:
+      213: 3499835131468172061
+    second: Polen_Muere_7
+  - first:
+      213: 6977472053154583235
+    second: Polen_Muere_8
+  - first:
+      213: 258753401752909888
+    second: Polen_Muere_9
+  - first:
+      213: -203400277367703817
+    second: Polen_Muere_10
+  - first:
+      213: 5985702648112686172
+    second: Polen_Muere_11
+  - first:
+      213: -5584136196819214519
+    second: Polen_Muere_12
+  - first:
+      213: 293993806939310569
+    second: Polen_Muere_13
+  - first:
+      213: 7054087494499642163
+    second: Polen_Muere_14
+  - first:
+      213: -4224940720225803966
+    second: Polen_Muere_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 313
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Polen_Muere_0
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 25
+        width: 275
+        height: 257
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cd715da0c34bcf80800000000000000
+      internalID: -8085294211193012791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_1
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 272
+        width: 41
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa6d79a79eb16d1b0800000000000000
+      internalID: -5632283594382125398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_2
+      rect:
+        serializedVersion: 2
+        x: 243
+        y: 228
+        width: 78
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0bec3d3c80d6d860800000000000000
+      internalID: 7554454725701987083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_3
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 246
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b63070167fbc133a0800000000000000
+      internalID: -6687339708323265685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_4
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 172
+        width: 54
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63bb613b3509cf8a0800000000000000
+      internalID: -6269977892045276362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_5
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 198
+        width: 28
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff629c582c5f022f0800000000000000
+      internalID: -999528901459237121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_6
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 141
+        width: 26
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ee7b0fba8661b390800000000000000
+      internalID: -7804343933159637272
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_7
+      rect:
+        serializedVersion: 2
+        x: 330
+        y: 147
+        width: 35
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1bc7975289e19030800000000000000
+      internalID: 3499835131468172061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_8
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 81
+        width: 54
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c29e763dd5f4d060800000000000000
+      internalID: 6977472053154583235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_9
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 2
+        width: 120
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 048f7e319d6479300800000000000000
+      internalID: 258753401752909888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_10
+      rect:
+        serializedVersion: 2
+        x: 302
+        y: 91
+        width: 49
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f6384086806d2df0800000000000000
+      internalID: -203400277367703817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_11
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 73
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c542fd748dc711350800000000000000
+      internalID: 5985702648112686172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_12
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 52
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94f903b07b92182b0800000000000000
+      internalID: -5584136196819214519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_13
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 5
+        width: 50
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e948cc4fc9741400800000000000000
+      internalID: 293993806939310569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_14
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 6
+        width: 22
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33b2d2cb33725e160800000000000000
+      internalID: 7054087494499642163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Polen_Muere_15
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 2
+        width: 34
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 241abd5bccefd55c0800000000000000
+      internalID: -4224940720225803966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Polen_Muere_0: -8085294211193012791
+      Polen_Muere_1: -5632283594382125398
+      Polen_Muere_10: -203400277367703817
+      Polen_Muere_11: 5985702648112686172
+      Polen_Muere_12: -5584136196819214519
+      Polen_Muere_13: 293993806939310569
+      Polen_Muere_14: 7054087494499642163
+      Polen_Muere_15: -4224940720225803966
+      Polen_Muere_2: 7554454725701987083
+      Polen_Muere_3: -6687339708323265685
+      Polen_Muere_4: -6269977892045276362
+      Polen_Muere_5: -999528901459237121
+      Polen_Muere_6: -7804343933159637272
+      Polen_Muere_7: 3499835131468172061
+      Polen_Muere_8: 6977472053154583235
+      Polen_Muere_9: 258753401752909888
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

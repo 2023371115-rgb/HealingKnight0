@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 537b419a2c4320740997a18c4ac3a249, type: 3}
+  m_Name: Antiparasitario
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Combat.MedicationData
+  displayName: Antiparasitario
+  color: {r: 1, g: 0.72, b: 0.1, a: 1}
+  icon: {fileID: 0}
+  capsuleSprite: {fileID: 0}
+  isRegional: 1
+  calmsNeurons: 0
+  description: "C\xE1psula regional del Sistema Digestivo. Efectivo contra par\xE1sitos."
+  trait: PERFORA
+  fireIntervalMultiplier: 1
+  speedMultiplier: 1.1
+  rangeMultiplier: 1
+  damageMultiplier: 1
+  radiusMultiplier: 1
+  knockbackMultiplier: 1
+  pierce: 2
+  chain: 0
+  splashRadius: 0
+  splashFactor: 0.5
+  stunTime: 0
+  fireSound: {fileID: 8300000, guid: a1979572344dac44680bf1fb042da675, type: 3}
+  hitSound: {fileID: 8300000, guid: b273738c32bb5a24fa2aac76d9e6edca, type: 3}

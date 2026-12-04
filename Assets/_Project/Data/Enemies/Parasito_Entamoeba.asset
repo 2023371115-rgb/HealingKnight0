@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Parasito_Entamoeba
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: Entamoeba (ameba)
+  threat: 2
+  weaknesses: []
+  biologia: "Ameba: estira seud\xF3podos y engulle lo que encuentra (fagocitosis), hasta gl\xF3bulos rojos. Su seud\xF3podo llega lejos y te jala hacia ella."
+  behavior: 11
+  jumpHeight: 2.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 50
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 0.6
+  hurtStunTime: 0.2
+  movement: 0
+  moveSpeed: 1.8
+  flyHeight: 2.2
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 2.4
+  attackWindup: 0.6
+  attackCooldown: 1.8
+  attackDamage: 14
+  attackKnockback: 4
+  projectileSpeed: 7
+  projectileRange: 9
+  projectileColor: {r: 0.7, g: 1, b: 0.3, a: 1}
+  spreadShots: 1
+  spreadDegrees: 24
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 2
+  tint: {r: 0.8, g: 0.6, b: 0.75, a: 1}
+  visualScale: 1.4

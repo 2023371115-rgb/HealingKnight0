@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 537b419a2c4320740997a18c4ac3a249, type: 3}
+  m_Name: Anticonvulsivo
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Combat.MedicationData
+  displayName: Anticonvulsivo
+  color: {r: 1, g: 0.85, b: 0.3, a: 1}
+  icon: {fileID: 0}
+  capsuleSprite: {fileID: 0}
+  isRegional: 1
+  calmsNeurons: 1
+  description: "C\xE1psula regional del Sistema Nervioso (como la fenito\xEDna o el levetiracetam): calma las neuronas hiperexcitadas. Su bomba deja un campo neuroprotector. Parcial contra bacterias y virus."
+  trait: ATURDE
+  fireIntervalMultiplier: 1
+  speedMultiplier: 1
+  rangeMultiplier: 1
+  damageMultiplier: 1
+  radiusMultiplier: 1
+  knockbackMultiplier: 1
+  pierce: 0
+  chain: 0
+  splashRadius: 0
+  splashFactor: 0.5
+  stunTime: 0.8
+  fireSound: {fileID: 8300000, guid: f223b6583203d89468331da9c505586c, type: 3}
+  hitSound: {fileID: 8300000, guid: 1e6da1ac4eba88847a7a5946e3c2a932, type: 3}

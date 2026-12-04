@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 893ae3ec4b871844c8ed3c9f7ef71a29, type: 3}
+  m_Name: Nervioso
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Progression.SystemData
+  id: nervioso
+  displayName: Sistema Nervioso
+  mapNumber: III
+  description: "Tormentas el\xE9ctricas y tejido sano que hay que proteger."
+  regionalMedication: {fileID: 11400000, guid: e1e046c749f04294da181aab4b63555e, type: 2}
+  mapColor: {r: 0.7, g: 0.5, b: 1, a: 1}
+  backgroundTint: {r: 1, g: 1, b: 1, a: 1}
+  music: {fileID: 0}
+  mapPosition: {x: 0.5, y: 0.9}
+  levels:
+  - {fileID: 11400000, guid: cee253950ef911147aabc7b690bda51a, type: 2}
+  - {fileID: 11400000, guid: e4c0934a7f2f3674bb8400f4c6122c03, type: 2}
+  - {fileID: 11400000, guid: 17d1a042cf88257488bc3598edc79d2e, type: 2}
+  - {fileID: 11400000, guid: 842f2f9a80108064fb8b69e5f0e03814, type: 2}

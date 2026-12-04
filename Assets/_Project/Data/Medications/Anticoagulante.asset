@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 537b419a2c4320740997a18c4ac3a249, type: 3}
+  m_Name: Anticoagulante
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Combat.MedicationData
+  displayName: Anticoagulante
+  color: {r: 0.25, g: 0.95, b: 0.95, a: 1}
+  icon: {fileID: 0}
+  capsuleSprite: {fileID: 0}
+  isRegional: 1
+  calmsNeurons: 0
+  description: "C\xE1psula regional del Sistema Circulatorio (como la heparina): deshace los co\xE1gulos de plaquetas y fibrina. Parcial contra bacterias y virus."
+  trait: LARGO ALCANCE
+  fireIntervalMultiplier: 1
+  speedMultiplier: 1.35
+  rangeMultiplier: 1.4
+  damageMultiplier: 1
+  radiusMultiplier: 1
+  knockbackMultiplier: 1
+  pierce: 0
+  chain: 0
+  splashRadius: 0
+  splashFactor: 0.5
+  stunTime: 0
+  fireSound: {fileID: 8300000, guid: 5a0561aeded51e94ca3816504afaa8c8, type: 3}
+  hitSound: {fileID: 8300000, guid: 6178abec247bc464e907bc2ad5bc2869, type: 3}

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58cadac8d8f0049409eb9f31a87755ff, type: 3}
+  m_Name: GameCatalog
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Progression.GameCatalog
+  systems:
+  - {fileID: 11400000, guid: d3ccb99acae783e4c93d0d6a792daef6, type: 2}
+  - {fileID: 11400000, guid: c1ab7ea5993cff14daddfdc7f1a59470, type: 2}
+  - {fileID: 11400000, guid: e47177600d0288c40b6ef85386648147, type: 2}
+  - {fileID: 11400000, guid: 693ca618f50005241a445ac1735f20a2, type: 2}
+  finalLevel: {fileID: 11400000, guid: 80b71e3e0c03d504eb6f262b4ea8de9c, type: 2}
+  runStats: {fileID: 11400000, guid: ef0f385d50cc30c48beabfe334ca0bc0, type: 2}
