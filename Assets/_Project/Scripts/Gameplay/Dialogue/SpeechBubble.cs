@@ -8,15 +8,21 @@ namespace HealingKnight.Gameplay.Dialogue
     /// <summary>
     /// GLOBO de un personaje en el mundo (lo que dicen los jefes a media pelea, sin pausar): aparece encima de él,
     /// escribe letra por letra con su voz y su efecto, se queda lo justo para leerlo y se desvanece. Un globo por
-    /// personaje (si vuelve a hablar, reemplaza al anterior). Nunca se sale de la pantalla.
+    /// personaje (si vuelve a hablar, reemplaza al anterior). Nunca se sale de la pantalla ni se encima con el globo
+    /// de NODO, el HUD u otros globos (ScreenRegions: se recorre al lugar libre más cercano). Mientras hay una
+    /// conversación en el cuadro de abajo, espera escondido.
     /// </summary>
     public class SpeechBubble : MonoBehaviour
     {
         private static readonly Dictionary<string, SpeechBubble> byKey = new Dictionary<string, SpeechBubble>();
 
         private const float MaxWidth = 7.6f, Height = 1.45f;
+        private static readonly Rect ScreenArea = new Rect(0.005f, 0.01f, 0.99f, 0.98f);
 
         private string key;
+        private int order;            // preferencia en pantalla: el globo que salió antes no se mueve por este
+        private Vector2 avoid;        // cuánto se recorrió para no encimarse (se mueve suave)
+        private bool hushed;
         private Transform follow;
         private Vector2 offset, fixedPoint;
         private SpokenLine line;
@@ -62,10 +68,14 @@ namespace HealingKnight.Gameplay.Dialogue
         private void OnDestroy()
         {
             if (key != null && byKey.TryGetValue(key, out SpeechBubble b) && b == this) byKey.Remove(key);
+            ScreenRegions.Clear(this);
         }
+
+        private void OnDisable() => ScreenRegions.Clear(this);
 
         private void Build()
         {
+            order = ScreenRegions.NextBubbleOrder();
             border = CodeSprites.Add(transform, CodeSprites.Square, Color.white, 940, Vector2.zero, Vector2.one, "Orilla");
             back = CodeSprites.Add(transform, CodeSprites.Square, Color.black, 941, Vector2.zero, Vector2.one, "Globo");
             tailBorder = CodeSprites.Add(transform, CodeSprites.Square, Color.white, 940, Vector2.zero, new Vector2(0.5f, 0.5f), "PicoOrilla");
@@ -108,8 +118,9 @@ namespace HealingKnight.Gameplay.Dialogue
             float typing = DialogueSettings.Instant ? 0f : total / Mathf.Max(1f, l.speed * DialogueSettings.SpeedFactor);
             Duration = typing + hold + 0.3f;
             Layout();
-            Place();
-            SetAlpha(1f);
+            Place(true);
+            hushed = DialogueEvents.IsBlocking;
+            SetAlpha(hushed ? 0f : 1f);
         }
 
         private void Layout()
@@ -124,7 +135,7 @@ namespace HealingKnight.Gameplay.Dialogue
 
         private void Update()
         {
-            if (line == null) return;
+            if (line == null || hushed) return;   // escondido mientras hay una conversación en el cuadro de abajo
             float dt = Time.deltaTime;   // se congela en la pausa
             age += dt;
             if (shown < total)
@@ -149,12 +160,19 @@ namespace HealingKnight.Gameplay.Dialogue
             if (hold > 0f) { hold -= dt; return; }
             fade -= dt / 0.3f;
             SetAlpha(Mathf.Clamp01(fade));
-            if (fade <= 0f) { line = null; gameObject.SetActive(false); }
+            if (fade <= 0f) { line = null; ScreenRegions.Clear(this); gameObject.SetActive(false); }
         }
 
         private void LateUpdate()
         {
             if (line == null) return;
+            bool hush = DialogueEvents.IsBlocking;
+            if (hush != hushed)
+            {
+                hushed = hush;
+                SetAlpha(hush ? 0f : Mathf.Clamp01(fade));
+            }
+            if (hushed) { ScreenRegions.Clear(this); return; }
             Place();
             float pop = age < 0.14f ? Mathf.Lerp(0.55f, 1f, age / 0.14f) : 1f;
             transform.localScale = Vector3.one * pop;
@@ -180,7 +198,7 @@ namespace HealingKnight.Gameplay.Dialogue
             }
         }
 
-        private void Place()
+        private void Place(bool instant = false)
         {
             Vector2 at = follow != null ? (Vector2)follow.position + offset : fixedPoint;
             Camera cam = Camera.main;
@@ -189,10 +207,21 @@ namespace HealingKnight.Gameplay.Dialogue
                 float halfW = cam.orthographicSize * cam.aspect, halfH = cam.orthographicSize;
                 Vector2 c = cam.transform.position;
                 at.x = Mathf.Clamp(at.x, c.x - halfW + width * 0.5f + 0.3f, c.x + halfW - width * 0.5f - 0.3f);
-                at.y = Mathf.Clamp(at.y, c.y - halfH + 2.2f, c.y + halfH - Height * 0.5f - 1.7f);
+                at.y = Mathf.Clamp(at.y, c.y - halfH + 1.6f, c.y + halfH - Height * 0.5f - 0.75f);
+                // No encimarse con lo que ya está en pantalla (NODO, el HUD, otros globos): al lugar libre más cercano.
+                Rect wanted = ScreenRegions.WorldToViewport(cam, Footprint(at));
+                Rect free = ScreenRegions.Avoid(wanted, order, this, ScreenArea);
+                Vector2 target = (Vector2)(cam.transform.right * ((free.x - wanted.x) * halfW * 2f) + cam.transform.up * ((free.y - wanted.y) * halfH * 2f));
+                avoid = instant ? target : Vector2.Lerp(avoid, target, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+                at += avoid;
+                ScreenRegions.Set(this, ScreenRegions.WorldToViewport(cam, Footprint(at)), order);
             }
             transform.position = new Vector3(at.x, at.y, 0f);
         }
+
+        /// <summary>Lo que ocupa el globo en el mundo: el cuadro con su orilla, el nombre de arriba y el pico de abajo.</summary>
+        private Rect Footprint(Vector2 at) =>
+            new Rect(at.x - width * 0.5f - 0.12f, at.y - Height * 0.5f - 0.42f, width + 0.24f, Height + 0.42f + 0.55f);
 
         private void SetAlpha(float a)
         {

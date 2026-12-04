@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using HealingKnight.Core.Flow;
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Enemies;
+using HealingKnight.Gameplay.Level;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -55,6 +56,13 @@ namespace HealingKnight.UI
                 Scan();
             }
             AnimateToast();
+        }
+
+        private void LateUpdate()
+        {
+            // El aviso aparta su lugar mientras se ve (los globos y letreros no lo tapan).
+            if (toast != null && toastTimer >= 0f) ScreenRegions.SetScreen(toast, toast, 8f * toast.lossyScale.x);
+            else ScreenRegions.Clear(toast);
         }
 
         private void Scan()

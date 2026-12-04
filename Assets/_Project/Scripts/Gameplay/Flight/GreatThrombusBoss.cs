@@ -135,6 +135,15 @@ namespace HealingKnight.Gameplay.Flight
             meter.gameObject.SetActive(false);
         }
 
+        private void LateUpdate()
+        {
+            // La barra del lado aparta su lugar en pantalla (los globos y letreros no la tapan).
+            Camera cam = Camera.main;
+            if (meter != null && cam != null && meter.gameObject.activeInHierarchy)
+                ScreenRegions.SetCameraLocal(meter, cam, meter.localPosition, new Vector2(1.2f, cam.orthographicSize * 1.65f));
+            else if (meter != null) ScreenRegions.Clear(meter);
+        }
+
         private void Update()
         {
             if (ended) return;

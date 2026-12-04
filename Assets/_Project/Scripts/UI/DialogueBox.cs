@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HealingKnight.Gameplay.Dialogue;
+using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Player;
 using TMPro;
 using UnityEngine;
@@ -523,8 +524,11 @@ namespace HealingKnight.UI
             if (!visible)
             {
                 if (dim.gameObject.activeSelf) dim.gameObject.SetActive(false);
+                ScreenRegions.Clear(this);
                 return;
             }
+            // Lo que ocupa (el retrato y el nombre salen un poco por arriba): nada se le encima.
+            ScreenRegions.SetScreen(this, box, 60f * box.lossyScale.x);
             float e = 1f - Mathf.Pow(1f - show01, 3f);
             box.anchoredPosition = new Vector2(0f, Mathf.Lerp(-Height - 30f, Bottom, e));
             dim.color = new Color(0f, 0f, 0f, 0.28f * e);

@@ -777,6 +777,15 @@ Banjo-Kazooie. Son 22 voces (16 jefes, 4 del Homúnculo, NODO y el caballero), 1
 - **Globos** encima del jefe (no pausan): lo que dice a media pelea. Las líneas de NODO salen en su globo de siempre,
   que ahora también suena con su voz.
 
+**Los textos no se enciman** (`Gameplay/Level/ScreenRegions.cs`). Lo fijo de la pantalla aparta su lugar mientras se
+ve: el panel de vida, el contrarreloj, la salud del cerebro, el nombre del nivel, el globo de NODO, el aviso del
+bestiario, la barra del jefe, "¡AVANZA!", la ayuda de controles, el cuadro de diálogo y los medidores (fórmula Omega,
+barra del Gran trombo). Los globos de los personajes y los letreros grandes (`SpeedBanner`: "¡SURF!", "COMBO x3"...)
+se recorren suavecito al lugar libre más cercano, primero arriba o abajo y luego a los lados. Entre globos manda el
+que salió primero. Mientras hay una conversación en el cuadro de abajo, NODO, los globos y los letreros grandes esperan
+escondidos y luego siguen donde iban. Con la salud del cerebro, el contrarreloj va debajo de su panel (antes quedaban
+encimados). Pruebas: `Tests/EditMode/ScreenRegionsTests.cs`.
+
 **Opciones** (menú principal y pausa → **Diálogos y voces**): volumen de las voces (aparte de la música y los efectos),
 velocidad del texto (Lenta, Normal, Rápida, Inmediata), letras animadas (apágalas si cuesta leer), avance automático y
 **Escuchar** una voz de muestra (NODO y los jefes que ya conociste, para no adelantar a nadie).

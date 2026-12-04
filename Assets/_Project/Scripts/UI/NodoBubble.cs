@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Dialogue;
+using HealingKnight.Gameplay.Level;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,6 +17,8 @@ namespace HealingKnight.UI
     /// Caras opcionales: Art/UI/Resources/Nodo/Nodo_Normal.png, Nodo_Alerta.png y Nodo_Feliz.png
     /// (sin ellas se dibuja la insignia "N").
     /// Mientras escribe suena su voz (pitidos electrónicos agudos, el perfil "nodo" de los diálogos).
+    /// Aparta su lugar en pantalla (ScreenRegions) para que los globos de los personajes y los letreros grandes no
+    /// se le encimen. Mientras hay una conversación en el cuadro de abajo, se sube y espera (luego sigue donde iba).
     /// </summary>
     public class NodoBubble : MonoBehaviour
     {
@@ -119,7 +122,7 @@ namespace HealingKnight.UI
             if (m.StartsWith("NODO:")) m = m.Substring(5).TrimStart();
             if (queue.Count >= 3) queue.Dequeue();   // demasiados juntos: el más viejo se salta
             queue.Enqueue(m);
-            if (!showing) Next();
+            if (!showing && !DialogueEvents.IsBlocking) Next();   // con una conversación abierta, espera en la fila
         }
 
         private void Next()
@@ -176,7 +179,9 @@ namespace HealingKnight.UI
         private void Update()
         {
             float dt = Time.deltaTime;   // se congela en la pausa
-            if (showing)
+            bool hush = DialogueEvents.IsBlocking;   // hay una conversación en el cuadro de abajo: NODO espera
+            if (!showing && !hush && queue.Count > 0) Next();
+            if (showing && !hush)
             {
                 CountChars();
                 if (typed < totalChars)
@@ -199,11 +204,21 @@ namespace HealingKnight.UI
                 }
             }
 
-            float target = showing ? 1f : 0f;
-            slide = Mathf.MoveTowards(slide, target, dt * (showing ? 5f : 3.5f));
+            float target = showing && !hush ? 1f : 0f;
+            float slideDt = hush ? Time.unscaledDeltaTime : dt;   // la conversación congela el tiempo: igual se sube
+            slide = Mathf.MoveTowards(slide, target, slideDt * (target > slide ? 5f : 3.5f));
             shake = Mathf.MoveTowards(shake, 0f, dt);
             Apply();
         }
+
+        private void LateUpdate()
+        {
+            // Lo que ocupa en pantalla (con su cara y su etiqueta, que salen un poco del cuadro).
+            if (slide > 0.05f) ScreenRegions.SetScreen(this, root, 26f * root.lossyScale.x);
+            else ScreenRegions.Clear(this);
+        }
+
+        private void OnDisable() => ScreenRegions.Clear(this);
 
         private void Apply()
         {

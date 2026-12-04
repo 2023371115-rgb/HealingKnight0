@@ -42,6 +42,7 @@ namespace HealingKnight.UI
         private EnemyHealth boss;
 
         private TextMeshProUGUI livesText, scoreText, timerText;
+        private RectTransform playerPanel;
         private int shownSeconds = -1;
         private RectTransform popupLayer;
         private RunStats stats;
@@ -116,6 +117,8 @@ namespace HealingKnight.UI
             if (brain != null)
             {
                 brainRoot.SetActive(true);
+                // El contrarreloj iba justo donde sale este panel: se baja para que no se encimen.
+                timerText.rectTransform.anchoredPosition = new Vector2(40f, -342f);
                 brainBar.SetValue(brain.Health01, true);
                 brain.Changed += OnBrainChanged;
             }
@@ -135,6 +138,7 @@ namespace HealingKnight.UI
             // Panel superior izquierdo
             Image panel = UIFactory.Panel(root, "PlayerPanel", new Color(0f, 0f, 0f, 0.35f));
             UIFactory.Place(panel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(560f, 226f));
+            playerPanel = panel.rectTransform;
 
             // Arriba del panel: vidas a la izquierda y puntaje a la derecha (antes decía "HEALING KNIGHT").
             livesText = UIFactory.Text(panel.transform, "VIDAS 3", 30f, new Color(1f, 0.55f, 0.6f), TextAlignmentOptions.Left);
@@ -445,6 +449,25 @@ namespace HealingKnight.UI
                 controlsTimer -= dt;
                 if (controlsTimer < 1f) controlsText.alpha = Mathf.Clamp01(controlsTimer);
             }
+        }
+
+        /// <summary>
+        /// Lo que el HUD ocupa en pantalla (ScreenRegions): los globos de los personajes y los letreros grandes se
+        /// acomodan para no taparlo.
+        /// </summary>
+        private void LateUpdate()
+        {
+            float pad = 8f * (playerPanel != null ? playerPanel.lossyScale.x : 1f);
+            ScreenRegions.SetScreen(playerPanel, playerPanel, pad);
+            ScreenRegions.SetScreen(brainRoot, brainRoot != null ? (RectTransform)brainRoot.transform : null, pad);
+            if (timerText != null && !string.IsNullOrEmpty(timerText.text)) ScreenRegions.SetScreen(timerText, timerText.rectTransform, pad);
+            else ScreenRegions.Clear(timerText);
+            if (levelText != null && !string.IsNullOrEmpty(levelText.text)) ScreenRegions.SetScreen(levelText, levelText.rectTransform, pad);
+            else ScreenRegions.Clear(levelText);
+            ScreenRegions.SetScreen(bossRoot, bossRoot != null ? (RectTransform)bossRoot.transform : null, pad);
+            ScreenRegions.SetScreen(goText, goText != null ? goText.rectTransform : null, pad);
+            if (controlsText != null && controlsTimer > 0.05f) ScreenRegions.SetScreen(controlsText, controlsText.rectTransform, pad);
+            else ScreenRegions.Clear(controlsText);
         }
     }
 }

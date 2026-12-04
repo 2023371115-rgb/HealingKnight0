@@ -74,6 +74,14 @@ namespace HealingKnight.Gameplay.Final
 
         public void Hide() => gameObject.SetActive(false);
 
+        private void OnDisable() => ScreenRegions.Clear(this);
+
+        private void LateUpdate()
+        {
+            // Aparta su lugar en pantalla (los globos del jefe no lo tapan).
+            ScreenRegions.SetCameraLocal(this, Camera.main, (Vector2)transform.localPosition + new Vector2(0f, 0.05f), new Vector2(6.8f, 1.3f));
+        }
+
         private void Update()
         {
             flash = Mathf.MoveTowards(flash, 0f, Time.deltaTime * 1.5f);
