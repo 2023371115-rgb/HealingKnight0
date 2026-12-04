@@ -31,5 +31,8 @@ MonoBehaviour:
   splashRadius: 0
   splashFactor: 0.5
   stunTime: 0
+  bombStyle: 1
+  bombSprite: {fileID: 0}
+  missileSprite: {fileID: 0}
   fireSound: {fileID: 8300000, guid: 04577e735f87c9f4b8a7a40f0f8bb8fa, type: 3}
   hitSound: {fileID: 8300000, guid: d73da10ace967454081a6195ee2bcd1f, type: 3}

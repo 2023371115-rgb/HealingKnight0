@@ -20,7 +20,7 @@ namespace HealingKnight.EditorTools
         // Carpetas cuyo CONTENIDO se empaca por subcarpeta (un atlas por enemigo/sistema, jefe o tema de letreros).
         private static readonly string[] PerSubfolder = { "Enemigos", "Jefes", "Letreros" };
         // Carpetas que van enteras en un atlas. (Tejidos no: se usan como textura repetida; Nave tampoco: se recorta en código.)
-        private static readonly string[] Whole = { "Player", "Aliados", "Boca", "Comida", "Delgado", "Estomago", "Grueso", "Nervioso", "Ojo", "Respiratorio", "Secreto" };
+        private static readonly string[] Whole = { "Player", "Armas", "Aliados", "Boca", "Comida", "Delgado", "Estomago", "Grueso", "Nervioso", "Ojo", "Respiratorio", "Secreto" };
 
         [MenuItem("Healing Knight/Optimización/Crear Sprite Atlas", priority = 60)]
         public static void CreateAll()

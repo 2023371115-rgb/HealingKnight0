@@ -4,15 +4,16 @@ namespace HealingKnight.Gameplay.Effects
 {
     /// <summary>
     /// Partículas de retroalimentación (Shuriken / ParticleSystem): chispas al pegarle a un enemigo, estallido cuando
-    /// cae, destello rojo cuando te dañan, burbujas verdes al curarte y explosión de bombas y misiles.
+    /// cae, destello rojo cuando te dañan, burbujas verdes al curarte, explosión de bombas y misiles, y la estela y el
+    /// humo que van dejando en el aire.
     /// OPTIMIZACIÓN: hay UN solo ParticleSystem por tipo de efecto y cada golpe solo le pide partículas con Emit
     /// (posición y color). No se crean ni destruyen objetos por golpe, así que no genera basura para el GC.
     /// La textura y el material (Resources/FX/Particula) los crea "Regenerar proyecto base".
     /// </summary>
     public static class ParticleFX
     {
-        public enum Kind { Hit, Burst, Hurt, Heal, Explosion, Sparkle, Fire, Electric }
-        private const int KindCount = 8;
+        public enum Kind { Hit, Burst, Hurt, Heal, Explosion, Sparkle, Fire, Electric, Smoke, Trail }
+        private const int KindCount = 10;
 
         private static Transform root;
         private static ParticleSystem[] systems;
@@ -39,6 +40,12 @@ namespace HealingKnight.Gameplay.Effects
         /// <summary>Llamas AZULES que suben (la "llamarada" de inflamación del dragón del corazón).</summary>
         public static void Fire(Vector2 at, int count = 3) =>
             Play(Kind.Fire, at, Color.Lerp(new Color(0.8f, 0.96f, 1f), new Color(0.2f, 0.5f, 1f), Random.value), count);
+
+        /// <summary>Bocanadas de humo que crecen y se desvanecen (escape del misil, lo que queda de una explosión).</summary>
+        public static void Smoke(Vector2 at, Color color, int count = 1) => Play(Kind.Smoke, at, color, count);
+
+        /// <summary>Chispitas que se quedan quietas donde pasó algo (la estela de las bombas y los misiles).</summary>
+        public static void Trail(Vector2 at, Color color, int count = 1) => Play(Kind.Trail, at, color, count);
 
         public static void Play(Kind kind, Vector2 at, Color color, int count)
         {
@@ -92,13 +99,15 @@ namespace HealingKnight.Gameplay.Effects
                 case Kind.Electric: lifeMin = 0.12f; lifeMax = 0.35f; speedMin = 3f; speedMax = 8f; sizeMin = 0.06f; sizeMax = 0.16f; gravity = 0f; radius = 0.25f; break;
                 case Kind.Fire: lifeMin = 0.25f; lifeMax = 0.55f; speedMin = 0.5f; speedMax = 2.2f; sizeMin = 0.3f; sizeMax = 0.7f; gravity = -0.9f; radius = 0.45f; break;
                 case Kind.Sparkle: lifeMin = 0.4f; lifeMax = 0.8f; speedMin = 0.8f; speedMax = 2.5f; sizeMin = 0.1f; sizeMax = 0.2f; gravity = -0.2f; radius = 0.3f; break;
+                case Kind.Smoke: lifeMin = 0.45f; lifeMax = 0.9f; speedMin = 0.15f; speedMax = 0.7f; sizeMin = 0.22f; sizeMax = 0.42f; gravity = -0.12f; radius = 0.08f; break;
+                case Kind.Trail: lifeMin = 0.18f; lifeMax = 0.42f; speedMin = 0.05f; speedMax = 0.6f; sizeMin = 0.07f; sizeMax = 0.16f; gravity = 0f; radius = 0.06f; break;
             }
 
             ParticleSystem.MainModule main = ps.main;
             main.playOnAwake = false;
             main.loop = true;                      // siempre "encendido" (sin emisión propia) para que Emit funcione
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = kind == Kind.Explosion || kind == Kind.Fire || kind == Kind.Electric ? 500 : 250;
+            main.maxParticles = kind == Kind.Explosion || kind == Kind.Fire || kind == Kind.Electric || kind == Kind.Trail ? 500 : 250;
             main.startLifetime = new ParticleSystem.MinMaxCurve(lifeMin, lifeMax);
             main.startSpeed = new ParticleSystem.MinMaxCurve(speedMin, speedMax);
             main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
@@ -123,6 +132,7 @@ namespace HealingKnight.Gameplay.Effects
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, kind == Kind.Heal || kind == Kind.Sparkle
                 ? AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1f)
+                : kind == Kind.Smoke ? AnimationCurve.EaseInOut(0f, 0.5f, 1f, 1.6f)   // el humo se esponja
                 : AnimationCurve.Linear(0f, 1f, 1f, 0f));
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();

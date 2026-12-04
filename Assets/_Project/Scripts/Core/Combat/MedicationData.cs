@@ -2,6 +2,28 @@ using UnityEngine;
 
 namespace HealingKnight.Core.Combat
 {
+    /// <summary>Qué hace la bomba (o el misil de la nave) de un medicamento al reventar. Ver BombPayload.</summary>
+    public enum BombStyle
+    {
+        Normal,
+        /// <summary>Antibiótico (amplio espectro): se abre en 4 bombitas que caen alrededor.</summary>
+        Racimo,
+        /// <summary>Antiviral (REBOTA): una bolita brinca a los enemigos de al lado.</summary>
+        Cadena,
+        /// <summary>Antiparasitario (PERFORA): atraviesa a los primeros enemigos que toca antes de reventar.</summary>
+        Perfora,
+        /// <summary>Antihistamínico (ONDA ANCHA): onda grande que avienta lejos y borra balas.</summary>
+        Onda,
+        /// <summary>Antiinflamatorio (EXPLOTA): después del estallido revienta tres veces más alrededor.</summary>
+        Explosiones,
+        /// <summary>Mucolítico (CHORRO): deja un charco de gel que daña a lo que se quede adentro.</summary>
+        Charco,
+        /// <summary>Anticonvulsivo (ATURDE): calma (aturde) a todos los que alcanza y deja el campo neuroprotector.</summary>
+        Calma,
+        /// <summary>Anticoagulante (LARGO ALCANCE): suelta dos corrientes que corren lejos por el piso.</summary>
+        Corriente
+    }
+
     /// <summary>
     /// Un medicamento (tipo de cápsula). Cada asset es una cápsula distinta:
     /// Antibiótico, Antiviral, Antiinflamatorio, Antihistamínico y las regionales
@@ -51,6 +73,17 @@ namespace HealingKnight.Core.Combat
         public float splashFactor = 0.5f;
         [Tooltip("Segundos que ATURDE a los enemigos comunes (los jefes no se aturden).")]
         public float stunTime;
+
+        [Header("Bomba y misil (cada medicamento revienta distinto)")]
+        [Tooltip("Qué hace al reventar: RACIMO se abre en bombitas, CADENA rebota a otros enemigos, PERFORA atraviesa, " +
+                 "ONDA empuja lejos, EXPLOSIONES revienta varias veces, CHARCO deja un gel que daña, CALMA aturde, " +
+                 "CORRIENTE suelta dos ondas por el piso.")]
+        public BombStyle bombStyle = BombStyle.Normal;
+        [Tooltip("Dibujo de la bomba (opcional). Vacío: se busca Resources/Armas/Bomba_<nombre del asset>; si no hay, " +
+                 "Armas/Bomba pintada del color del medicamento.")]
+        public Sprite bombSprite;
+        [Tooltip("Dibujo del misil de la nave, apuntando a la DERECHA (opcional). Vacío: Resources/Armas/Misil_<nombre del asset>.")]
+        public Sprite missileSprite;
 
         [Header("Sonido")]
         [Tooltip("Al disparar esta cápsula (corto, menos de 0.2 s).")]

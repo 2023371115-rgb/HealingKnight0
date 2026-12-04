@@ -74,6 +74,25 @@ actual, más grande) con las teclas para ir hacia adelante y hacia atrás.
 
 La tabla de efectividad no cambia: el estilo se suma a lo de siempre (el medicamento equivocado sigue rebotando).
 
+**Cada medicamento revienta distinto** (bombas y misiles de la nave; `MedicationData.bombStyle`, lo pone
+`DataSetup.Style`; lo hace `Combat/BombPayload`). Ningún estilo le pega a UN enemigo más de ~1.4 veces lo de una bomba
+normal (lo revisa `BombPayloadTests`): lo que cambia es **cómo reparte** el daño.
+
+| Medicamento | Bomba | Qué hace |
+|---|---|---|
+| Antibiótico | RACIMO (amplio espectro) | Estalla y suelta 4 bombitas que caen alrededor (`Bomblet`) |
+| Antiviral | CADENA | La bomba rebota 3 veces; al reventar, una bolita **brinca** a 3 enemigos de al lado (`ChainHop`) |
+| Antiparasitario | PERFORA | En el aire **atraviesa** a los primeros 2 enemigos (les pega) y luego revienta |
+| Antihistamínico | ONDA | Estallido 1.5 veces más grande, avienta lejos y borra las balas enemigas (dos ondas) |
+| Antiinflamatorio | EXPLOSIONES | Revienta y luego 3 veces más alrededor (cada una avisa parpadeando) |
+| Mucolítico | CHARCO | Deja un **gel** 4 s (charco en el piso o nube en el aire) que daña poquito a lo que esté adentro (`GelPuddle`) |
+| Anticonvulsivo | CALMA | **Aturde** 2.5 s a todos los que alcanza y deja el campo neuroprotector |
+| Anticoagulante | CORRIENTE | Se lanza más lejos; suelta dos corrientes que corren 7 u por el piso, una a cada lado (`BloodCurrent`) |
+
+Todas vuelan girando con la **mecha encendida** (chispa y chispitas) y una **estela** del color del medicamento; los
+misiles echan fuego y humo. La explosión es de caricatura (`Effects/BlastFx`: destello, nube de bolitas con un solo
+contorno grueso que se infla con rebote y se deshace, y una onda que marca hasta dónde llegó el daño), con partículas.
+
 **Mejoras rápidas (dic 2026):**
 - **Estornudo y tos útiles** (`WindBlast.BlowEverything`): el ¡ACHÚ! y la tos también avientan y lastiman a los gérmenes
   cercanos (al polen casi lo sacan: 40 de daño) y revientan las bolas de moco (`MucusCannon.BlowAway`). Los jefes no.
@@ -501,9 +520,11 @@ enemigos y balas de la pantalla y se rearman las oleadas de adelante (las que ya
   Con `splitPrefab` se separan al morir (racimo de S. aureus → cocos).
 - `BloodStream`: tráfico de glóbulos rojos (`Art/Respiratorio/GloboRojo.png`). Te empujan suave y **detienen las balas
   enemigas** (sirven de escudo); tus cápsulas y las de tus linfocitos los **atraviesan**.
-- `ShipMissile`: en la nave, {bomba} lanza un **MISIL** en vez de la bomba (el HUD dice MISILES). Sale hacia adelante,
-  acelera, **busca** al enemigo más cercano que tenga enfrente y revienta con el medicamento que traes (daño de bomba ×1.3,
-  radio ×1.15); la onda borra las balas enemigas cercanas. Gasta las mismas cargas que las bombas.
+- `ShipMissile`: en la nave, {bomba} lanza un **MISIL** en vez de la bomba (en el HUD el dibujo de la bomba cambia por el
+  del misil). Sale hacia adelante, acelera echando fuego y humo, **busca** al enemigo más cercano que tenga enfrente y
+  revienta con el medicamento que traes (daño de bomba ×1.3, radio ×1.15), igual que la bomba (cada medicamento revienta
+  distinto); la onda borra las balas enemigas cercanas. El de anticoagulante es más rápido y dura más; el de
+  antiparasitario atraviesa a los primeros 2. Gasta las mismas cargas que las bombas.
 - `FlightPowerUp` (con `ShipPowerUps` y `FlightAlly`): **power-ups** que entran por la derecha cuando la pantalla llega a su X y se
   quedan atrás despacio; la nave los agarra al tocarlos (si mueres, los de adelante vuelven a salir).
   **TRIPLE DISPARO** (burbuja dorada): 3 cápsulas en abanico por 15 s (otro suma tiempo, hasta 30; aro dorado que
@@ -864,6 +885,45 @@ inflan y rebotan (`UI/CartoonButton.cs`) y microbios de los niveles flotando de 
 - Mapa: una tarjeta por sistema con la pintura de su primer órgano, número en insignia, estado en pastilla y cada nivel
   con una "foto" redonda de su fondo y palomita si ya está completado; cápsulas para las fórmulas obtenidas.
 
+## HUD (estilo caricatura)
+Con el mismo estilo que los globos y el cuadro de diálogo (contorno grueso, colores planos, brillo y sombra). Todo se
+arma en código (`UI/HUD`, `UI/PlayerPanel`, `UI/BossBar`, `UI/HudBar`) y usa dibujos de `Art/UI/Resources`.
+
+- **Panel del caballero** (arriba a la izquierda): medallón con su cara (recortada de su propio dibujo); el aro y su
+  cresta se pintan del medicamento que traes. Al dañarte tiembla y se pone rojo. Abajo, las **vidas**.
+- **Barras** (`HudBar`): contorno, canal oscuro, relleno con brillo y sombra y rayitas. Al bajar dejan un **rastro
+  claro** donde estaba la vida (se ve cuánto te quitaron) que baja después, destellan y tiemblan; al curarte destellan
+  en verde. Con menos de 30 % la vida **late** y el corazón también (más rápido). El escudo se pone gris si se rompe.
+- **Puntos** con estrella (suben contando) y **bombas**: el dibujo de la bomba del medicamento actual (el misil en la
+  nave) × cuántas traes, y una bombita fantasma que se **llena** con la carga de la siguiente.
+- **Medicamentos**: fichas redondas con su símbolo (la actual, grande y con brillo) entre las teclas para cambiar, y
+  una placa con su nombre, cómo dispara y si es regional.
+- **Barra del jefe** (abajo al centro): medallón con la cara del jefe (su propio dibujo; si no tiene, un germen con
+  corona), placa roja con su nombre (y fase o resistencia, con color) y barra gruesa con rastro. Al empezar sube
+  rebotando y se **llena**; cada golpe destella y la hace temblar; con menos de 25 % late. Si el jefe tiene un piso de vida
+  en su fase (`HealthFloor01`, el Homúnculo) sale una **marca** ahí. Al vencerlo destella y se va.
+- **Salud del cerebro** (con su cerebrito) y **contrarreloj** (pastilla con reloj) con el mismo estilo.
+- Todo sigue apartando su lugar en pantalla (`ScreenRegions`) para que los globos y letreros no lo tapen.
+
+### Dibujos de armas e íconos (se cambian reemplazando el PNG)
+Ya vienen dibujados con el estilo del juego por `python Tools/Art/generar_armas.py` (solo dibuja los que **faltan**;
+`--todo` los rehace todos). Para poner los tuyos, **reemplaza el PNG con el mismo nombre** (no hay que regenerar nada).
+Los prompts para hacerlos con IA están en el documento del proyecto `claude/sprites-hud-armas.md` (fondo verde #00FF00
+para recortar con `quitar_fondo_verde.py`).
+
+| Archivo | Qué es |
+|---|---|
+| `Art/Armas/Resources/Armas/Bomba_<Medicamento>.png` | Bomba de cada medicamento (256×256, mecha arriba a la derecha) |
+| `Art/Armas/Resources/Armas/Misil_<Medicamento>.png` | Misil de la nave de cada uno, **apuntando a la derecha** (400×200) |
+| `Art/Armas/Resources/Armas/Bomba.png`, `Misil.png` | Genéricos en gris claro: se pintan del color de un medicamento sin dibujo |
+| `Art/UI/Resources/Medicamentos/Icono_<Medicamento>.png` | Ficha redonda del HUD (128×128) |
+| `Art/UI/Resources/HUD/Icono_Corazon/Escudo/Estrella/Cerebro/Reloj/Jefe.png` | Íconos del HUD (128×128) |
+| `Art/UI/Resources/HUD/Retrato_Caballero.png` (+ `_Color`) | Cara del medallón; la capa `_Color` se pinta del medicamento |
+
+`<Medicamento>` es el nombre del archivo del medicamento: Antibiotico, Antiviral, Antiparasitario, Antihistaminico,
+Antiinflamatorio, Mucolitico, Anticonvulsivo, Anticoagulante. También puedes ponerlos a mano en el `MedicationData`
+(`bombSprite`, `missileSprite`, `icon`). Lo resuelve `Combat/WeaponArt`.
+
 ## Bestiario (tipo Pokédex)
 
 Una ficha por cada patógeno del juego (42: 13 del Digestivo, 9 del Respiratorio, 5 del Nervioso, 14 del Circulatorio
@@ -1138,7 +1198,7 @@ La intensidad sube en ~1 s, espera 3 s y baja en ~4 s (para que no "parpadee").
 | SA · Vidas | 3 vidas por nivel (máximo 5; +1 cada 10 000 puntos). Sin vidas: **GAME OVER** con "Reintentar nivel" o "Mapa del cuerpo" | `LevelManager.OnPlayerDied`, `GameOverScreen` |
 | DE · Cinemachine | En los niveles a pie: `CinemachineBrain` + `CinemachineCamera` (Hard Lock al "Objetivo de cámara") + **CinemachineConfiner2D** (límites del nivel) + **Impulse** (Source en la cámara, Listener en la vcam) para el temblor de golpes y explosiones. `GameCamera` decide a dónde mirar y actualiza el Brain a mano | `GameCamera`, `Editor/CinemachineSetup` |
 | DE · Post-processing | Un **Volume** global por nivel con perfil por sistema (Bloom, Viñeta, Ajustes de color, Aberración cromática) en `Data/PostProcesado`. Al recibir daño la viñeta se pone roja; las bombas y misiles dan un destello | `ScreenFeedback`, `Editor/FeedbackSetup` |
-| DE · Partículas | **ParticleSystem** (Shuriken): chispas del color del medicamento al pegar, estallido al morir un enemigo, rojo al recibir daño, verde al curarte y explosión de bombas y misiles | `Effects/ParticleFX` |
+| DE · Partículas | **ParticleSystem** (Shuriken): chispas del color del medicamento al pegar, estallido al morir un enemigo, rojo al recibir daño, verde al curarte, explosión de bombas y misiles, y la **estela** y el **humo** que dejan al volar (la mecha suelta chispitas). La explosión de caricatura (nube con contorno, destello y onda) es `BlastFx` | `Effects/ParticleFX`, `Effects/BlastFx` |
 | DE · Blend Tree | `Data/Animacion/Caballero.controller`: Blend Tree **2D Freeform Cartesian** con `Velocidad` y `VelocidadY` que mezcla Quieto, Caminar, Subir y Caer | `PlayerRigAnimator`, `Editor/AnimationSetup` |
 | AU · ScriptableObjects | Datos: medicamentos, tabla de efectividad, enemigos, niveles, sistemas, catálogo y bestiario. Partida: **RunStats** y **canales de eventos** (`GameEventChannel`, `IntEventChannel`, `Vector2EventChannel`) en `Data/Partida`. El HUD y el Game Over no conocen al LevelManager: solo escuchan los assets | `Core/Events`, `Core/Progression/RunStats` |
 | AU · NavMesh | Paquete **AI Navigation**: al empezar cada nivel a pie se hornea un `NavMeshSurface` del aire (girado -90° en X para el plano XY). Las paredes fijas son "Not Walkable" (`NavMeshModifier`) y las que se mueven o se rompen llevan un `NavMeshObstacle` con carving. Los voladores piden su camino con `NavMesh.CalculatePath` cada 0.3 s y rodean las paredes | `LevelNavMesh`, `NavSteering`, `EnemyBrain.NavVelocity` |
