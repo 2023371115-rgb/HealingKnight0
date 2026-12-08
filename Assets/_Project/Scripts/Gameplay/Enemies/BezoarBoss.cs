@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HealingKnight.Core.Damage;
 using HealingKnight.Core.Pooling;
@@ -5,6 +6,7 @@ using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.CameraSystem;
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Level;
+using HealingKnight.Gameplay.Hazards;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
@@ -20,14 +22,19 @@ namespace HealingKnight.Gameplay.Enemies
     /// Ataques (alterna):
     ///  - Rodar: se lanza rodando de un lado a otro de la arena; rebota en las orillas. Brinca por encima.
     ///  - Lanzar: se detiene y avienta pedazos de comida en arco hacia ti.
-    ///  - Azotón (fase 2+): brinca alto y cae haciendo temblar todo; suelta H. pylori al caer.
-    /// Fases por vida: cada vez más rápido. Al vencerlo se desmorona y el píloro se abre (la arena se limpia).
-    /// El dibujo ('visual') gira al rodar; las caras (normal / enojado / derrotado) se cambian en 'faces'.
+    ///  - Azotón (fase 2+): marca el punto de caída, suelta H. pylori y manda dos ondas bajas.
+    /// La rodada abre grietas y el azotón expone las fibras. La última fase encadena rodada y azotón.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
     public class BezoarBoss : MonoBehaviour
     {
-        private enum State { Intro, Idle, WindRoll, Roll, Throw, JumpUp, Slam, Dead }
+        private enum State { Intro, Idle, WindRoll, Roll, Brake, Throw, WarnSlam, Jump, Slam, Exposed, Dead }
+        private enum Attack { Roll, Throw, Slam }
+
+        private const float JumpTime = 1.28f;
+        private const float RollWindup = 0.7f;
+        private const float ExposureTime = 1.35f;
+        private static readonly Color ImpactColor = new Color(1f, 0.66f, 0.29f);
 
         [Header("Identidad")]
         [SerializeField] private string bossName = "BEZOAR";
@@ -71,8 +78,13 @@ namespace HealingKnight.Gameplay.Enemies
         private ComponentPool<Projectile> pool;
         private readonly List<EnemyHealth> minions = new List<EnemyHealth>();
         private State state = State.Intro;
-        private float timer, groundY, rollDir, spin, contactCooldown, jumpVel, jumpTargetX;
-        private int passesLeft, lastAttack = -1;
+        private float timer, stateAge, groundY, rollDir, spin, contactCooldown, jumpOriginX, jumpTargetX;
+        private int passesLeft;
+        private Attack lastAttack = Attack.Throw;
+        private bool cracked, rollIntoSlam, threwChunks;
+        private Sprite[] attackPoses, impactPoses;
+        private SpriteRenderer poseArt, landingMark;
+        private GroundPulseWave leftWave, rightWave;
 
         private int Phase => health.Health01 <= phase3At ? 3 : health.Health01 <= phase2At ? 2 : 1;
         private float Speed => Phase == 3 ? 1.35f : Phase == 2 ? 1.15f : 1f;
@@ -85,147 +97,232 @@ namespace HealingKnight.Gameplay.Enemies
         private void OnDestroy()
         {
             if (state != State.Dead) GameplayEvents.RaiseBossEnded();
+            ClearSlamEffects();
             pool?.Clear();
         }
 
         private void Start()
         {
             groundY = transform.position.y;
+            SetPos(Mathf.Clamp(transform.position.x, WalkableArea.MinX + radius, WalkableArea.MaxX - radius), groundY);
+            LoadPoses();
+            var previousScale = health.DamageScale;
+            health.DamageScale = info => (previousScale?.Invoke(info) ?? 1f) * (state == State.Exposed ? 1.5f : 1f);
             if (projectilePrefab != null) pool = new ComponentPool<Projectile>(projectilePrefab, 8, 24);
             GameplayEvents.RaiseBossStarted(bossName, health);
             if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
             Sfx.Effect("Lombriz_Ruge", 1f);
             Shake(0.3f, 0.6f);
-            state = State.Intro;
-            timer = 1.6f;
-            SetFace(0);
+            Enter(State.Intro, 1.6f);
+            UpdatePose();
+        }
+
+        private void Enter(State next, float duration = 0f)
+        {
+            state = next;
+            stateAge = 0f;
+            timer = duration;
         }
 
         private void Update()
         {
             if (state == State.Dead) return;
             float dt = Time.deltaTime;
+            stateAge += dt;
+            timer -= dt;
             if (contactCooldown > 0f) contactCooldown -= dt;
             PlayerController player = PlayerController.Current;
             bool alive = player != null && player.Health != null && player.Health.IsAlive;
-            float minX = WalkableArea.MinX + radius, maxX = WalkableArea.MaxX - radius;
 
             switch (state)
             {
                 case State.Intro:
-                    timer -= dt;
-                    Wobble(0.06f);
-                    if (timer <= 0f) GoIdle();
-                    break;
-
                 case State.Idle:
-                    timer -= dt;
-                    Wobble(0.03f);
-                    if (timer <= 0f && alive) ChooseAttack(player);
+                    Wobble(state == State.Intro ? 0.06f : 0.03f);
+                    if (timer <= 0f)
+                    {
+                        if (state == State.Intro) GoIdle();
+                        else if (alive) ChooseAttack(player);
+                    }
                     break;
 
                 case State.WindRoll:
-                    // Se echa para atrás y tiembla: aviso de que va a rodar.
-                    timer -= dt;
-                    spin -= rollDir * 120f * dt;
-                    Wobble(0.08f);
-                    if (timer <= 0f) { state = State.Roll; Sfx.EffectAt("Lombriz_Entra", Center, 0.8f); }
+                    spin -= rollDir * 90f * dt;
+                    Wobble(0.07f);
+                    if (timer <= 0f)
+                    {
+                        Enter(State.Roll);
+                        Sfx.EffectAt("Lombriz_Entra", Center, 0.8f);
+                    }
                     break;
 
                 case State.Roll:
-                {
-                    float x = transform.position.x + rollDir * rollSpeed * Speed * dt;
-                    spin -= rollDir * rollSpeed * Speed * dt / radius * Mathf.Rad2Deg;
-                    if (x <= minX || x >= maxX)
-                    {
-                        x = Mathf.Clamp(x, minX, maxX);
-                        rollDir = -rollDir;
-                        passesLeft--;
-                        Shake(0.15f, 0.25f);
-                        Sfx.EffectAt("Lombriz_Retumbo", Center, 0.7f);
-                        if (passesLeft <= 0) { SetPos(x, groundY); GoIdle(); break; }
-                    }
-                    SetPos(x, groundY);
+                    UpdateRoll(dt);
                     break;
-                }
+
+                case State.Brake:
+                    if (timer <= 0f)
+                    {
+                        if (rollIntoSlam && alive) WarnSlam(player);
+                        else BeginExposure();
+                    }
+                    break;
 
                 case State.Throw:
-                    timer -= dt;
                     Wobble(0.04f);
                     if (timer <= 0f)
                     {
-                        if (alive) ThrowChunks(player);
-                        GoIdle();
+                        if (!threwChunks && alive)
+                        {
+                            ThrowChunks(player);
+                            threwChunks = true;
+                            timer = 0.27f;
+                        }
+                        else GoIdle();
                     }
                     break;
 
-                case State.JumpUp:
-                {
-                    // Sube y se mueve hacia donde estabas; luego cae.
-                    jumpVel -= 30f * dt;
-                    float y = transform.position.y + jumpVel * dt;
-                    float x = Mathf.MoveTowards(transform.position.x, jumpTargetX, 6f * dt);
-                    spin += 200f * dt;
-                    if (jumpVel < 0f && y <= groundY)
+                case State.WarnSlam:
+                    Wobble(0.08f);
+                    if (timer <= 0f)
                     {
-                        SetPos(x, groundY);
-                        Landed();
-                        break;
+                        jumpOriginX = transform.position.x;
+                        Enter(State.Jump, JumpTime);
                     }
-                    SetPos(x, y);
                     break;
-                }
+
+                case State.Jump:
+                    UpdateJump();
+                    break;
+
+                case State.Slam:
+                    if (timer <= 0f) BeginExposure();
+                    break;
+
+                case State.Exposed:
+                    if (timer <= 0f) GoIdle();
+                    break;
             }
 
-            // Cuando deja de rodar se endereza (para que la cara se vea derecha al lanzar).
-            if (state != State.Roll && state != State.WindRoll && state != State.JumpUp)
-                spin = Mathf.MoveTowardsAngle(spin, 0f, 360f * dt);
+            RefreshLandingMark();
+            if (state != State.Roll && state != State.WindRoll)
+                spin = Mathf.MoveTowardsAngle(spin, 0f, 540f * dt);
             if (visual != null) visual.localRotation = Quaternion.Euler(0f, 0f, spin);
-            TryContactDamage(player);
+            if (state != State.Exposed && state != State.Brake) TryContactDamage(player);
+            UpdatePose();
+        }
+
+        private void UpdateRoll(float dt)
+        {
+            float min = WalkableArea.MinX + radius, max = WalkableArea.MaxX - radius;
+            float x = transform.position.x + rollDir * rollSpeed * Speed * dt;
+            spin -= rollDir * rollSpeed * Speed * dt / radius * Mathf.Rad2Deg;
+            SetPos(Mathf.Clamp(x, min, max), groundY);
+            if (x > min && x < max) return;
+
+            rollDir = -rollDir;
+            passesLeft--;
+            Shake(0.15f, 0.25f);
+            Sfx.EffectAt("Lombriz_Retumbo", Center, 0.7f);
+            if (passesLeft > 0) return;
+
+            cracked = true;
+            spin = 0f;
+            Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, Center, ImpactColor, 12);
+            Enter(State.Brake, 0.28f);
         }
 
         private void ChooseAttack(PlayerController player)
         {
             minions.RemoveAll(m => m == null || !m.IsAlive);
-            int attack;
-            float r = Random.value;
-            if (Phase >= 2 && lastAttack != 2 && r < 0.35f) attack = 2;
-            else attack = lastAttack == 0 ? 1 : (r < 0.6f ? 0 : 1);
-            lastAttack = attack;
-
-            switch (attack)
+            if (Phase == 3)
             {
-                case 0: // rodar hacia el jugador
-                    state = State.WindRoll;
-                    DialogueEvents.Raise(health, "rodar");
-                    rollDir = player.Position.x >= transform.position.x ? 1f : -1f;
-                    passesLeft = rollPasses + (Phase - 1);
-                    timer = 0.7f / Speed;
-                    SetFace(1);
-                    break;
-                case 1:
-                    state = State.Throw;
-                    timer = 0.55f / Speed;
-                    SetFace(1);
-                    break;
-                default:
-                    state = State.JumpUp;
-                    jumpVel = Mathf.Sqrt(2f * 30f * jumpHeight);
-                    jumpTargetX = Mathf.Clamp(player.Position.x, WalkableArea.MinX + radius, WalkableArea.MaxX - radius);
-                    SetFace(1);
-                    break;
+                StartRoll(player, followedBySlam: true);
+                return;
+            }
+
+            if (Phase == 2 && lastAttack == Attack.Throw)
+            {
+                WarnSlam(player);
+                return;
+            }
+
+            if (lastAttack == Attack.Roll)
+            {
+                lastAttack = Attack.Throw;
+                threwChunks = false;
+                Enter(State.Throw, 0.55f);
+            }
+            else StartRoll(player, followedBySlam: false);
+        }
+
+        private void StartRoll(PlayerController player, bool followedBySlam)
+        {
+            lastAttack = Attack.Roll;
+            rollIntoSlam = followedBySlam;
+            float x = transform.position.x;
+            float min = WalkableArea.MinX + radius, max = WalkableArea.MaxX - radius;
+            rollDir = player.Position.x >= x ? 1f : -1f;
+            if ((rollDir < 0f && x <= min + 0.15f) || (rollDir > 0f && x >= max - 0.15f)) rollDir = -rollDir;
+            passesLeft = followedBySlam ? 1 : Mathf.Max(1, rollPasses);
+            DialogueEvents.Raise(health, "rodar");
+            Enter(State.WindRoll, RollWindup);
+        }
+
+        private void WarnSlam(PlayerController player)
+        {
+            lastAttack = Attack.Slam;
+            float min = WalkableArea.MinX + radius, max = WalkableArea.MaxX - radius;
+            jumpTargetX = Mathf.Clamp(player.Position.x, min, max);
+            if (landingMark == null)
+            {
+                landingMark = CodeSprites.Add(transform, CodeSprites.Circle, ImpactColor, 38, Vector2.zero,
+                    new Vector2(radius * 2f, 0.24f), "Aviso de impacto del Bezoar");
+                landingMark.transform.SetParent(null, true);
+            }
+            landingMark.transform.position = new Vector2(jumpTargetX, groundY + 0.1f);
+            landingMark.gameObject.SetActive(true);
+            Enter(State.WarnSlam, 0.55f);
+        }
+
+        private void UpdateJump()
+        {
+            float k = Mathf.Clamp01(stateAge / JumpTime);
+            float lateral = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.82f));
+            float y = groundY + 4f * jumpHeight * k * (1f - k);
+            SetPos(Mathf.Lerp(jumpOriginX, jumpTargetX, lateral), y);
+            if (timer <= 0f)
+            {
+                SetPos(jumpTargetX, groundY);
+                Landed();
             }
         }
 
-        private void GoIdle()
+        private void RefreshLandingMark()
         {
-            state = State.Idle;
-            timer = 1.1f / Speed;
-            SetFace(0);
+            if (landingMark == null || !landingMark.gameObject.activeSelf) return;
+            float alpha = state == State.Jump && stateAge >= JumpTime * 0.5f
+                ? 0.8f
+                : 0.38f + 0.32f * Mathf.Abs(Mathf.Sin(Time.time * 16f));
+            landingMark.color = new Color(ImpactColor.r, ImpactColor.g, ImpactColor.b, alpha);
+        }
+
+        private void GoIdle() => Enter(State.Idle, 1.1f / Speed);
+
+        private void BeginExposure()
+        {
+            if (visual != null) visual.localScale = Vector3.one;
+            Enter(State.Exposed, Phase == 3 ? 1.65f : ExposureTime);
         }
 
         private void Landed()
         {
+            if (landingMark != null) landingMark.gameObject.SetActive(false);
+            ClearWaves();
+            Vector2 floor = new Vector2(jumpTargetX, groundY);
+            leftWave = GroundPulseWave.Spawn(floor, -1f, 8.5f, projectileDamage, ImpactColor);
+            rightWave = GroundPulseWave.Spawn(floor, 1f, 8.5f, projectileDamage, ImpactColor);
+            cracked = true;
             Shake(0.35f, 0.4f);
             Sfx.EffectAt("Lombriz_Retumbo", Center, 1f);
             // Suelta H. pylori (las que lo mantienen pegado).
@@ -244,7 +341,19 @@ namespace HealingKnight.Gameplay.Enemies
                     minions.Add(m);
                 }
             }
-            GoIdle();
+            Enter(State.Slam, 0.26f);
+        }
+
+        private void ClearWaves()
+        {
+            if (leftWave != null) Destroy(leftWave.gameObject);
+            if (rightWave != null) Destroy(rightWave.gameObject);
+        }
+
+        private void ClearSlamEffects()
+        {
+            ClearWaves();
+            if (landingMark != null) Destroy(landingMark.gameObject);
         }
 
         private void ThrowChunks(PlayerController player)
@@ -263,7 +372,7 @@ namespace HealingKnight.Gameplay.Enemies
                 Vector2 v = new Vector2(vx, vy);
                 Projectile p = pool.Get();
                 bool art = chunkSprites != null && chunkSprites.Length > 0;
-                if (art) DressChunk(p, chunkSprites[Random.Range(0, chunkSprites.Length)]);
+                if (art) DressChunk(p, chunkSprites[UnityEngine.Random.Range(0, chunkSprites.Length)]);
                 p.Launch(new ProjectileShot
                 {
                     origin = Center + Vector2.up * (radius * 0.6f),
@@ -314,6 +423,46 @@ namespace HealingKnight.Gameplay.Enemies
             visual.localScale = new Vector3(s, 2f - s, 1f);
         }
 
+        private void LoadPoses()
+        {
+            if (visual == null) return;
+            attackPoses = Resources.LoadAll<Sprite>("Bezoar/Atacando");
+            impactPoses = Resources.LoadAll<Sprite>("Bezoar/Impactos");
+            if (attackPoses.Length != 5 || impactPoses.Length != 5) return;
+            Array.Sort(attackPoses, (a, b) => string.CompareOrdinal(a.name, b.name));
+            Array.Sort(impactPoses, (a, b) => string.CompareOrdinal(a.name, b.name));
+            poseArt = CodeSprites.AddArt(visual, attackPoses[0], radius * 2.45f, 1, Vector2.zero, "Poses del Bezoar");
+            health.SetFlashRenderers(visual.GetComponentsInChildren<SpriteRenderer>(true));
+        }
+
+        private void UpdatePose()
+        {
+            int fallback = state == State.Dead ? 2 : state == State.Intro || state == State.Idle ? 0 : 1;
+            if (poseArt == null)
+            {
+                SetFace(fallback);
+                return;
+            }
+
+            Sprite pose = state switch
+            {
+                State.WindRoll => attackPoses[stateAge < RollWindup * 0.5f ? 0 : 1],
+                State.Roll => attackPoses[2 + Mathf.FloorToInt(stateAge * 11f) % 2],
+                State.Throw => attackPoses[4],
+                State.WarnSlam or State.Jump => impactPoses[0],
+                State.Slam => impactPoses[1],
+                State.Exposed => impactPoses[4],
+                State.Dead => null,
+                _ => Phase == 3 ? impactPoses[3] : (cracked || Phase == 2) ? impactPoses[2] : null
+            };
+            poseArt.enabled = pose != null;
+            SetFace(pose != null ? -1 : fallback);
+            if (pose == null) return;
+            poseArt.sprite = pose;
+            float drop = state == State.Slam || state == State.Exposed ? radius * 0.34f : 0f;
+            poseArt.transform.localPosition = Vector2.down * drop;
+        }
+
         private void SetFace(int index)
         {
             if (faces == null) return;
@@ -329,8 +478,9 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void OnDied(EnemyHealth _)
         {
-            state = State.Dead;
-            SetFace(2);
+            Enter(State.Dead);
+            ClearSlamEffects();
+            UpdatePose();
             if (visual != null) { visual.localRotation = Quaternion.identity; visual.localScale = Vector3.one; }
             foreach (EnemyHealth m in minions)
                 if (m != null) Destroy(m.gameObject);

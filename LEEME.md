@@ -175,7 +175,8 @@ Los dibujos hechos con IA (fondo verde quitado) ya están en el juego:
   Poses: `Normal` (quieto), `Mueve`, `Ataca`, `Dano` (le pegan) y `Muere`; el anisakis usa `Dormido` (hasta que te ve)
   y `Arrastra`, y la madre usa `Suelta` cuando suelta crías. Si falta una pose se usa la más parecida.
   El cambio de pose lo hace `Enemies/EnemyPoseArt.cs`; el tamaño de cada enemigo está en `ApplyEnemyArt` (`PrefabSetup`).
-- `Art/Jefes/Bezoar/`: `Bezoar_Normal`, `Bezoar_Enojado`, `Bezoar_Derrotado` y los pedazos que avienta (`Pedazo_*`).
+- `Art/Jefes/Bezoar/`: poses originales y pedazos de comida (`Pedazo_*`). Las hojas `Resources/Bezoar/Atacando` e `Impactos` contienen diez poses nuevas.
+  La rodada abre una grieta al frenar. El azotón marca la caída y lanza ondas bajas que puedes saltar. Durante la recuperación, las fibras expuestas reciben más daño. En la última fase encadena rodada corta y azotón.
 - `Art/Estomago/`: `Omeprazol`, `Contraccion` (pivote en la cara, al frente) y `Piloro_Cerrado` / `Piloro_Abierto`.
 - `Art/Comida/`: dona, hamburguesa, manzana, salchicha y sushi dibujados con IA. **Ojo:** `generar_comida.py` los
   reemplaza por los dibujados por código si lo vuelves a correr.
