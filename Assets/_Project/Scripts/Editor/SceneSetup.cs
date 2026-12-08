@@ -1790,9 +1790,9 @@ namespace HealingKnight.EditorTools
                 W(0.6f, E(prefabs.Entamoeba, data.Entamoeba, 1), E(prefabs.Oxiuro, data.Oxiuro, 2, SpawnSide.Left)),
                 W(1.0f, E(prefabs.Entamoeba, data.Entamoeba, 1), E(prefabs.Oxiuro, data.Oxiuro, 2, SpawnSide.Both)));
             Tip(26f, "HAUSTRAS", "NODO: Haustras. Las bolsas del colon se aprietan y te lanzan: úsalas para subir.");
-            Haustra(28f, 0f);
-            Haustra(31.5f, 0.9f);
-            Haustra(35f, 1.8f);
+            Haustra(28f);
+            Haustra(31.5f);
+            Haustra(35f);
             // Apéndice secreto: arriba, se llega con la bolsa de en medio + doble salto.
             Platform(31.5f, 5.6f, 3.2f);
             AppendixReward(31.5f, 5.6f);
@@ -1847,16 +1847,16 @@ namespace HealingKnight.EditorTools
                 W(0.6f, E(prefabs.Oxiuro, data.Oxiuro, 3)),
                 W(1.0f, E(prefabs.Entamoeba, data.Entamoeba, 1), E(prefabs.Oxiuro, data.Oxiuro, 2, SpawnSide.Both)),
                 W(1.0f, E(prefabs.OxiuroHuevo, data.OxiuroHuevo, 2), E(prefabs.Oxiuro, data.Oxiuro, 2, SpawnSide.Left)));
-            Haustra(183f, 0f);
+            Haustra(183f);
 
             // Pelea final: la lombriz. Abajo de la mitad de vida, oleadas de "movimiento de masa": hay que subirse.
             Arena("Arena_4_LombrizFinal", 189f, 24f, null,
                 W(1.0f, E(prefabs.LombrizGrueso, data.Lombriz, 1)));
-            Platform(191.5f, 2.8f, 3f);
-            Platform(198f, 3.4f, 3f);
-            Platform(204.5f, 2.8f, 3f);
-            Haustra(195f, 0.4f);
-            Haustra(201.5f, 1.4f);
+            Platform(193.5f, 2.8f, 3f);
+            Platform(198f, 3.4f, 2.2f);
+            Platform(202.5f, 2.8f, 3f);
+            Haustra(192f);
+            Haustra(204f);
             MassWaveIn(186f, 210f);
         }
 
@@ -1880,12 +1880,12 @@ namespace HealingKnight.EditorTools
             else SetupUtils.SpriteChild(go.transform, "Bloque", PlaceholderArt.Square, new Color(0.5f, 0.2f, 0.2f), new Vector3(0f, -height, 0f), new Vector2(width, height), -99);
         }
 
-        private void Haustra(float x, float offset)
+        private void Haustra(float x)
         {
             var go = new GameObject("Haustra");
             go.transform.SetParent(environment, false);
             go.transform.position = new Vector3(x, FloorY, 0f);
-            go.AddComponent<HaustraPouch>().Configure(2.6f, 2.8f, offset, PrefabSetup.ArtByWidth($"{LargeIntestineArt}/Haustra.png", 2.9f, new Vector2(0.5f, 0.05f)), 1.2f);
+            go.AddComponent<HaustraPouch>().Configure(2.6f, PrefabSetup.ArtByWidth($"{LargeIntestineArt}/Haustra.png", 2.9f, new Vector2(0.5f, 0.05f)), 1.2f);
         }
 
         private RisingFlood Flood(float fromX, float toX, float topY, float speed)

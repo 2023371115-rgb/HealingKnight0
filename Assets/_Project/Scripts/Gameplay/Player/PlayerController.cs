@@ -407,15 +407,23 @@ namespace HealingKnight.Gameplay.Player
 
         /// <summary>
         /// Rebote de alvéolo inflado: altura fija (siempre la misma, no depende de la caída ni del botón).
-        /// No cuenta como salto: no lo gasta ni lo recarga, y durante el vuelo no se puede saltar.
+        /// El alvéolo bloquea el salto durante el rebote. Las haustras permiten usar el salto aéreo.
         /// </summary>
-        public void Bounce(float height, float velocity)
+        public void Bounce(float height, float velocity, bool allowAirJump = false)
         {
             if (state == State.Dead) return;
+            float horizontal = motor.Velocity.x;
             EndDash();
             SetCrouch(false);
             motor.Jump(height, 2f * height / velocity);
-            bounceAirborne = true;
+            bounceAirborne = !allowAirJump;
+            if (allowAirJump)
+            {
+                // Una haustra cuenta como aterrizaje, incluso si el impulso ocurre en el mismo paso físico.
+                airJumpsUsed = 0;
+                airDashesUsed = 0;
+                motor.SetHorizontalVelocity(horizontal);
+            }
             bounceTime = Time.time;
             Bounced?.Invoke();
         }

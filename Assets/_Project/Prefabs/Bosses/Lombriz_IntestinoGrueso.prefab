@@ -150,6 +150,7 @@ MonoBehaviour:
   introMessage: "NODO: Aqu\xED se esconde. Acaba con ella."
   defeatMessage: "NODO: Foco eliminado. F\xF3rmula 1 obtenida."
   fleeAtHealth01: 0
+  redesignedEncounter: 1
   fleeMessage: "NODO: \xA1Escapa! S\xEDguela."
   visual: {fileID: 1581203874470145166}
   segmentsRoot: {fileID: 3311416690308532876}

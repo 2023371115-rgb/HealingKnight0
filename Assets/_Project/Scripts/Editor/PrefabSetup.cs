@@ -820,6 +820,7 @@ namespace HealingKnight.EditorTools
 
             var boss = root.AddComponent<LombrizBoss>();
             SetupUtils.SetFloat(boss, "fleeAtHealth01", fleeAt);
+            SetupUtils.SetBool(boss, "redesignedEncounter", fleeAt <= 0f);
             SetupUtils.SetString(boss, "introMessage", intro);
             SetupUtils.SetString(boss, fleeAt > 0f ? "fleeMessage" : "defeatMessage", endMessage);
             SetupUtils.SetRef(boss, "visual", visual.transform);

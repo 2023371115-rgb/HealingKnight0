@@ -30,6 +30,9 @@ namespace HealingKnight.Gameplay.Hazards
         [SerializeField] private Color outline = new Color(0.2f, 0.12f, 0.05f, 1f);
 
         private EnemyHealth boss;
+        private LombrizBoss lombriz;
+
+        public bool IsWaveRunning => running;
         private float timer, front;
         private bool active, running, warned, hitThisWave;
         private Transform visual;
@@ -43,7 +46,11 @@ namespace HealingKnight.Gameplay.Hazards
         {
             if (health == null) return;
             float x = health.transform.position.x;
-            if (x >= fromX - 4f && x <= toX + 4f) boss = health;
+            if (x >= fromX - 4f && x <= toX + 4f)
+            {
+                boss = health;
+                lombriz = health.GetComponent<LombrizBoss>();
+            }
         }
 
         private void Start()
@@ -69,6 +76,11 @@ namespace HealingKnight.Gameplay.Hazards
 
             if (!running)
             {
+                if (lombriz != null && lombriz.BlocksMassWave)
+                {
+                    timer = Mathf.Max(timer, warning + 0.02f);
+                    return;
+                }
                 timer -= dt;
                 if (timer <= warning && timer + dt > warning) { Sfx.Effect("Lombriz_Retumbo", 1f); Shake(0.15f, warning); }
                 if (timer > 0f) return;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HealingKnight.Core.Damage;
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Level;
+using HealingKnight.Gameplay.Hazards;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
@@ -25,7 +26,13 @@ namespace HealingKnight.Gameplay.Enemies
     public class LombrizBoss : MonoBehaviour
     {
         private enum State { Intro, Underground, Telegraph, Moving, Exposed, Fleeing, Dead }
-        private enum Attack { Lunge, Arc }
+        private enum Attack { Lunge, Arc, TailSweep, Bite }
+
+        private static readonly Attack[] EarlyPattern = { Attack.Lunge, Attack.Arc, Attack.Bite };
+        private static readonly Attack[] MiddlePattern = { Attack.Lunge, Attack.TailSweep, Attack.Arc, Attack.Bite };
+        private const float TailReach = 8.8f;
+        private const float TailDuration = 0.72f;
+        private const float BiteDuration = 0.44f;
 
         [Header("Identidad")]
         [SerializeField] private string bossName = "LOMBRIZ";
@@ -35,6 +42,9 @@ namespace HealingKnight.Gameplay.Enemies
         [Header("Huida (0 = pelea hasta morir)")]
         [Range(0f, 0.95f)] [SerializeField] private float fleeAtHealth01 = 0f;
         [SerializeField, TextArea] private string fleeMessage = "NODO: ¡Escapa! Síguela.";
+
+        [Header("Encuentro final")]
+        [SerializeField] private bool redesignedEncounter;
 
         [Header("Cuerpo")]
         [Tooltip("Sprites de la cabeza (se voltean y giran con el movimiento).")]
@@ -96,6 +106,16 @@ namespace HealingKnight.Gameplay.Enemies
         private bool hitThisAttack;
         private int chainedLunges;
         private Vector2 lastHeadPosition;
+        private int patternPhase, patternIndex;
+        private bool chainNext;
+        private float decoyX;
+        private SpriteRenderer newHead, decoyMound;
+        private Transform attackMarkers;
+        private MassWave massWave;
+
+        public bool BlocksMassWave => redesignedEncounter && attack == Attack.TailSweep &&
+            (state == State.Telegraph || state == State.Moving);
+        private Sprite[] headPoses, bodyPoses, moundPoses;
 
         private readonly List<Vector2> trail = new List<Vector2>();
         private SpriteRenderer[] headRenderers;
@@ -144,6 +164,11 @@ namespace HealingKnight.Gameplay.Enemies
         private void Start()
         {
             floorY = transform.position.y;
+            if (redesignedEncounter)
+            {
+                LoadRedesignedArt();
+                massWave = FindAnyObjectByType<MassWave>();
+            }
             health.HealthFloor01 = fleeAtHealth01;
             SetExposed(false);
             SetHeadPosition(transform.position.x, BelowGround);
@@ -177,6 +202,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case State.Telegraph:
                     timer -= dt;
                     UpdateMound(true);
+                    if (redesignedEncounter && attack == Attack.TailSweep) UpdateSweepBody(0f, warning: true);
                     if (timer <= 0f) BeginMove();
                     break;
 
@@ -194,7 +220,9 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
             }
 
-            UpdateSegments();
+            if (!redesignedEncounter || attack != Attack.TailSweep || (state != State.Telegraph && state != State.Moving))
+                UpdateSegments();
+            if (newHead != null) UpdateRedesignedArt();
         }
 
         private void BeginTelegraph()
@@ -205,7 +233,18 @@ namespace HealingKnight.Gameplay.Enemies
             float minX = WalkableArea.MinX + 0.6f;
             float maxX = WalkableArea.MaxX - 0.6f;
 
-            if (chainedLunges > 0)
+            if (redesignedEncounter)
+            {
+                ChooseFinalAttack();
+                // El coletazo necesita dejar libre la ruta del suelo.
+                if (attack == Attack.TailSweep && massWave != null && massWave.IsWaveRunning)
+                {
+                    patternIndex--;
+                    timer = 0.18f;
+                    return;
+                }
+            }
+            else if (chainedLunges > 0)
             {
                 attack = Attack.Lunge;
                 chainedLunges--;
@@ -224,7 +263,7 @@ namespace HealingKnight.Gameplay.Enemies
                 endX = fromRight ? minX : maxX;
                 pathDuration = Mathf.Abs(endX - startX) / (lungeSpeed * SpeedMultiplier);
             }
-            else
+            else if (attack == Attack.Arc)
             {
                 // Salta en arco pasando justo por encima del jugador.
                 int side = Random.value < 0.5f ? 1 : -1;
@@ -235,19 +274,48 @@ namespace HealingKnight.Gameplay.Enemies
                 pathDuration = arcDuration / SpeedMultiplier;
             }
 
+            else if (attack == Attack.TailSweep)
+            {
+                float middle = (minX + maxX) * 0.5f;
+                startX = Mathf.Clamp(middle + (playerX < middle ? 3.2f : -3.2f), minX, maxX);
+                endX = Mathf.Clamp(startX + (playerX < middle ? -TailReach : TailReach), minX, maxX);
+                pathDuration = TailDuration;
+            }
+            else
+            {
+                startX = Mathf.Clamp(playerX, minX + 0.5f, maxX - 0.5f);
+                endX = startX;
+                float middle = (minX + maxX) * 0.5f;
+                decoyX = startX < middle ? Mathf.Min(maxX, middle + 4.6f) : Mathf.Max(minX, middle - 4.6f);
+                pathDuration = BiteDuration;
+            }
+
             direction = endX >= startX ? 1 : -1;
             SetHeadPosition(startX, BelowGround);
             Face(direction);
             trail.Clear();
 
             state = State.Telegraph;
+            hitThisAttack = false;
             Sfx.EffectAt("Lombriz_Retumbo", new Vector2(startX, transform.position.y));
-            timer = telegraphTime / Mathf.Lerp(1f, SpeedMultiplier, 0.5f);
+            timer = redesignedEncounter
+                ? attack == Attack.Bite ? 1.05f : attack == Attack.TailSweep ? 0.95f : 0.85f
+                : telegraphTime / Mathf.Lerp(1f, SpeedMultiplier, 0.5f);
+
+            if (!redesignedEncounter) return;
+            if (attack == Attack.TailSweep)
+            {
+                SetHeadPosition(startX, 0.65f);
+                Face(-direction);
+                if (visual != null) visual.localRotation = Quaternion.Euler(0f, 0f, direction * -18f);
+            }
+            else if (visual != null) visual.localRotation = Quaternion.identity;
+            BuildAttackMarkers();
         }
 
         private void BeginMove()
         {
-            UpdateMound(false);
+            ClearWarnings();
             state = State.Moving;
             if (attack == Attack.Lunge) DialogueEvents.Raise(health, "embestida");
             Sfx.EffectAt("Lombriz_Sale", new Vector2(startX, transform.position.y));
@@ -257,6 +325,11 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void UpdateMove(float dt)
         {
+            if (redesignedEncounter && state == State.Moving)
+            {
+                if (attack == Attack.TailSweep) { UpdateTailSweep(dt); return; }
+                if (attack == Attack.Bite) { UpdateBite(dt); return; }
+            }
             bool flat = attack == Attack.Lunge || state == State.Fleeing;
 
             // Avanza más allá de 1 para que la cola termine de entrar al suelo.
@@ -293,6 +366,12 @@ namespace HealingKnight.Gameplay.Enemies
                     return;
                 }
 
+                if (redesignedEncounter)
+                {
+                    CompleteFinalAttack();
+                    return;
+                }
+
                 if (attack == Attack.Lunge && chainedLunges == 0) EmergeExposed();
                 else
                 {
@@ -302,10 +381,145 @@ namespace HealingKnight.Gameplay.Enemies
             }
         }
 
+        private void ChooseFinalAttack()
+        {
+            int phase = Phase;
+            if (patternPhase != phase)
+            {
+                patternPhase = phase;
+                patternIndex = 0;
+            }
+
+            if (phase == 3)
+            {
+                // Dos secuencias cortas. La apertura llega después de esquivar el segundo ataque.
+                int step = patternIndex++ % 4;
+                attack = step switch
+                {
+                    0 => Attack.Lunge,
+                    1 => Attack.TailSweep,
+                    2 => Attack.Arc,
+                    _ => Attack.Bite
+                };
+                chainNext = step % 2 == 0;
+                return;
+            }
+
+            Attack[] pattern = phase == 1 ? EarlyPattern : MiddlePattern;
+            attack = pattern[patternIndex++ % pattern.Length];
+            chainNext = false;
+        }
+
+        private void CompleteFinalAttack()
+        {
+            if (chainNext)
+            {
+                Burrow();
+                timer = 0.42f;
+                return;
+            }
+
+            // El arco del encuentro final conserva los parásitos, con el límite original.
+            if (attack == Attack.Arc && Phase >= 2) SummonMinions();
+            EmergeExposed();
+        }
+
+        private void UpdateTailSweep(float dt)
+        {
+            progress += dt / pathDuration;
+            float k = Mathf.Clamp01(progress);
+            UpdateSweepBody(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.75f)), warning: false);
+            if (k >= 1f)
+            {
+                // La cabeza, no la punta de la cola, queda vulnerable.
+                endX = startX;
+                CompleteFinalAttack();
+                UpdateSegments();
+            }
+        }
+
+        private void UpdateSweepBody(float extension, bool warning)
+        {
+            PlayerController player = PlayerController.Current;
+            Hurtbox target = player != null && player.Health.IsAlive ? player.GetComponent<Hurtbox>() : null;
+            SetExposed(false);
+            if (newHead == null)
+                foreach (SpriteRenderer renderer in headRenderers) renderer.enabled = true;
+
+            float reach = Mathf.Abs(endX - startX);
+            for (int i = 0; i < segments.Length; i++)
+            {
+                float u = (i + 1f) / segments.Length;
+                float spread = Mathf.Lerp(2.15f, reach, extension);
+                float curl = (1f - extension) * Mathf.Sin(u * Mathf.PI) * 0.7f;
+                float x = startX + direction * (spread * u + curl);
+                float y = floorY + 0.66f + 2.75f * Mathf.Pow(Mathf.Sin(u * Mathf.PI * 0.5f), 0.60f) + (1f - extension) * u * 0.72f;
+                segments[i].position = new Vector3(x, y, transform.position.z);
+                segmentRenderers[i].enabled = true;
+                if (!warning && !hitThisAttack && target != null && u >= 0.33f)
+                    CheckHit(target, segments[i].position, Mathf.Max(0.34f, segments[i].localScale.x * 0.48f));
+            }
+        }
+
+        private void UpdateBite(float dt)
+        {
+            progress += dt / pathDuration;
+            float k = Mathf.Clamp01(progress);
+            float rise = Mathf.Clamp01(k / 0.52f);
+            float press = Mathf.InverseLerp(0.67f, 1f, k);
+            float h = Mathf.Lerp(Mathf.Lerp(BelowGround, 3.7f, rise), 0.72f, press);
+            SetHeadPosition(startX, h);
+            RecordTrail();
+            if (!hitThisAttack && h > -0.2f)
+            {
+                PlayerController player = PlayerController.Current;
+                Hurtbox target = player != null && player.Health.IsAlive ? player.GetComponent<Hurtbox>() : null;
+                if (target != null) CheckHit(target, Head, headSize * 0.6f);
+            }
+            if (k >= 1f) CompleteFinalAttack();
+        }
+
+        private void BuildAttackMarkers()
+        {
+            if (attack == Attack.Bite) return;
+            attackMarkers = new GameObject("Trayectoria de la lombriz").transform;
+            attackMarkers.SetParent(transform, true);
+            attackMarkers.position = Vector3.zero;
+            if (attack == Attack.Arc)
+            {
+                for (int i = 0; i < 9; i++)
+                {
+                    float k = (i + 0.5f) / 9f;
+                    float y = floorY + Mathf.Max(0.18f, (arcHeight - BelowGround) * Mathf.Sin(k * Mathf.PI) + BelowGround);
+                    CodeSprites.Add(attackMarkers, CodeSprites.Circle, new Color(1f, 0.62f, 0.28f, 0.64f), 24,
+                        new Vector2(Mathf.Lerp(startX, endX, k), y), new Vector2(0.29f, 0.29f));
+                }
+                return;
+            }
+
+            float bandY = floorY + (attack == Attack.TailSweep ? 3.25f : 0.22f);
+            Color color = attack == Attack.TailSweep ? new Color(1f, 0.4f, 0.65f, 0.48f) : new Color(1f, 0.63f, 0.23f, 0.55f);
+            float markedStart = attack == Attack.TailSweep ? Mathf.Lerp(startX, endX, 0.3f) : startX;
+            float width = Mathf.Abs(endX - markedStart);
+            CodeSprites.Add(attackMarkers, CodeSprites.Square, color, 23,
+                new Vector2((markedStart + endX) * 0.5f, bandY), new Vector2(width, 0.14f));
+            for (int i = 1; i <= 3; i++)
+                CodeSprites.Add(attackMarkers, CodeSprites.Circle, color, 24,
+                    new Vector2(Mathf.Lerp(markedStart, endX, i / 4f), bandY), new Vector2(0.26f, 0.26f));
+        }
+
+        private void ClearWarnings()
+        {
+            UpdateMound(false);
+            if (attackMarkers == null) return;
+            Destroy(attackMarkers.gameObject);
+            attackMarkers = null;
+        }
+
         private void EmergeExposed()
         {
             state = State.Exposed;
-            timer = exposedTime;
+            timer = redesignedEncounter && (attack == Attack.Bite || attack == Attack.TailSweep) ? exposedTime + 0.35f : exposedTime;
             Sfx.Effect("Lombriz_Ruge", 0.8f);
             SetHeadPosition(Mathf.Clamp(endX, WalkableArea.MinX + 0.6f, WalkableArea.MaxX - 0.6f), 0.9f);
             Face(-direction);
@@ -331,7 +545,8 @@ namespace HealingKnight.Gameplay.Enemies
             lastHeadPosition = transform.position;
 
             // La cabeza mira hacia donde se mueve (sube y baja en el arco).
-            if (visual != null && (state == State.Moving || state == State.Fleeing))
+            if (visual != null && (state == State.Moving || state == State.Fleeing) &&
+                (!redesignedEncounter || attack == Attack.Arc || attack == Attack.Lunge))
             {
                 Vector2 delta = lastHeadPosition - previous;
                 if (delta.sqrMagnitude > 0.0001f)
@@ -394,7 +609,7 @@ namespace HealingKnight.Gameplay.Enemies
             state = State.Fleeing;
             Sfx.Effect("Lombriz_Ruge");
             SetExposed(false);
-            UpdateMound(false);
+            ClearWarnings();
             if (!string.IsNullOrEmpty(fleeMessage)) GameplayEvents.RaiseMessage(fleeMessage);
 
             // Se escapa por la derecha (hacia el siguiente tramo del intestino).
@@ -421,7 +636,8 @@ namespace HealingKnight.Gameplay.Enemies
         private void OnDied(EnemyHealth _)
         {
             state = State.Dead;
-            UpdateMound(false);
+            ClearWarnings();
+            if (newHead != null) UpdateRedesignedArt();
             foreach (EnemyHealth m in minions)
                 if (m != null) Destroy(m.gameObject);
             minions.Clear();
@@ -502,7 +718,7 @@ namespace HealingKnight.Gameplay.Enemies
             // La cabeza solo se ve cuando está fuera del suelo.
             bool headVisible = height > -0.25f && !hidden;
             for (int i = 0; i < headRenderers.Length; i++)
-                if (headRenderers[i] != null) headRenderers[i].enabled = headVisible;
+                if (headRenderers[i] != null) headRenderers[i].enabled = headVisible && newHead == null;
 
             int index = 0;
             float walked = 0f;
@@ -543,15 +759,91 @@ namespace HealingKnight.Gameplay.Enemies
             return false;
         }
 
+        private void LoadRedesignedArt()
+        {
+            headPoses = LoadPoses("Cabeza");
+            bodyPoses = LoadPoses("Cuerpo");
+            moundPoses = LoadPoses("Monticulos");
+            if (visual == null || headPoses.Length != 4 || bodyPoses.Length != 4 || moundPoses.Length != 2) return;
+
+            foreach (SpriteRenderer sr in headRenderers)
+                if (sr != null) sr.enabled = false;
+            newHead = CodeSprites.AddArt(visual, headPoses[0], headSize * 1.65f, 0, Vector2.zero, "Cabeza del combate final");
+            health.SetFlashRenderers(newHead);
+            if (hurtbox != null) hurtbox.SetBox(Vector2.zero, new Vector2(headSize * 1.2f, headSize * 1.05f));
+            if (moundRenderer != null && moundRenderer.sprite != null)
+            {
+                float scale = moundRenderer.sprite.bounds.size.x / moundPoses[0].bounds.size.x;
+                moundRenderer.transform.localScale *= scale;
+            }
+        }
+
+        private static Sprite[] LoadPoses(string sheet)
+        {
+            Sprite[] result = Resources.LoadAll<Sprite>("LombrizFinal/" + sheet);
+            System.Array.Sort(result, (a, b) => string.CompareOrdinal(a.name, b.name));
+            return result;
+        }
+
+        private void UpdateRedesignedArt()
+        {
+            bool inSweep = attack == Attack.TailSweep && (state == State.Telegraph || state == State.Moving);
+            bool visible = inSweep || (height > -0.25f && (state == State.Moving || state == State.Exposed || state == State.Dead));
+            newHead.enabled = visible;
+            int pose = state switch
+            {
+                State.Dead or State.Exposed => 3,
+                _ when inSweep => 2,
+                State.Moving when attack == Attack.Bite => 1,
+                State.Moving when attack == Attack.Lunge && progress < 0.32f => 1,
+                _ => 0
+            };
+            newHead.sprite = headPoses[pose];
+
+            // Los anillos marcados se acumulan con el daño y se mantienen en todas las maniobras.
+            int scratched = Mathf.FloorToInt((1f - health.Health01) * Mathf.Max(1, segments.Length - 1));
+            for (int i = 0; i < segmentRenderers.Length; i++)
+            {
+                SpriteRenderer segment = segmentRenderers[i];
+                bool tail = i == segmentRenderers.Length - 1;
+                segment.sprite = tail ? bodyPoses[inSweep && state == State.Telegraph ? 2 : 3]
+                    : bodyPoses[i < scratched ? 1 : 0];
+                segment.color = i % 2 == 0 ? Color.white : new Color(0.96f, 0.88f, 0.9f);
+                if (tail)
+                {
+                    segment.flipX = inSweep ? direction < 0 : direction > 0;
+                    float length = tailSize * (inSweep ? (state == State.Telegraph ? 1.65f : 2.4f) : 1.25f);
+                    segments[i].localScale = new Vector3(length, tailSize * 1.35f, 1f);
+                }
+            }
+        }
+
         private void UpdateMound(bool show)
         {
+            bool sweep = redesignedEncounter && attack == Attack.TailSweep;
+            bool bite = redesignedEncounter && attack == Attack.Bite;
+            if (decoyMound != null) decoyMound.enabled = false;
             if (moundRenderer == null) return;
-            moundRenderer.enabled = show;
-            if (!show) return;
+            moundRenderer.enabled = show && !sweep;
+            if (!show || sweep) return;
 
-            // Montículo que tiembla en el piso: el aviso de por dónde va a salir.
+            // Se agrieta el montículo real antes de que la cabeza salga. El señuelo se aplana.
             float shake = Mathf.Sin(Time.time * 40f) * 0.05f;
-            moundRenderer.transform.position = new Vector3(transform.position.x + shake, floorY, moundRenderer.transform.position.z);
+            moundRenderer.transform.position = new Vector3(startX + shake, floorY, moundRenderer.transform.position.z);
+            if (newHead != null) moundRenderer.sprite = moundPoses[timer < 0.44f ? 1 : 0];
+
+            if (!bite) return;
+            if (decoyMound == null)
+            {
+                Sprite sprite = newHead != null ? moundPoses[0] : moundRenderer.sprite;
+                if (sprite == null) sprite = CodeSprites.Circle;
+                decoyMound = CodeSprites.AddArt(transform, sprite, 1.75f, moundRenderer.sortingOrder, Vector2.zero, "Montículo señuelo");
+            }
+            decoyMound.enabled = true;
+            decoyMound.transform.position = new Vector2(decoyX, floorY);
+            float fade = Mathf.Clamp01(timer / 0.42f);
+            Vector3 scale = decoyMound.transform.localScale;
+            decoyMound.transform.localScale = new Vector3(scale.x, scale.x * Mathf.Lerp(0.20f, 1f, fade), scale.z);
         }
     }
 }

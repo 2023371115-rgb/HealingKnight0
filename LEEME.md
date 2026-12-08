@@ -310,8 +310,7 @@ Si borras un PNG, ese objeto vuelve a dibujarse con figuras.
 ## Intestino grueso (rediseño)
 
 215 de largo, siguiendo el colon de verdad: sube, cruza por arriba y baja.
-1. **Ciego y apéndice:** arena de amebas y **haustras** (`Level/HaustraPouch.cs`): bolsas del piso que tiemblan y te
-   lanzan hacia arriba. Con la de en medio y doble salto llegas al **apéndice secreto** (+vida y +3 bombas).
+1. **Ciego y apéndice:** arena de amebas y **haustras** (`Level/HaustraPouch.cs`): bolsas del piso que te impulsan al aterrizar sobre ellas. Con la de en medio y el salto aéreo llegas al **apéndice secreto** (+vida y +3 bombas).
 2. **Colon ascendente:** subida por plataformas en zigzag con el **líquido que sube** detrás (`Hazards/RisingFlood.cs`:
    empieza cuando trepas; si sales de la zona o mueres, baja). Oxiuros emboscados y una burbuja de gas.
 3. **Colon transverso (arriba, altura 16):** un bloque de tejido sólido (`SolidBlock`). Aquí vive la **flora buena**
@@ -321,8 +320,12 @@ Si borras un PNG, ese objeto vuelve a dibujarse con figuras.
    atacar a los enemigos 10 s; luego se reproducen uno por uno y la colonia se vuelve a llenar (20 s). Arena de C. difficile con flora adentro.
 4. **Colon descendente:** bajada con **bolos** que suben y bajan (`Level/MovingPlatform.cs`), **lodo** que te frena y más
    si te quedas parado (`Hazards/MudZone.cs`) y **úlceras** de las que salen amebas (`Enemies/EnemyNest.cs`).
-5. **Sigmoide y recto:** huevos de oxiuro sueltos, arena de nidos y la **pelea final con la lombriz**: abajo del 35 % de
-   vida llegan oleadas de **movimiento de masa** (`Hazards/MassWave.cs`) que barren el piso: súbete a las plataformas.
+5. **Sigmoide y recto:** huevos de oxiuro sueltos, arena de nidos y la **pelea final con la lombriz**.
+   - Usa las haustras para saltar la embestida baja y dirige el rebote hacia las plataformas laterales.
+   - Si marca un coletazo alto, baja al piso. Si aparecen dos montículos, aléjate del que se agrieta.
+   - En la última fase alterna dos secuencias: embestida y coletazo, o arco y mordida. Ataca la cabeza cuando queda expuesta.
+   - Por debajo del 35 % siguen llegando oleadas de **movimiento de masa** (`Hazards/MassWave.cs`) por el piso, con una pausa mientras prepara o ejecuta el coletazo alto.
+   - Las diez poses y piezas del jefe final se cargan desde `Art/Jefes/Lombriz/Resources/LombrizFinal/`.
 
 Al reaparecer, el juego busca en esa X el piso sólido (con espacio encima) **más parecido a la altura donde estabas parado
 por última vez**: así funciona arriba, en el transverso, y en la Boca no apareces encima de la encía del techo. Si ahí hay
