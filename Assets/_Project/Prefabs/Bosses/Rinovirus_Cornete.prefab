@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7456556027868955254
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6993913745765273208}
+  - component: {fileID: 3515379552322783036}
+  - component: {fileID: 4694076289695394940}
+  - component: {fileID: 4213471515398229300}
+  m_Layer: 9
+  m_Name: Rinovirus_Cornete
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6993913745765273208
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7456556027868955254}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3515379552322783036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7456556027868955254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69e9a2b0f6094f043b94fd5af2cc5e70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyHealth
+  data: {fileID: 11400000, guid: 6bae4b67452240b9be969eb3ab74f64c, type: 2}
+  effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
+  flashRenderers: []
+--- !u!114 &4694076289695394940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7456556027868955254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ed124f25e2bf74f893073aa801412b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Combat.Hurtbox
+  offset: {x: 0, y: 0}
+  size: {x: 1.9, y: 1.55}
+--- !u!114 &4213471515398229300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7456556027868955254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f16b87f5448948c48c786cc428a47c41, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.RinovirusCornete

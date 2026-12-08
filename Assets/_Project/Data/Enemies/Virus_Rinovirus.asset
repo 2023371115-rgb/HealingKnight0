@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Virus_Rinovirus
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: Rinovirus (resfriado)
+  threat: 1
+  weaknesses:
+  - medication: {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}
+    result: 1
+  - medication: {fileID: 11400000, guid: 4e5530e810d040b42b08caad41da7a35, type: 2}
+    result: 1
+  biologia: "Causa el resfriado com\xFAn. No existe un antiviral para \xE9l: se cura solo cuando tu sistema inmune lo elimina. Por eso los medicamentos le hacen poco y desaparece solo despu\xE9s de un rato. Estornuda en abanico."
+  behavior: 15
+  jumpHeight: 3.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 14
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 12
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 0
+  hurtStunTime: 0.2
+  movement: 1
+  moveSpeed: 2.9
+  flyHeight: 2.4
+  aggroRange: 14
+  attackType: 1
+  attackDistance: 5
+  attackWindup: 0.45
+  attackCooldown: 2.8
+  attackDamage: 6
+  attackKnockback: 4
+  projectileSpeed: 5.5
+  projectileRange: 9
+  projectileColor: {r: 0.75, g: 1, b: 0.55, a: 1}
+  spreadShots: 3
+  spreadDegrees: 30
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 1
+  tint: {r: 0.6, g: 0.9, b: 0.45, a: 1}
+  visualScale: 0.8

@@ -1,0 +1,432 @@
+{
+  "voces": [
+    {
+      "id": "bezoar",
+      "frecuencia": 100,
+      "duracion": 110,
+      "fuente": "burbuja",
+      "variacion": 0.1,
+      "volumen": 0.85,
+      "cadaLetras": 2
+    },
+    {
+      "id": "tenia",
+      "frecuencia": 450,
+      "duracion": 45,
+      "fuente": "elastica",
+      "variacion": 0.12,
+      "volumen": 0.65,
+      "cadaLetras": 2
+    },
+    {
+      "id": "lombriz",
+      "frecuencia": 85,
+      "duracion": 130,
+      "fuente": "rugido",
+      "variacion": 0.08,
+      "volumen": 0.9,
+      "cadaLetras": 3
+    },
+    {
+      "id": "sarro",
+      "frecuencia": 95,
+      "duracion": 140,
+      "fuente": "mineral",
+      "variacion": 0.06,
+      "volumen": 0.9,
+      "cadaLetras": 3
+    },
+    {
+      "id": "reina",
+      "frecuencia": 650,
+      "duracion": 60,
+      "fuente": "cuadrada",
+      "variacion": 0.1,
+      "volumen": 0.55,
+      "cadaLetras": 2
+    },
+    {
+      "id": "colmena",
+      "frecuencia": 180,
+      "duracion": 80,
+      "fuente": "capas",
+      "variacion": 0.03,
+      "volumen": 0.75,
+      "cadaLetras": 2
+    },
+    {
+      "id": "absceso",
+      "frecuencia": 380,
+      "duracion": 65,
+      "fuente": "burbuja",
+      "variacion": 0.18,
+      "volumen": 0.75,
+      "cadaLetras": 2
+    },
+    {
+      "id": "rabia",
+      "frecuencia": 500,
+      "duracion": 30,
+      "fuente": "estatica",
+      "variacion": 0.25,
+      "volumen": 0.9,
+      "cadaLetras": 1
+    },
+    {
+      "id": "toxoplasma",
+      "frecuencia": 260,
+      "duracion": 90,
+      "fuente": "eco",
+      "variacion": 0.06,
+      "volumen": 0.75,
+      "cadaLetras": 2
+    },
+    {
+      "id": "epstein",
+      "frecuencia": 150,
+      "duracion": 80,
+      "fuente": "resonante",
+      "variacion": 0.05,
+      "volumen": 0.8,
+      "cadaLetras": 2
+    },
+    {
+      "id": "cruzi",
+      "frecuencia": 75,
+      "duracion": 120,
+      "fuente": "dragon",
+      "variacion": 0.07,
+      "volumen": 0.95,
+      "cadaLetras": 3
+    },
+    {
+      "id": "ateroma",
+      "frecuencia": 110,
+      "duracion": 150,
+      "fuente": "burbuja",
+      "variacion": 0.05,
+      "volumen": 0.85,
+      "cadaLetras": 3
+    },
+    {
+      "id": "plasmodium",
+      "frecuencia": 720,
+      "duracion": 40,
+      "fuente": "chasquido",
+      "variacion": 0.08,
+      "volumen": 0.65,
+      "cadaLetras": 2
+    },
+    {
+      "id": "trombo",
+      "frecuencia": 60,
+      "duracion": 150,
+      "fuente": "latido",
+      "variacion": 0.04,
+      "volumen": 1.0,
+      "cadaLetras": 3
+    },
+    {
+      "id": "proteus",
+      "frecuencia": 850,
+      "duracion": 45,
+      "fuente": "metal",
+      "variacion": 0.12,
+      "volumen": 0.6,
+      "cadaLetras": 2
+    },
+    {
+      "id": "calculo",
+      "frecuencia": 65,
+      "duracion": 200,
+      "fuente": "derrumbe",
+      "variacion": 0.1,
+      "volumen": 1.0,
+      "cadaLetras": 1
+    },
+    {
+      "id": "homunculo_1",
+      "frecuencia": 520,
+      "duracion": 70,
+      "fuente": "balbuceo",
+      "variacion": 0.12,
+      "volumen": 0.7,
+      "cadaLetras": 2
+    },
+    {
+      "id": "homunculo_2",
+      "frecuencia": 320,
+      "duracion": 60,
+      "fuente": "fm",
+      "variacion": 0.15,
+      "volumen": 0.75,
+      "cadaLetras": 2
+    },
+    {
+      "id": "homunculo_3",
+      "frecuencia": 95,
+      "duracion": 100,
+      "fuente": "capas",
+      "variacion": 0.06,
+      "volumen": 0.9,
+      "cadaLetras": 2
+    },
+    {
+      "id": "homunculo_4",
+      "frecuencia": 300,
+      "duracion": 80,
+      "fuente": "distorsion",
+      "variacion": 0.3,
+      "volumen": 0.75,
+      "cadaLetras": 2
+    },
+    {
+      "id": "nodo",
+      "frecuencia": 950,
+      "duracion": 40,
+      "fuente": "electronica",
+      "variacion": 0.06,
+      "volumen": 0.5,
+      "cadaLetras": 2
+    },
+    {
+      "id": "caballero",
+      "frecuencia": 700,
+      "duracion": 50,
+      "fuente": "robot",
+      "variacion": 0.05,
+      "volumen": 0.55,
+      "cadaLetras": 2
+    }
+  ],
+  "personajes": [
+    {
+      "id": "nodo",
+      "nombre": "NODO",
+      "apodo": "IA del Programa Centinela",
+      "voz": "nodo",
+      "velocidad": 45,
+      "efecto": "ninguno",
+      "color": "#3FD0D8",
+      "enemigo": "",
+      "fase2": 0,
+      "fase3": 0
+    },
+    {
+      "id": "caballero",
+      "nombre": "Caballero",
+      "apodo": "Nanomédico",
+      "voz": "caballero",
+      "velocidad": 35,
+      "efecto": "ninguno",
+      "color": "#E8DCC8",
+      "enemigo": "",
+      "fase2": 0,
+      "fase3": 0
+    },
+    {
+      "id": "bezoar",
+      "nombre": "Bezoar",
+      "apodo": "El glotón",
+      "voz": "bezoar",
+      "velocidad": 20,
+      "efecto": "rebote",
+      "color": "#9C7A45",
+      "enemigo": "Jefe_Bezoar",
+      "fase2": 0.66,
+      "fase3": 0.33
+    },
+    {
+      "id": "tenia",
+      "nombre": "Tenia",
+      "apodo": "La inquilina",
+      "voz": "tenia",
+      "velocidad": 40,
+      "efecto": "onda",
+      "color": "#D98A6C",
+      "enemigo": "Jefe_Tenia",
+      "fase2": 0.5,
+      "fase3": 0
+    },
+    {
+      "id": "lombriz",
+      "nombre": "Lombriz",
+      "apodo": "El devorador",
+      "voz": "lombriz",
+      "velocidad": 22,
+      "efecto": "temblor",
+      "color": "#C4566E",
+      "enemigo": "Jefe_Lombriz,Jefe_Lombriz_Huye",
+      "fase2": 0,
+      "fase3": 0.3
+    },
+    {
+      "id": "sarro",
+      "nombre": "Sarro",
+      "apodo": "El guardián dental",
+      "voz": "sarro",
+      "velocidad": 16,
+      "efecto": "golpe",
+      "color": "#C8B04E",
+      "enemigo": "Jefe_Sarro",
+      "fase2": 0,
+      "fase3": 0
+    },
+    {
+      "id": "reina",
+      "nombre": "Reina de la tos ferina",
+      "apodo": "La monarca",
+      "voz": "reina",
+      "velocidad": 28,
+      "efecto": "pulso",
+      "color": "#B064D6",
+      "enemigo": "Jefe_TosFerina",
+      "fase2": 0.6,
+      "fase3": 0.3
+    },
+    {
+      "id": "colmena",
+      "nombre": "Colmena",
+      "apodo": "La mente colectiva",
+      "voz": "colmena",
+      "velocidad": 30,
+      "efecto": "ninguno",
+      "color": "#4FA88A",
+      "enemigo": "Jefe_Colmena",
+      "fase2": 0.6,
+      "fase3": 0.3
+    },
+    {
+      "id": "absceso",
+      "nombre": "Absceso",
+      "apodo": "El paranoico",
+      "voz": "absceso",
+      "velocidad": 34,
+      "efecto": "vibrar",
+      "color": "#E0A33A",
+      "enemigo": "Jefe_Absceso",
+      "fase2": 0,
+      "fase3": 0
+    },
+    {
+      "id": "rabia",
+      "nombre": "Rabia",
+      "apodo": "La mente fragmentada",
+      "voz": "rabia",
+      "velocidad": 48,
+      "efecto": "distorsion",
+      "color": "#E2474B",
+      "enemigo": "Jefe_Rabia",
+      "fase2": 0,
+      "fase3": 0.3
+    },
+    {
+      "id": "toxoplasma",
+      "nombre": "Toxoplasma",
+      "apodo": "El titiritero",
+      "voz": "toxoplasma",
+      "velocidad": 22,
+      "efecto": "onda",
+      "color": "#C46BB0",
+      "enemigo": "Jefe_Toxoplasma",
+      "fase2": 0.5,
+      "fase3": 0
+    },
+    {
+      "id": "epstein",
+      "nombre": "Epstein-Barr",
+      "apodo": "El infiltrado",
+      "voz": "epstein",
+      "velocidad": 24,
+      "efecto": "ninguno",
+      "color": "#7F6CE0",
+      "enemigo": "Jefe_EpsteinBarr",
+      "fase2": 0.5,
+      "fase3": 0.25
+    },
+    {
+      "id": "cruzi",
+      "nombre": "CRUZI",
+      "apodo": "El dragón de Chagas",
+      "voz": "cruzi",
+      "velocidad": 20,
+      "efecto": "golpe",
+      "color": "#3F7CFF",
+      "enemigo": "Jefe_TCruzi",
+      "fase2": 0,
+      "fase3": 0
+    },
+    {
+      "id": "ateroma",
+      "nombre": "Ateroma",
+      "apodo": "El sedentario",
+      "voz": "ateroma",
+      "velocidad": 11,
+      "efecto": "ninguno",
+      "color": "#D9B85A",
+      "enemigo": "Jefe_Ateroma",
+      "fase2": 0,
+      "fase3": 0
+    },
+    {
+      "id": "plasmodium",
+      "nombre": "Plasmodium",
+      "apodo": "El almirante",
+      "voz": "plasmodium",
+      "velocidad": 42,
+      "efecto": "ninguno",
+      "color": "#D04A7A",
+      "enemigo": "Jefe_Plasmodium",
+      "fase2": 0,
+      "fase3": 0.3
+    },
+    {
+      "id": "trombo",
+      "nombre": "Gran Trombo",
+      "apodo": "El imparable",
+      "voz": "trombo",
+      "velocidad": 16,
+      "efecto": "pulso",
+      "color": "#8E2433",
+      "enemigo": "Jefe_GranTrombo",
+      "fase2": 0.6,
+      "fase3": 0
+    },
+    {
+      "id": "proteus",
+      "nombre": "Proteus",
+      "apodo": "El arquitecto",
+      "voz": "proteus",
+      "velocidad": 44,
+      "efecto": "rebote",
+      "color": "#5FC8D9",
+      "enemigo": "Jefe_ProteusColonia",
+      "fase2": 0.5,
+      "fase3": 0
+    },
+    {
+      "id": "calculo",
+      "nombre": "Cálculo gigante",
+      "apodo": "El coloso",
+      "voz": "calculo",
+      "velocidad": 20,
+      "efecto": "ninguno",
+      "color": "#A89F8A",
+      "enemigo": "Jefe_Calculo",
+      "fase2": 0,
+      "fase3": 0.2
+    },
+    {
+      "id": "homunculo",
+      "nombre": "Homúnculo",
+      "apodo": "Paciente 000",
+      "voz": "homunculo_1",
+      "velocidad": 24,
+      "efecto": "onda",
+      "color": "#A35ED9",
+      "enemigo": "",
+      "fase2": 0,
+      "fase3": 0
+    }
+  ]
+}

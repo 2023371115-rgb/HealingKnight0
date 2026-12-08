@@ -1,0 +1,431 @@
+fileFormatVersion: 2
+guid: 8b278f38f53114c458f151e764ef9238
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -1049075043416316221
+    second: Meningococo_Muere_0
+  - first:
+      213: 8219138282667359116
+    second: Meningococo_Muere_1
+  - first:
+      213: 7001412463122503857
+    second: Meningococo_Muere_2
+  - first:
+      213: 7924514574330255072
+    second: Meningococo_Muere_3
+  - first:
+      213: -2391563234416256653
+    second: Meningococo_Muere_4
+  - first:
+      213: 578917869624741680
+    second: Meningococo_Muere_5
+  - first:
+      213: -3191916040994428805
+    second: Meningococo_Muere_6
+  - first:
+      213: 5434849822331558509
+    second: Meningococo_Muere_7
+  - first:
+      213: 840370164576886771
+    second: Meningococo_Muere_8
+  - first:
+      213: 3889555888066109904
+    second: Meningococo_Muere_9
+  - first:
+      213: -6137952087593166357
+    second: Meningococo_Muere_10
+  - first:
+      213: 8417229854744654797
+    second: Meningococo_Muere_11
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 219.375
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Meningococo_Muere_0
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 227
+        width: 47
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c661766ecfe071f0800000000000000
+      internalID: -1049075043416316221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_1
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 253
+        width: 26
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8bb332a8be301270800000000000000
+      internalID: 8219138282667359116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_2
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 159
+        width: 130
+        height: 159
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b8d8664a830a2160800000000000000
+      internalID: 7001412463122503857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_3
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 252
+        width: 27
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e65c5cf40889fd60800000000000000
+      internalID: 7924514574330255072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_4
+      rect:
+        serializedVersion: 2
+        x: 341
+        y: 227
+        width: 54
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3791cbac8e57fced0800000000000000
+      internalID: -2391563234416256653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_5
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 211
+        width: 53
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03fcb153cbab80800800000000000000
+      internalID: 578917869624741680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_6
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 221
+        width: 23
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b78e7afa54904b3d0800000000000000
+      internalID: -3191916040994428805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_7
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 204
+        width: 27
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6adaab4e177c6b40800000000000000
+      internalID: 5434849822331558509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_8
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 209
+        width: 54
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ff1173563899ab00800000000000000
+      internalID: 840370164576886771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_9
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 38
+        width: 219
+        height: 171
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d1a532f87a7af530800000000000000
+      internalID: 3889555888066109904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_10
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 2
+        width: 216
+        height: 186
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be954aab81d91daa0800000000000000
+      internalID: -6137952087593166357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meningococo_Muere_11
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 177
+        width: 25
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc33edcd4f100d470800000000000000
+      internalID: 8417229854744654797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Meningococo_Muere_0: -1049075043416316221
+      Meningococo_Muere_1: 8219138282667359116
+      Meningococo_Muere_10: -6137952087593166357
+      Meningococo_Muere_11: 8417229854744654797
+      Meningococo_Muere_2: 7001412463122503857
+      Meningococo_Muere_3: 7924514574330255072
+      Meningococo_Muere_4: -2391563234416256653
+      Meningococo_Muere_5: 578917869624741680
+      Meningococo_Muere_6: -3191916040994428805
+      Meningococo_Muere_7: 5434849822331558509
+      Meningococo_Muere_8: 840370164576886771
+      Meningococo_Muere_9: 3889555888066109904
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

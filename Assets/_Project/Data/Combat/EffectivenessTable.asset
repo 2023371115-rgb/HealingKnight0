@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 247a25c246c59c24dbb806b8853a8d5b, type: 3}
+  m_Name: EffectivenessTable
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Combat.EffectivenessTable
+  effectiveMultiplier: 1
+  partialMultiplier: 0.25
+  ineffectiveMultiplier: 0
+  entries:
+  - threat: 0
+    medication: {fileID: 11400000, guid: 532c5a97e15eaa24c8852d8693871a24, type: 2}
+    result: 2
+  - threat: 0
+    medication: {fileID: 11400000, guid: 851430933c273f64a9c834155cca7b5b, type: 2}
+    result: 1
+  - threat: 0
+    medication: {fileID: 11400000, guid: 1950d64e7754f4c4fb08bba9c03c70fb, type: 2}
+    result: 1
+  - threat: 0
+    medication: {fileID: 11400000, guid: 36dedd86ef1a2b4498ad737540d71226, type: 2}
+    result: 1
+  - threat: 1
+    medication: {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}
+    result: 2
+  - threat: 1
+    medication: {fileID: 11400000, guid: 851430933c273f64a9c834155cca7b5b, type: 2}
+    result: 1
+  - threat: 1
+    medication: {fileID: 11400000, guid: 1950d64e7754f4c4fb08bba9c03c70fb, type: 2}
+    result: 1
+  - threat: 1
+    medication: {fileID: 11400000, guid: 36dedd86ef1a2b4498ad737540d71226, type: 2}
+    result: 1
+  - threat: 2
+    medication: {fileID: 11400000, guid: 1950d64e7754f4c4fb08bba9c03c70fb, type: 2}
+    result: 2
+  - threat: 2
+    medication: {fileID: 11400000, guid: 532c5a97e15eaa24c8852d8693871a24, type: 2}
+    result: 1
+  - threat: 2
+    medication: {fileID: 11400000, guid: 4e5530e810d040b42b08caad41da7a35, type: 2}
+    result: 1
+  - threat: 3
+    medication: {fileID: 11400000, guid: 851430933c273f64a9c834155cca7b5b, type: 2}
+    result: 2
+  - threat: 4
+    medication: {fileID: 11400000, guid: 36dedd86ef1a2b4498ad737540d71226, type: 2}
+    result: 2
+  - threat: 4
+    medication: {fileID: 11400000, guid: 4e5530e810d040b42b08caad41da7a35, type: 2}
+    result: 1
+  - threat: 5
+    medication: {fileID: 11400000, guid: 4e5530e810d040b42b08caad41da7a35, type: 2}
+    result: 2
+  - threat: 5
+    medication: {fileID: 11400000, guid: 851430933c273f64a9c834155cca7b5b, type: 2}
+    result: 1
+  - threat: 6
+    medication: {fileID: 11400000, guid: e1e046c749f04294da181aab4b63555e, type: 2}
+    result: 2
+  - threat: 0
+    medication: {fileID: 11400000, guid: e1e046c749f04294da181aab4b63555e, type: 2}
+    result: 1
+  - threat: 1
+    medication: {fileID: 11400000, guid: e1e046c749f04294da181aab4b63555e, type: 2}
+    result: 1
+  - threat: 7
+    medication: {fileID: 11400000, guid: 640b650f7b593e842a6a1184c1b5bc5e, type: 2}
+    result: 2
+  - threat: 0
+    medication: {fileID: 11400000, guid: 640b650f7b593e842a6a1184c1b5bc5e, type: 2}
+    result: 1
+  - threat: 1
+    medication: {fileID: 11400000, guid: 640b650f7b593e842a6a1184c1b5bc5e, type: 2}
+    result: 1

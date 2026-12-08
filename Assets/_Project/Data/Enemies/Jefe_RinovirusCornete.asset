@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Jefe_RinovirusCornete
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: Rinovirus del Cornete
+  threat: 1
+  weaknesses:
+  - medication: {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}
+    result: 0
+  biologia: Minijefe de la Nariz. El estornudo lo desprende de la pared y lo deja expuesto.
+  behavior: 0
+  jumpHeight: 3.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 120
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 1
+  hurtStunTime: 0
+  movement: 0
+  moveSpeed: 2.9
+  flyHeight: 2.4
+  aggroRange: 14
+  attackType: 1
+  attackDistance: 5
+  attackWindup: 0.45
+  attackCooldown: 2.8
+  attackDamage: 6
+  attackKnockback: 4
+  projectileSpeed: 5.5
+  projectileRange: 9
+  projectileColor: {r: 0.75, g: 1, b: 0.55, a: 1}
+  spreadShots: 3
+  spreadDegrees: 30
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 4
+  tint: {r: 0.72, g: 0.25, b: 0.9, a: 1}
+  visualScale: 0.8

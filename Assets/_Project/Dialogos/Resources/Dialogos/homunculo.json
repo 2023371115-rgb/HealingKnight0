@@ -1,0 +1,324 @@
+{
+  "conversaciones": [
+    {
+      "id": "homunculo_presentacion",
+      "personaje": "homunculo",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Hola...",
+          "emocion": "inocente",
+          "velocidad": 12,
+          "voz": "homunculo_1",
+          "retrato": "homunculo_f1"
+        },
+        {
+          "texto": "¿Tú también vives aquí?",
+          "emocion": "inocente",
+          "voz": "homunculo_1",
+          "retrato": "homunculo_f1"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Detecto una proliferación celular fuera de control.",
+          "emocion": "alerta"
+        },
+        {
+          "texto": "¿Proliferación? ¿Eso es mi nombre?",
+          "emocion": "confundido",
+          "voz": "homunculo_1",
+          "retrato": "homunculo_f1"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Caballero, debemos detenerlo."
+        },
+        {
+          "texto": "¿Detenerme? Pero si apenas estoy creciendo.",
+          "emocion": "triste",
+          "voz": "homunculo_1",
+          "retrato": "homunculo_f1"
+        },
+        {
+          "texto": "¿Quieres jugar conmigo?",
+          "emocion": "sonriente",
+          "voz": "homunculo_1",
+          "retrato": "homunculo_f1"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_metastasis1",
+      "personaje": "homunculo",
+      "evento": "metastasis1",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Mira! ¡Puedo estar aquí... y también allá!",
+          "emocion": "feliz",
+          "voz": "homunculo_1",
+          "retrato": "homunculo_f1"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_fase2",
+      "personaje": "homunculo",
+      "evento": "fase2",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "He estado aprendiendo.",
+          "emocion": "neutral",
+          "voz": "homunculo_2",
+          "retrato": "homunculo_f2"
+        },
+        {
+          "texto": "Destruiste a todas esas criaturas porque venían de afuera.",
+          "emocion": "neutral",
+          "voz": "homunculo_2",
+          "retrato": "homunculo_f2"
+        },
+        {
+          "texto": "Pero yo nací aquí.",
+          "emocion": "enojado",
+          "voz": "homunculo_2",
+          "retrato": "homunculo_f2"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Estás destruyendo las células que te rodean."
+        },
+        {
+          "texto": "¿Y por qué ellas tienen derecho a crecer y yo no?",
+          "emocion": "enojado",
+          "voz": "homunculo_2",
+          "retrato": "homunculo_f2"
+        },
+        {
+          "texto": "¡Yo también quiero vivir!",
+          "emocion": "furioso",
+          "efecto": "vibrar",
+          "voz": "homunculo_2",
+          "retrato": "homunculo_f2"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_metastasis2",
+      "personaje": "homunculo",
+      "evento": "metastasis2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Puedes estar en todas partes al mismo tiempo? Porque yo sí.",
+          "emocion": "burlon",
+          "voz": "homunculo_2",
+          "retrato": "homunculo_f2"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_fase3",
+      "personaje": "homunculo",
+      "evento": "fase3",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Ahora lo entiendo.",
+          "emocion": "neutral",
+          "efecto": "pulso",
+          "voz": "homunculo_3",
+          "retrato": "homunculo_f3"
+        },
+        {
+          "texto": "Este cuerpo tiene límites. Yo no.",
+          "emocion": "orgulloso",
+          "efecto": "pulso",
+          "voz": "homunculo_3",
+          "retrato": "homunculo_f3"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Si continúas creciendo, el paciente no sobrevivirá.",
+          "emocion": "alerta"
+        },
+        {
+          "texto": "Entonces construiré un cuerpo nuevo.",
+          "emocion": "orgulloso",
+          "efecto": "pulso",
+          "voz": "homunculo_3",
+          "retrato": "homunculo_f3"
+        },
+        {
+          "texto": "Uno que jamás deje de crecer.",
+          "emocion": "orgulloso",
+          "efecto": "pulso",
+          "voz": "homunculo_3",
+          "retrato": "homunculo_f3"
+        },
+        {
+          "texto": "¡YO SOY LA EVOLUCIÓN!",
+          "emocion": "furioso",
+          "efecto": "golpe",
+          "voz": "homunculo_3",
+          "retrato": "homunculo_f3"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_vaso_cortado",
+      "personaje": "homunculo",
+      "evento": "vaso_cortado",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡MI ALIMENTO! ¡DEVUÉLVEMELO!",
+          "emocion": "furioso",
+          "efecto": "temblor",
+          "voz": "homunculo_3",
+          "retrato": "homunculo_f3"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_metastasis3",
+      "personaje": "homunculo",
+      "evento": "metastasis3",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡TODO ESTE CUERPO SERÁ MÍO!",
+          "emocion": "furioso",
+          "efecto": "golpe",
+          "voz": "homunculo_3",
+          "retrato": "homunculo_f3"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_fase4",
+      "personaje": "homunculo",
+      "evento": "fase4",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Qué... está pasando?",
+          "emocion": "asustado",
+          "efecto": "distorsion",
+          "voz": "homunculo_4",
+          "retrato": "homunculo_f4"
+        },
+        {
+          "texto": "Mis células... ya no responden.",
+          "emocion": "asustado",
+          "efecto": "distorsion",
+          "voz": "homunculo_4",
+          "retrato": "homunculo_f4"
+        },
+        {
+          "texto": "¡Tengo que crecer!",
+          "emocion": "furioso",
+          "efecto": "distorsion",
+          "voz": "homunculo_4",
+          "retrato": "homunculo_f4"
+        },
+        {
+          "texto": "¡Tengo que cambiar!",
+          "emocion": "furioso",
+          "efecto": "distorsion",
+          "voz": "homunculo_4",
+          "retrato": "homunculo_f4"
+        },
+        {
+          "texto": "¡TENGO QUE VIVIR!",
+          "emocion": "furioso",
+          "efecto": "temblor",
+          "voz": "homunculo_4",
+          "retrato": "homunculo_f4"
+        },
+        {
+          "quien": "nodo",
+          "texto": "No puedes sobrevivir destruyendo todo lo que te mantiene vivo."
+        }
+      ]
+    },
+    {
+      "id": "homunculo_final",
+      "personaje": "homunculo",
+      "evento": "final",
+      "pausa": true,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Acaso estuvo mal querer vivir...?",
+          "emocion": "derrotado",
+          "efecto": "vibrar",
+          "velocidad": 16,
+          "voz": "homunculo_4",
+          "retrato": "homunculo_f4"
+        },
+        {
+          "quien": "nodo",
+          "texto": "No."
+        },
+        {
+          "quien": "nodo",
+          "texto": "Pero vivir también significa permitir que otros vivan."
+        },
+        {
+          "texto": "Yo solo quería...",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 12,
+          "voz": "homunculo_4",
+          "retrato": "homunculo_f4"
+        },
+        {
+          "texto": "...",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 4,
+          "voz": "homunculo_4",
+          "retrato": "homunculo_f4"
+        }
+      ]
+    }
+  ]
+}

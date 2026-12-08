@@ -1,0 +1,413 @@
+{
+  "conversaciones": [
+    {
+      "id": "bezoar_presentacion",
+      "personaje": "bezoar",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Comida? ¿Comida brillante?",
+          "emocion": "sorprendido"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Caballero, creo que te acaba de confundir con un bocadillo."
+        },
+        {
+          "texto": "¡VEN A MI BARRIGA!",
+          "emocion": "feliz",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_rodar",
+      "personaje": "bezoar",
+      "evento": "rodar",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 14,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡ÑAAAAAM!",
+          "emocion": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_fase2",
+      "personaje": "bezoar",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Más comida! ¡Más grande!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_final",
+      "personaje": "bezoar",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Pelo, fibra, chicle! ¡TODO cabe en mi barriga!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_derrota",
+      "personaje": "bezoar",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Pero... todavía tenía hambre...",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 14
+        }
+      ]
+    },
+    {
+      "id": "tenia_presentacion",
+      "personaje": "tenia",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Quién te dejó entrar a mi apartamento?",
+          "emocion": "burlon"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Esto es un intestino, no un apartamento."
+        },
+        {
+          "texto": "Tiene calefacción, comida gratis y excelentes vistas. Para mí es un apartamento.",
+          "emocion": "burlon"
+        },
+        {
+          "texto": "¡Y ahora estás invadiendo mi propiedad!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "tenia_segmento",
+      "personaje": "tenia",
+      "evento": "segmento",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 10,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡Oye! ¡Eso era parte de mí!",
+          "emocion": "herido"
+        }
+      ]
+    },
+    {
+      "id": "tenia_regenera",
+      "personaje": "tenia",
+      "evento": "regenera",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Bah, puedo fabricar otro.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "tenia_fase2",
+      "personaje": "tenia",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Te voy a cobrar los daños!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "tenia_derrota",
+      "personaje": "tenia",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Pésimo servicio... una estrella.",
+          "emocion": "derrotado",
+          "velocidad": 22
+        }
+      ]
+    },
+    {
+      "id": "lombriz_presentacion_intestinodelgado",
+      "personaje": "lombriz",
+      "evento": "presentacion",
+      "escena": "IntestinoDelgado",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¡Fuera de mi camino!",
+          "emocion": "furioso",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_persecucion",
+      "personaje": "lombriz",
+      "evento": "persecucion",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 6,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡Nunca podrás alcanzarme!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_escapa",
+      "personaje": "lombriz",
+      "evento": "escapa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Te espero en el intestino grueso... si te atreves!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_presentacion_intestinogrueso",
+      "personaje": "lombriz",
+      "evento": "presentacion",
+      "escena": "IntestinoGrueso",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Has perseguido mi cola durante demasiado tiempo.",
+          "emocion": "enojado"
+        },
+        {
+          "texto": "¡Ahora yo te perseguiré a ti!",
+          "emocion": "furioso",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_embestida",
+      "personaje": "lombriz",
+      "evento": "embestida",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡APÁRTATE!",
+          "emocion": "furioso",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_invoca",
+      "personaje": "lombriz",
+      "evento": "invoca",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Salgan, pequeños! ¡Tenemos visita!",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_final",
+      "personaje": "lombriz",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡TODO ESTE INTESTINO ME PERTENECE!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_derrota",
+      "personaje": "lombriz",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "No... puedo... escapar...",
+          "emocion": "derrotado",
+          "velocidad": 14
+        }
+      ]
+    },
+    {
+      "id": "sarro_presentacion",
+      "personaje": "sarro",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Sarro fuerte. Sarro duro.",
+          "emocion": "orgulloso"
+        },
+        {
+          "texto": "¡Sarro indestructible!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "sarro_placa",
+      "personaje": "sarro",
+      "evento": "placa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 6,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Eh?",
+          "emocion": "sorprendido",
+          "efecto": "ninguno"
+        }
+      ]
+    },
+    {
+      "id": "sarro_desnudo",
+      "personaje": "sarro",
+      "evento": "desnudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡SARRO DESNUDO!",
+          "emocion": "asustado",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "sarro_recupera",
+      "personaje": "sarro",
+      "evento": "recupera",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 10,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Sarro fuerte otra vez.",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "sarro_derrota",
+      "personaje": "sarro",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Sarro... no tan fuerte...",
+          "emocion": "derrotado",
+          "efecto": "ninguno"
+        }
+      ]
+    }
+  ]
+}

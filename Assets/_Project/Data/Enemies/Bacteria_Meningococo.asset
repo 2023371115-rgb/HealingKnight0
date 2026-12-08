@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Bacteria_Meningococo
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: N. meningitidis (meningitis)
+  threat: 0
+  weaknesses: []
+  biologia: "Diplococo que pasa a la sangre y a las meninges en pocas horas: de las infecciones m\xE1s r\xE1pidas que hay. Se agazapa y cruza a toda velocidad."
+  behavior: 2
+  jumpHeight: 3.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 22
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 0
+  hurtStunTime: 0.2
+  movement: 0
+  moveSpeed: 3.9
+  flyHeight: 2.2
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 4
+  attackWindup: 0.55
+  attackCooldown: 2.2
+  attackDamage: 12
+  attackKnockback: 6
+  projectileSpeed: 7
+  projectileRange: 9
+  projectileColor: {r: 0.7, g: 1, b: 0.3, a: 1}
+  spreadShots: 1
+  spreadDegrees: 24
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 1
+  tint: {r: 0.95, g: 0.45, b: 0.65, a: 1}
+  visualScale: 1

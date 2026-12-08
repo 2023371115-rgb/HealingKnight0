@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Celula_Espumosa
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: "C\xE9lula espumosa"
+  threat: 3
+  weaknesses:
+  - medication: {fileID: 11400000, guid: 532c5a97e15eaa24c8852d8693871a24, type: 2}
+    result: 1
+  - medication: {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}
+    result: 1
+  - medication: {fileID: 11400000, guid: 4e5530e810d040b42b08caad41da7a35, type: 2}
+    result: 1
+  - medication: {fileID: 11400000, guid: 1950d64e7754f4c4fb08bba9c03c70fb, type: 2}
+    result: 1
+  - medication: {fileID: 11400000, guid: 36dedd86ef1a2b4498ad737540d71226, type: 2}
+    result: 1
+  - medication: {fileID: 11400000, guid: e1e046c749f04294da181aab4b63555e, type: 2}
+    result: 1
+  - medication: {fileID: 11400000, guid: 640b650f7b593e842a6a1184c1b5bc5e, type: 2}
+    result: 1
+  biologia: "Un macr\xF3fago que se comi\xF3 tanto colesterol que qued\xF3 lleno de gotitas de grasa (por eso se ve espumoso). En vez de limpiar, se queda en la pared e inflama la placa. El antiinflamatorio le hace m\xE1s."
+  behavior: 0
+  jumpHeight: 3.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 14
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 1
+  hurtStunTime: 0
+  movement: 1
+  moveSpeed: 2.4
+  flyHeight: 2.5
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 1.2
+  attackWindup: 0.45
+  attackCooldown: 1.4
+  attackDamage: 10
+  attackKnockback: 4
+  projectileSpeed: 7
+  projectileRange: 9
+  projectileColor: {r: 0.7, g: 1, b: 0.3, a: 1}
+  spreadShots: 1
+  spreadDegrees: 24
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 1
+  tint: {r: 1, g: 0.93, b: 0.78, a: 1}
+  visualScale: 1.15

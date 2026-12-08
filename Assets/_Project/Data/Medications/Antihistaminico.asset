@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 537b419a2c4320740997a18c4ac3a249, type: 3}
+  m_Name: Antihistaminico
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Combat.MedicationData
+  displayName: "Antihistam\xEDnico"
+  color: {r: 0.7, g: 0.5, b: 1, a: 1}
+  icon: {fileID: 0}
+  capsuleSprite: {fileID: 0}
+  isRegional: 0
+  calmsNeurons: 0
+  description: "Efectivo contra al\xE9rgenos (polen). Parcial contra par\xE1sitos y mucosidad."
+  trait: ONDA ANCHA
+  fireIntervalMultiplier: 1
+  speedMultiplier: 0.85
+  rangeMultiplier: 0.55
+  damageMultiplier: 1.1
+  radiusMultiplier: 2.4
+  knockbackMultiplier: 1.8
+  pierce: 0
+  chain: 0
+  splashRadius: 0
+  splashFactor: 0.5
+  stunTime: 0
+  bombStyle: 4
+  bombSprite: {fileID: 0}
+  missileSprite: {fileID: 0}
+  fireSound: {fileID: 8300000, guid: a5290b3b632ff434ca34cee543e87eed, type: 3}
+  hitSound: {fileID: 8300000, guid: bb2ad386fa3c8bd4f897ac15f076ef1d, type: 3}
