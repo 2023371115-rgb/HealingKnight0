@@ -1,4 +1,6 @@
+using System;
 using HealingKnight.Gameplay.Audio;
+using HealingKnight.Gameplay.Effects;
 using System.Collections.Generic;
 using HealingKnight.Core.Damage;
 using HealingKnight.Core.Pooling;
@@ -16,15 +18,24 @@ namespace HealingKnight.Gameplay.Enemies
     /// Flota arriba de la arena siguiendo al jugador y alterna ataques:
     ///  - Ráfaga: abre sus celdas (brillan como aviso) y dispara un abanico apuntado al jugador.
     ///  - Bombardeo: cruza la arena soltando esporas que caen en línea recta. Se esquivan moviéndote o con la burbuja.
-    ///  - Enjambre (fase 2+): suelta bacterias que caen al piso y te persiguen.
-    /// Fases por vida: más rápida y con más disparos. Se le pega desde el piso apuntando arriba/diagonal,
-    /// o desde las plataformas de la arena.
+    ///  - Enjambre (fase 2): abre la compuerta y suelta bacterias.
+    ///  - Misil (fase 3): sigue al jugador con una marca, fija el objetivo y dispara una sola vez.
+    /// Tras el bombardeo o el misil se abre el núcleo durante la recuperación.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
     public class HiveBoss : MonoBehaviour
     {
-        private enum State { Intro, Patrol, Telegraph, Spray, Bombing, Swarm, Dead }
+        private enum State { Intro, Patrol, SprayWarning, Spray, BombWarning, Bombing, Swarm, MissileWarning, MissileFlight, Recover, Dead }
         private enum Attack { Spray, Bombing, Swarm }
+
+        private const int ShipPoseCount = 12;
+        private const float BombWarningTime = 0.8f;
+        private const float MissileWarningTime = 1.25f;
+        private const float MissileLockTime = 0.45f;
+        private const float MissileRadius = 1.45f;
+        private const float RecoveryTime = 1.65f;
+        private static readonly Color BombMarkColor = new Color(1f, 0.67f, 0.23f, 0.65f);
+        private static readonly Color MissileMarkColor = new Color(1f, 0.27f, 0.2f, 0.8f);
 
         [Header("Identidad")]
         [SerializeField] private string bossName = "NAVE DE TUBERCULOSIS";
@@ -88,7 +99,16 @@ namespace HealingKnight.Gameplay.Enemies
         private float hoverY;
         private float bobPhase;
         private float bombingTargetX;
-        private float sporeTimer;
+        private readonly List<SpriteRenderer> bombMarkers = new List<SpriteRenderer>();
+        private int nextBomb;
+        private float bombDirection, sprayAngle, stateAge;
+        private bool swarmUsed, missileUsed, missileLocked, sprayLocked, followBombWithSpray, recoverAfterSpray;
+        private Vector2 missileTarget, missileOrigin;
+        private float missileTravelTime, recoveryStartY, blastTime;
+        private Sprite[] shipPoses;
+        private Sprite missileSprite, flameSprite, explosionSprite;
+        private SpriteRenderer missileRack, missileMark, blast;
+        private Transform missileInFlight;
         private int spraysLeft;
         private float contactCooldown;
 
@@ -106,21 +126,71 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void OnHit(DamageInfo info, HitResult result) => hurtTimer = 0.25f;
 
-        private void UpdateArt()
+        private void LoadArt()
+        {
+            Sprite[] poses = Resources.LoadAll<Sprite>("NaveTuberculosis/Nave");
+            if (poses.Length == ShipPoseCount)
+            {
+                Array.Sort(poses, (a, b) => string.CompareOrdinal(a.name, b.name));
+                shipPoses = poses;
+                if (art != null) art.transform.localScale = Vector3.one * (4.65f / poses[0].bounds.size.x);
+            }
+
+            foreach (Sprite sprite in Resources.LoadAll<Sprite>("NaveTuberculosis/Efectos"))
+            {
+                switch (sprite.name)
+                {
+                    case "Misil": missileSprite = sprite; break;
+                    case "Llama": flameSprite = sprite; break;
+                    case "Explosion": explosionSprite = sprite; break;
+                }
+            }
+
+            Transform mount = visual != null ? visual : transform;
+            missileRack = missileSprite != null
+                ? CodeSprites.AddArt(mount, missileSprite, 0.44f, 5, new Vector2(0f, -1.15f), "Misil en el soporte")
+                : CodeSprites.Add(mount, CodeSprites.Capsule, projectileColor, 5, new Vector2(0f, -1.15f), new Vector2(0.4f, 0.72f), "Misil en el soporte");
+        }
+
+        private void UpdateArt(float dt)
         {
             if (art == null) return;
-            hurtTimer -= Time.deltaTime;
-            Sprite s = state == State.Dead ? deadSprite
-                : hurtTimer > 0f ? hurtSprite
-                : state == State.Telegraph || state == State.Spray || state == State.Swarm || state == State.Bombing ? attackSprite
-                : idleSprite;
-            if (s == null) s = idleSprite;
-            if (s != null && art.sprite != s) art.sprite = s;
+            hurtTimer -= dt;
+            int alternating = Mathf.FloorToInt(stateAge * 6f) % 2;
+            int pose = state switch
+            {
+                State.SprayWarning => 2,
+                State.Spray => 3,
+                State.BombWarning => 4,
+                State.Bombing => 5,
+                State.Swarm => stateAge < 0.4f ? 6 : 7,
+                State.MissileWarning => missileLocked ? 7 : 6,
+                State.MissileFlight => 8,
+                State.Recover => stateAge < 0.35f ? 8 : 9,
+                State.Dead => 11,
+                _ => hurtTimer > 0f ? 10 : alternating
+            };
+            Sprite next = shipPoses != null ? shipPoses[pose] : pose switch
+            {
+                0 or 1 or 9 => idleSprite,
+                10 => hurtSprite,
+                11 => deadSprite,
+                _ => attackSprite
+            };
+            if (next != null && art.sprite != next) art.sprite = next;
+        }
+
+        private void EnterState(State next, float duration = 0f)
+        {
+            state = next;
+            stateAge = 0f;
+            timer = duration;
         }
 
         private void OnDestroy()
         {
             if (state != State.Dead) GameplayEvents.RaiseBossEnded();
+            ClearAttackVisuals();
             pool?.Clear();
             foreach (EnemyHealth m in minions)
                 if (m != null) Destroy(m.gameObject);
@@ -129,6 +199,9 @@ namespace HealingKnight.Gameplay.Enemies
         private void Start()
         {
             hoverY = transform.position.y;
+            LoadArt();
+            var previousScale = health.DamageScale;
+            health.DamageScale = info => (previousScale?.Invoke(info) ?? 1f) * (state == State.Recover ? 1.5f : 1f);
             if (projectilePrefab != null) pool = new ComponentPool<Projectile>(projectilePrefab, 12, 40);
             SetCells(false);
 
@@ -137,17 +210,18 @@ namespace HealingKnight.Gameplay.Enemies
 
             // Entra volando desde arriba.
             transform.position = new Vector3(transform.position.x, hoverY + 4f, 0f);
-            state = State.Intro;
-            timer = 1.5f;
+            EnterState(State.Intro, 1.5f);
         }
 
         private void Update()
         {
-            UpdateArt();
             if (state == State.Dead) return;
             float dt = Time.deltaTime;
+            stateAge += dt;
+            timer -= dt;
             bobPhase += dt * 2f;
             if (contactCooldown > 0f) contactCooldown -= dt;
+            UpdateBlast(dt);
 
             PlayerController player = PlayerController.Current;
             bool playerAlive = player != null && player.Health != null && player.Health.IsAlive;
@@ -155,48 +229,70 @@ namespace HealingKnight.Gameplay.Enemies
             switch (state)
             {
                 case State.Intro:
-                    timer -= dt;
-                    MoveTowards(new Vector2(transform.position.x, hoverY), 4f, dt);
+                    MoveTowards(new Vector2(Position.x, hoverY), 4f, dt);
                     if (timer <= 0f) BeginPatrol();
                     break;
 
                 case State.Patrol:
-                    timer -= dt;
                     if (playerAlive) MoveTowards(new Vector2(player.Position.x, hoverY), patrolSpeed * Speed, dt);
-                    if (timer <= 0f && playerAlive) ChooseAttack();
+                    if (timer <= 0f && playerAlive) ChooseAttack(player);
                     break;
 
-                case State.Telegraph:
-                    timer -= dt;
+                case State.SprayWarning:
                     Hover(dt);
-                    if (timer <= 0f) { state = State.Spray; timer = 0f; }
+                    if (!sprayLocked && timer <= 0.24f)
+                    {
+                        LockSprayAim(player);
+                        sprayLocked = true;
+                    }
+                    if (timer <= 0f) EnterState(State.Spray);
                     break;
 
                 case State.Spray:
-                    timer -= dt;
                     Hover(dt);
                     if (timer <= 0f)
                     {
-                        if (playerAlive) FireSpray(player);
-                        spraysLeft--;
-                        timer = 0.45f;
-                        if (spraysLeft <= 0) { SetCells(false); BeginPatrol(); }
+                        if (spraysLeft > 0)
+                        {
+                            FireSpray();
+                            spraysLeft--;
+                            timer = spraysLeft > 0 ? 0.45f : 0.24f;
+                        }
+                        else if (recoverAfterSpray) BeginRecovery();
+                        else BeginPatrol();
                     }
                     break;
 
+                case State.BombWarning:
+                    Hover(dt);
+                    if (timer <= 0f) EnterState(State.Bombing);
+                    break;
+
                 case State.Bombing:
-                    UpdateBombing(dt);
+                    UpdateBombing(player, dt);
                     break;
 
                 case State.Swarm:
-                    timer -= dt;
                     Hover(dt);
                     if (timer <= 0f) { SpawnMinions(); BeginPatrol(); }
+                    break;
+
+                case State.MissileWarning:
+                    UpdateMissileWarning(player, dt);
+                    break;
+
+                case State.MissileFlight:
+                    UpdateMissileFlight(player, dt);
+                    break;
+
+                case State.Recover:
+                    UpdateRecovery(dt);
                     break;
             }
 
             TryContactDamage(player);
             Tilt();
+            UpdateArt(dt);
         }
 
         // ---------------------------------------------------------------- movimiento
@@ -220,7 +316,9 @@ namespace HealingKnight.Gameplay.Enemies
         private void Tilt()
         {
             if (visual == null) return;
-            float target = state == State.Bombing ? Mathf.Sign(bombingTargetX - Position.x) * -10f : 0f;
+            float target = state == State.Bombing || state == State.BombWarning ? -10f * bombDirection
+                : state == State.Recover ? -13f
+                : 0f;
             float z = Mathf.LerpAngle(visual.localEulerAngles.z, target, 5f * Time.deltaTime);
             visual.localRotation = Quaternion.Euler(0f, 0f, z);
         }
@@ -229,81 +327,242 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void BeginPatrol()
         {
-            state = State.Patrol;
-            timer = patrolTime / Speed;
+            SetCells(false);
+            EnterState(State.Patrol, patrolTime / Speed);
         }
 
-        private void ChooseAttack()
+        private void ChooseAttack(PlayerController player)
         {
-            minions.RemoveAll(m => m == null || !m.IsAlive);
-            bool canSwarm = Phase >= 2 && minionPrefab != null && minions.Count < maxMinionsAlive;
-
-            Attack next;
-            float r = Random.value;
-            if (canSwarm && lastAttack != Attack.Swarm && r < 0.3f) next = Attack.Swarm;
-            else next = lastAttack == Attack.Spray ? Attack.Bombing : (r < 0.55f ? Attack.Spray : Attack.Bombing);
-            lastAttack = next;
-
-            switch (next)
+            if (Phase >= 2 && !swarmUsed && minionPrefab != null)
             {
-                case Attack.Spray:
-                    state = State.Telegraph;
-                    timer = telegraphTime / Mathf.Lerp(1f, Speed, 0.5f);
-                    spraysLeft = Phase == 3 ? 3 : Phase == 2 ? 2 : 1;
-                    SetCells(true);
-                    break;
-
-                case Attack.Bombing:
-                    state = State.Bombing;
-                    DialogueEvents.Raise(health, "bombardeo");
-                    // Cruza hacia el lado contrario de donde está.
-                    float mid = (WalkableArea.MinX + WalkableArea.MaxX) * 0.5f;
-                    bombingTargetX = Position.x < mid ? WalkableArea.MaxX - 1.5f : WalkableArea.MinX + 1.5f;
-                    sporeTimer = 0.4f; // margen antes de la primera espora
-                    SetCells(true);
-                    break;
-
-                case Attack.Swarm:
-                    state = State.Swarm;
-                    timer = 0.8f;
-                    SetCells(true);
-                    break;
+                swarmUsed = true;
+                lastAttack = Attack.Swarm;
+                EnterState(State.Swarm, 0.8f);
             }
+            else if (Phase == 3 && !missileUsed) BeginMissileWarning(player);
+            else if (Phase == 3 || lastAttack == Attack.Spray) BeginBombWarning(Phase == 3);
+            else BeginSpray(player, false);
         }
 
-        private void FireSpray(PlayerController player)
+        private void BeginSpray(PlayerController player, bool recover)
+        {
+            lastAttack = Attack.Spray;
+            recoverAfterSpray = recover;
+            sprayLocked = false;
+            LockSprayAim(player);
+            spraysLeft = Phase == 3 ? 3 : Phase == 2 ? 2 : 1;
+            SetCells(true);
+            EnterState(State.SprayWarning, telegraphTime);
+        }
+
+        private void LockSprayAim(PlayerController player)
+        {
+            if (player == null || player.Health == null || !player.Health.IsAlive)
+            {
+                sprayAngle = -90f;
+                return;
+            }
+            Vector2 aim = player.Position + Vector2.up * 0.9f - (Position + Vector2.down * 0.8f);
+            sprayAngle = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg;
+        }
+
+        private void FireSpray()
         {
             if (pool == null) return;
             Vector2 origin = Position + Vector2.down * 0.8f;
-            Vector2 toPlayer = (player.Position + Vector2.up * 0.9f) - origin;
-            float baseAngle = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg;
-            int shots = Mathf.Max(1, sprayShots + (Phase - 1));
+            int shots = Mathf.Max(1, sprayShots + Phase - 1);
             Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), origin, CombatAudio.Effects);
-            float spread = shots > 1 ? spraySpreadDegrees / (shots - 1) : 0f;
             for (int i = 0; i < shots; i++)
             {
-                float a = (baseAngle - spraySpreadDegrees * 0.5f + spread * i) * Mathf.Deg2Rad;
-                Shoot(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), spraySpeed * Mathf.Lerp(1f, Speed, 0.5f), 0.22f);
+                float offset = shots == 1 ? 0f : Mathf.Lerp(-spraySpreadDegrees * 0.5f, spraySpreadDegrees * 0.5f, i / (float)(shots - 1));
+                float angle = (sprayAngle + offset) * Mathf.Deg2Rad;
+                Shoot(origin, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), spraySpeed * Mathf.Lerp(1f, Speed, 0.5f), 0.22f);
             }
         }
 
-        private void UpdateBombing(float dt)
+        private void BeginBombWarning(bool followWithSpray)
         {
-            Vector2 target = new Vector2(bombingTargetX, hoverY + 0.6f);
-            MoveTowards(target, bombingSpeed * Speed, dt);
+            lastAttack = Attack.Bombing;
+            followBombWithSpray = followWithSpray;
+            float midpoint = (WalkableArea.MinX + WalkableArea.MaxX) * 0.5f;
+            bombingTargetX = Position.x < midpoint ? WalkableArea.MaxX - 1.5f : WalkableArea.MinX + 1.5f;
+            bombDirection = Mathf.Sign(bombingTargetX - Position.x);
 
-            sporeTimer -= dt;
-            if (sporeTimer <= 0f)
+            float distance = Mathf.Abs(bombingTargetX - Position.x);
+            float spacing = Mathf.Max(2.8f, bombingSpeed * sporeInterval);
+            int drops = Mathf.Max(1, Mathf.FloorToInt(distance / spacing));
+            for (int i = 0; i < drops; i++)
             {
-                sporeTimer = sporeInterval / Speed;
-                Shoot(Position + Vector2.down * 1f, Vector2.down, sporeSpeed, 0.3f);
+                if (drops >= 4 && i == drops / 2) continue; // abertura amplia para cruzar el bombardeo
+                float dropX = Mathf.Lerp(Position.x, bombingTargetX, (i + 0.5f) / drops);
+                bombMarkers.Add(MarkFloor("Aviso de bombardeo", dropX, 1.15f, BombMarkColor));
             }
 
-            if (Mathf.Abs(Position.x - bombingTargetX) < 0.2f)
+            nextBomb = 0;
+            DialogueEvents.Raise(health, "bombardeo");
+            SetCells(false);
+            EnterState(State.BombWarning, BombWarningTime);
+        }
+
+        private void UpdateBombing(PlayerController player, float dt)
+        {
+            MoveTowards(new Vector2(bombingTargetX, hoverY + 0.6f), bombingSpeed * Speed, dt);
+            while (nextBomb < bombMarkers.Count)
             {
-                SetCells(false);
-                BeginPatrol();
+                SpriteRenderer marker = bombMarkers[nextBomb];
+                float x = marker.transform.position.x;
+                if ((Position.x - x) * bombDirection < 0f) break;
+                Shoot(new Vector2(x, Position.y - 1f), Vector2.down, sporeSpeed, 0.3f);
+                marker.gameObject.SetActive(false);
+                nextBomb++;
             }
+
+            if (Mathf.Abs(Position.x - bombingTargetX) >= 0.16f) return;
+            ClearBombMarkers();
+            if (followBombWithSpray) BeginSpray(player, true);
+            else BeginRecovery();
+        }
+
+        private Vector2 SurfaceAt(float x)
+        {
+            Vector2 origin = new Vector2(x, hoverY - 0.65f);
+            RaycastHit2D hit = Physics2D.Raycast(origin, Vector2.down, 14f, groundMask);
+            return hit.collider != null ? hit.point : new Vector2(x, hoverY - 4.5f);
+        }
+
+        private SpriteRenderer MarkFloor(string label, float x, float width, Color color)
+        {
+            SpriteRenderer marker = CodeSprites.Add(transform, CodeSprites.Circle, color, 36, Vector2.zero, new Vector2(width, 0.2f), label);
+            marker.transform.SetParent(null, true);
+            marker.transform.position = SurfaceAt(x) + Vector2.up * 0.09f;
+            return marker;
+        }
+
+        private void BeginMissileWarning(PlayerController player)
+        {
+            missileUsed = true;
+            missileLocked = false;
+            missileTarget = SurfaceAt(player.Position.x);
+            missileMark = MarkFloor("Marca del misil", missileTarget.x, MissileRadius * 2f, MissileMarkColor);
+            Sfx.EffectAt("Tos_Inhala", Position, 0.8f);
+            GameplayEvents.RaiseMessage("NODO: ¡Misil! Muévete cuando la marca se detenga.");
+            EnterState(State.MissileWarning, MissileWarningTime);
+        }
+
+        private void UpdateMissileWarning(PlayerController player, float dt)
+        {
+            Hover(dt);
+            if (timer > MissileLockTime)
+            {
+                if (player != null && player.Health.IsAlive)
+                {
+                    float x = Mathf.Clamp(player.Position.x, WalkableArea.MinX + 0.2f, WalkableArea.MaxX - 0.2f);
+                    missileTarget = SurfaceAt(x);
+                    missileMark.transform.position = missileTarget + Vector2.up * 0.09f;
+                }
+                float blink = 0.35f + 0.45f * Mathf.Abs(Mathf.Sin(stateAge * 14f));
+                missileMark.color = new Color(MissileMarkColor.r, MissileMarkColor.g, MissileMarkColor.b, blink);
+                missileRack.color = Color.Lerp(Color.white, MissileMarkColor, blink);
+            }
+            else if (!missileLocked)
+            {
+                missileLocked = true;
+                missileMark.color = MissileMarkColor;
+                missileRack.color = MissileMarkColor;
+                Sfx.EffectAt("Colmena_Enjambre", Position, 0.65f);
+            }
+
+            if (timer <= 0f) LaunchMissile();
+        }
+
+        private void LaunchMissile()
+        {
+            missileOrigin = missileRack.transform.position;
+            missileRack.gameObject.SetActive(false);
+            missileInFlight = new GameObject("Misil de la nave").transform;
+            missileInFlight.position = missileOrigin;
+            Sprite projectile = missileSprite != null ? missileSprite : CodeSprites.Capsule;
+            CodeSprites.AddArt(missileInFlight, projectile, 0.44f, 38, Vector2.zero);
+            if (flameSprite != null)
+                CodeSprites.AddArt(missileInFlight, flameSprite, 0.42f, 37, new Vector2(0f, 0.48f), "Llama");
+            missileTravelTime = Mathf.Clamp(Vector2.Distance(missileOrigin, missileTarget) / 15f, 0.34f, 0.78f);
+            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), missileOrigin, CombatAudio.Effects);
+            EnterState(State.MissileFlight, missileTravelTime);
+        }
+
+        private void UpdateMissileFlight(PlayerController player, float dt)
+        {
+            MoveTowards(new Vector2(Position.x, hoverY + 0.35f), 3f, dt);
+            Vector2 bearing = missileTarget - missileOrigin;
+            missileInFlight.rotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.down, bearing));
+            missileInFlight.position = Vector2.Lerp(missileOrigin, missileTarget, Mathf.Clamp01(stateAge / missileTravelTime));
+            if (timer > 0f) return;
+
+            Destroy(missileInFlight.gameObject);
+            missileInFlight = null;
+            Destroy(missileMark.gameObject);
+            missileMark = null;
+
+            Vector2 center = missileTarget + Vector2.up * 0.25f;
+            if (player != null && player.TryGetComponent(out Hurtbox box) && box.IsAlive && box.OverlapsCircle(center, MissileRadius))
+            {
+                DamageInfo info = DamageInfo.Create(18f, DamageKind.Projectile, Team.Enemy, center);
+                info.knockback = 7f;
+                box.Damageable.ApplyDamage(info);
+            }
+
+            Sprite sprite = explosionSprite != null ? explosionSprite : CodeSprites.Circle;
+            blast = CodeSprites.AddArt(transform, sprite, MissileRadius * 2f, 41, Vector2.zero, "Estallido del misil");
+            blast.transform.SetParent(null, true);
+            blast.transform.position = center;
+            blastTime = 0.28f;
+            ParticleFX.Play(ParticleFX.Kind.Burst, center, new Color(1f, 0.66f, 0.26f), 14);
+            Sfx.EffectAt("Placa_Rompe", center, 0.75f);
+            BeginRecovery();
+        }
+
+        private void UpdateBlast(float dt)
+        {
+            if (blast == null) return;
+            blastTime -= dt;
+            if (blastTime <= 0f)
+            {
+                Destroy(blast.gameObject);
+                blast = null;
+            }
+            else blast.color = new Color(1f, 1f, 1f, Mathf.Clamp01(blastTime / 0.18f));
+        }
+
+        private void BeginRecovery()
+        {
+            SetCells(false);
+            recoveryStartY = Position.y;
+            EnterState(State.Recover, RecoveryTime);
+        }
+
+        private void UpdateRecovery(float dt)
+        {
+            float down = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.33f, stateAge));
+            float up = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.22f, RecoveryTime, stateAge));
+            float low = Mathf.Max(SurfaceAt(Position.x).y + 1.5f, hoverY - 1.8f);
+            float y = Mathf.Lerp(Mathf.Lerp(recoveryStartY, low, down), hoverY, up);
+            MoveTowards(new Vector2(Position.x, y), 12f, dt);
+            if (timer <= 0f) BeginPatrol();
+        }
+
+        private void ClearBombMarkers()
+        {
+            foreach (SpriteRenderer marker in bombMarkers)
+                if (marker != null) Destroy(marker.gameObject);
+            bombMarkers.Clear();
+        }
+
+        private void ClearAttackVisuals()
+        {
+            ClearBombMarkers();
+            if (missileMark != null) Destroy(missileMark.gameObject);
+            if (missileInFlight != null) Destroy(missileInFlight.gameObject);
+            if (blast != null) Destroy(blast.gameObject);
         }
 
         private void Shoot(Vector2 origin, Vector2 direction, float speed, float radius)
@@ -370,8 +629,11 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void OnDied(EnemyHealth _)
         {
-            state = State.Dead;
+            EnterState(State.Dead);
             SetCells(false);
+            ClearAttackVisuals();
+            if (missileRack != null) missileRack.gameObject.SetActive(false);
+            UpdateArt(0f);
             foreach (EnemyHealth m in minions)
                 if (m != null) Destroy(m.gameObject);
             minions.Clear();

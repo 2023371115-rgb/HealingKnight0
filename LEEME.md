@@ -365,6 +365,7 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
 - **Bronquiolos con dos rutas:**
   - La de arriba es difícil y tiene oxígeno y una bomba.
   - La de abajo es fácil, pero está llena de CO₂.
+- **Nave de tuberculosis.** El abanico se anuncia con celdas cian y el bombardeo marca el suelo antes de cruzar la arena. Desde el 60 % libera un enjambre. Al 30 % fija una marca roja y lanza un misil. Después del impacto baja y expone el núcleo.
 - Al final, un **paso fijo sobre el capilar** lleva a la salida.
 
 **Médula (588): la mecánica es SURFEAR el impulso nervioso por TRES FIBRAS** (`AxonSurf`).
@@ -434,7 +435,7 @@ Los niveles largos tienen **puntos de regreso** invisibles (`CheckpointTrigger`)
 - Jefes y bloqueos con dibujo:
   - `Art/Jefes/TosFerina/` (Normal, Infla, Tose, Dano, Derrotada).
   - `Art/Jefes/Rabia/` (Cabeza_Normal/Ataca/Miedo/Derrotada, Segmento, Segmento_Dano, Cola). Al asustarse con el agua, la cabeza pone cara de pánico.
-  - `Art/Jefes/Colmena/Nave_*` (Normal, Ataca, Dano, Derrotada): la nave de tuberculosis, jefe de los Pulmones.
+  - `Art/Jefes/Colmena/Resources/NaveTuberculosis/`: hoja con 12 poses de la nave de tuberculosis y hoja de efectos con el misil, la llama y la explosión.
   - `Art/Nervioso/Neurona_*` (Sana, Danada, Roja, Calmada): al calmar una roja aparece dormida un momento.
   - `Art/Respiratorio/Mucosidad_*` e `Inflamacion_*` (Normal, Dano, Disuelta/Desinflada): al tratarlos dejan su charco en el piso.
 
