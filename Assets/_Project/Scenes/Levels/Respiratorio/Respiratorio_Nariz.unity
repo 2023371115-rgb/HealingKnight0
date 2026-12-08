@@ -8955,6 +8955,12 @@ MonoBehaviour:
       count: 1
       side: 0
     delayBefore: 1
+  - entries:
+    - prefab: {fileID: 3515379552322783036, guid: f4e06d6d331c4f1eac0b917c972ea197, type: 3}
+      data: {fileID: 11400000, guid: 6bae4b67452240b9be969eb3ab74f64c, type: 2}
+      count: 1
+      side: 0
+    delayBefore: 1
   effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
   startMessage: "\xA1Lo que tapaba el seno! S. aureus: Antibi\xF3tico. Polen: Antihistam\xEDnico."
   clearMessage: "\xA1AVANZA!"

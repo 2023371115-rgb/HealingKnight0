@@ -65,6 +65,7 @@ namespace HealingKnight.Gameplay.Hazards
             return n;
         }
         private float timer;
+        private bool manual;
         private Transform glandVisual;
         private Sprite flightSprite, stuckSprite;
         private int groundMask;
@@ -78,23 +79,28 @@ namespace HealingKnight.Gameplay.Hazards
             ballArt = ballSprite;
         }
 
+        public void SetManualFire() => manual = true;
+
         private void Start()
         {
             groundMask = 1 << PhysicsLayers.Ground;
             timer = interval + offset;
             flightSprite = Resources.Load<Sprite>("MocoRespiratorio/BolaMoco_Vuelo");
             stuckSprite = Resources.Load<Sprite>("MocoRespiratorio/BolaMoco_Impacto");
-            BuildGland();
+            if (!manual) BuildGland();
         }
 
         private void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
-            timer -= dt;
-            if (timer <= 0f)
+            if (!manual)
             {
-                timer = interval;
-                Fire();
+                timer -= dt;
+                if (timer <= 0f)
+                {
+                    timer = interval;
+                    Fire();
+                }
             }
             PlayerController player = PlayerController.Current;
             foreach (Ball b in balls) StepBall(b, player, dt);
@@ -141,6 +147,11 @@ namespace HealingKnight.Gameplay.Hazards
                 target = player.Position + Vector2.up * 0.6f + new Vector2(player.Motor.Velocity.x * 0.4f, 0f);
             else target = from + new Vector2(direction * 6f, -0.9f);
 
+            LaunchAt(from, target);
+        }
+
+        public void LaunchAt(Vector2 from, Vector2 target)
+        {
             float t = flightTime;
             Vector2 v = new Vector2((target.x - from.x) / t, (target.y - from.y + 0.5f * gravity * t * t) / t);
 

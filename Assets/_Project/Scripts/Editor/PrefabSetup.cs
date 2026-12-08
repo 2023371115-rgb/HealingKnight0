@@ -26,7 +26,7 @@ namespace HealingKnight.EditorTools
         public EnemyHealth Tenia, Proglotido, LombrizHuye, Flora;
         public EnemyHealth HPylori, Giardia, Rotavirus, Entamoeba, CDifficile, Oxiuro, SMutans;
         public EnemyHealth LombrizDelgado, LombrizGrueso;
-        public EnemyHealth Rinovirus, Polen, SAureus, Pertussis, Neumococo, Influenza, Tuberculosis;
+        public EnemyHealth Rinovirus, RinovirusJefe, Polen, SAureus, Pertussis, Neumococo, Influenza, Tuberculosis;
         public EnemyHealth Mucosidad, Inflamacion, Colmena, RabiaJefe, TosFerinaReina;
         public EnemyHealth SPyogenes, SarroJefe, AbscesoJefe, ToxoplasmaJefe;
         public EnemyHealth Poliovirus, Meningococo, Herpes, Rabia;
@@ -102,6 +102,7 @@ namespace HealingKnight.EditorTools
 
             // Sistema Respiratorio
             Rinovirus = Enemy("Virus_Rinovirus", data.Rinovirus, EnemyShape.Round);
+            RinovirusJefe = LoadOrBuild<EnemyHealth>($"{Folder}/Bosses/Rinovirus_Cornete.prefab", BuildRinovirusCornete);
             Polen = Enemy("Alergeno_Polen", data.Polen, EnemyShape.Pollen);
             SAureus = Enemy("Bacteria_SAureus", data.SAureus, EnemyShape.Cluster);
             Pertussis = Enemy("Bacteria_Pertussis", data.Pertussis, EnemyShape.Capsule);
@@ -1412,6 +1413,18 @@ namespace HealingKnight.EditorTools
                 SetupUtils.SetRef(flora, "body", floraBody);
                 SetupUtils.SetRefArray(flora, "variants", variants.ToArray());
             }
+            return root;
+        }
+
+        private GameObject BuildRinovirusCornete()
+        {
+            var root = new GameObject("Rinovirus_Cornete");
+            root.layer = PhysicsLayers.Enemy;
+            var health = root.AddComponent<EnemyHealth>();
+            SetupUtils.SetRef(health, "data", data.RinovirusJefe);
+            SetupUtils.SetRef(health, "effectivenessTable", data.Table);
+            SetHurtbox(root.AddComponent<Hurtbox>(), Vector2.zero, new Vector2(1.9f, 1.55f));
+            root.AddComponent<RinovirusCornete>();
             return root;
         }
 

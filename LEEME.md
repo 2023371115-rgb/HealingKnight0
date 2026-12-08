@@ -341,6 +341,7 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
 - **Estornudo** (`WindBlast`): una barra de comezón arriba de la pantalla se llena sola, y más rápido con cada polen vivo. Al llenarse avisa "¡A... a...!" y luego ¡ACHÚ!, y el aire te avienta hacia atrás.
   - Para que no te avienten, ponte entre los **pelos nasales** (`NasalHair`, arte `PeloNasal.png`) o detrás de un cornete.
 - Hay cuatro arenas; la segunda está dentro del estornudo y lleva mucho polen.
+- **Rinovirus del Cornete.** Es la última oleada de la Nariz. Salta su rebote bajo, cruza sobre el moco que deja y agáchate detrás del pliegue durante el estornudo. Cuando cae de la pared queda expuesto al antiviral.
 - **Seno maxilar (sinusitis):** al final, una subida en zigzag con el **moco que sube** detrás (`RisingFlood` con colores de
   moco). Arriba, la orilla del seno y una arena con lo que lo tapaba.
 

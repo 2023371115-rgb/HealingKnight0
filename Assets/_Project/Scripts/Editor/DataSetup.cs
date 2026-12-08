@@ -19,7 +19,7 @@ namespace HealingKnight.EditorTools
         public EnemyData HPyloriMadre, HPyloriUreasa, Anisakis, Bezoar;
         public EnemyData Tenia, TeniaSegmento, Proglotido, LombrizHuye, Flora;
         public EnemyData HPylori, Giardia, Rotavirus, Entamoeba, CDifficile, Oxiuro, SMutans, Lombriz;
-        public EnemyData Rinovirus, Polen, SAureus, Pertussis, Neumococo, Influenza, Tuberculosis;
+        public EnemyData Rinovirus, RinovirusJefe, Polen, SAureus, Pertussis, Neumococo, Influenza, Tuberculosis;
         public EnemyData Mucosidad, Inflamacion, Colmena, TosFerinaReina;
         public EnemyData SAureusCoco, OxiuroHuevo;
         public EnemyData Poliovirus, Meningococo, Herpes, Rabia, NeuronaHiperexcitada, RabiaJefe, RabiaVirion;
@@ -544,6 +544,19 @@ namespace HealingKnight.EditorTools
         private void CreateRespiratoryEnemies()
         {
             // Sistema Respiratorio: patógenos reales de cada zona (GDD 5.11: bacterias en grupo y virus que flotan y disparan).
+            RinovirusJefe = Enemy("Jefe_RinovirusCornete", e =>
+            {
+                e.displayName = "Rinovirus del Cornete";
+                e.threat = ThreatType.Virus;
+                e.biologia = "Minijefe de la Nariz. El estornudo lo desprende de la pared y lo deja expuesto.";
+                e.weaknesses.Add(new EnemyWeakness { medication = Antiviral, result = Effectiveness.Effective });
+                e.maxHealth = 120f;
+                e.knockbackResistance = 1f;
+                e.hurtStunTime = 0f;
+                e.linfocitoCharge = 4;
+                e.tint = new Color(0.72f, 0.25f, 0.9f);
+            });
+
             Rinovirus = Enemy("Virus_Rinovirus", e =>
             {
                 e.displayName = "Rinovirus (resfriado)";

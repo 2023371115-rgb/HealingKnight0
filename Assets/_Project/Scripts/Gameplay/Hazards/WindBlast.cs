@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.CameraSystem;
@@ -39,6 +40,9 @@ namespace HealingKnight.Gameplay.Hazards
         private Transform hud, hudFill;
         private Transform[] streaks;
         private bool explained, explainedUse;
+        private bool manualSneeze;
+
+        public event Action GustStarted;
 
         public void Configure(float from, float to, bool sneeze, EnemyData pollenData, float period, int dir, string warnText, string blastText)
         {
@@ -52,12 +56,45 @@ namespace HealingKnight.Gameplay.Hazards
             blastMessage = blastText;
         }
 
+        public void ConfigureEncounterSneeze(float from, float to)
+        {
+            Configure(from, to, false, null, interval, -1,
+                "NODO: ¡Va a estornudar! Agáchate detrás del cornete.",
+                "¡ACHÚ! El rinovirus cayó. ¡Antiviral!");
+            manualSneeze = true;
+        }
+
+        public void TriggerSneeze()
+        {
+            if (manualSneeze && state == State.Charging) StartWarning();
+        }
+
+        private bool Sneeze => useMeter || manualSneeze;
+
         private void Start() => timer = interval;
 
         /// <summary>¿Hay una ráfaga soplando ahora? (para que los pelos se doblen).</summary>
         public static int Blowing { get; private set; }
 
-        private void OnDisable() { if (state == State.Blowing) Blowing = Mathf.Max(0, Blowing - 1); }
+        private void OnDisable()
+        {
+            if (state == State.Blowing) Blowing = Mathf.Max(0, Blowing - 1);
+            state = State.Charging;
+            meter = 0f;
+            timer = interval;
+            if (hud != null) hud.gameObject.SetActive(false);
+            if (streaks != null)
+                foreach (Transform streak in streaks)
+                    if (streak != null) streak.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (hud != null) Destroy(hud.gameObject);
+            if (streaks != null)
+                foreach (Transform streak in streaks)
+                    if (streak != null) Destroy(streak.gameObject);
+        }
 
         private bool PlayerInside(PlayerController p) => p != null && p.Health.IsAlive && p.Position.x >= minX && p.Position.x <= maxX;
 
@@ -72,7 +109,7 @@ namespace HealingKnight.Gameplay.Hazards
             switch (state)
             {
                 case State.Charging:
-                    if (!inside) break;
+                    if (manualSneeze || !inside) break;
                     if (useMeter)
                     {
                         int count = 0;
@@ -96,10 +133,16 @@ namespace HealingKnight.Gameplay.Hazards
                         state = State.Blowing;
                         Blowing++;
                         timer = duration;
-                        if (!string.IsNullOrEmpty(blastMessage) && !explained) { explained = true; GameplayEvents.RaiseMessage(blastMessage); }
-                        Sfx.Effect(useMeter ? "Estornudo" : "Tos_Rafaga", 1f);
+                        if (!string.IsNullOrEmpty(blastMessage) && (manualSneeze || !explained))
+                        {
+                            explained = true;
+                            GameplayEvents.RaiseMessage(blastMessage);
+                        }
+                        Sfx.Effect(Sneeze ? "Estornudo" : "Tos_Rafaga", 1f);
                         Shake(0.3f, duration);
-                        BlowEverything(player);
+                        // En el encuentro el viento suelta al jefe y deja los escalones para aprovechar la apertura.
+                        if (!manualSneeze) BlowEverything(player);
+                        GustStarted?.Invoke();
                     }
                     break;
 
@@ -165,7 +208,7 @@ namespace HealingKnight.Gameplay.Hazards
             state = State.Warning;
             timer = warning;
             if (!string.IsNullOrEmpty(warnMessage)) GameplayEvents.RaiseMessage(warnMessage);
-            Sfx.Effect(useMeter ? "Estornudo_Aviso" : "Tos_Aviso", 0.8f);
+            Sfx.Effect(Sneeze ? "Estornudo_Aviso" : "Tos_Aviso", 0.8f);
             Shake(0.06f, warning);
         }
 
@@ -174,7 +217,7 @@ namespace HealingKnight.Gameplay.Hazards
             if (state != State.Blowing) return;
             PlayerController player = PlayerController.Current;
             if (!PlayerInside(player) || player.Motor == null) return;
-            if (WindAnchor.IsSheltered(player.Position)) return;
+            if (WindAnchor.IsSheltered(player.Position) && (!manualSneeze || player.IsCrouching)) return;
             float k = Mathf.Clamp01(timer / duration);
             float force = windSpeed * (0.4f + 0.6f * k);
             player.Motor.Body.position += new Vector2(direction * force * Time.fixedDeltaTime, 0f);

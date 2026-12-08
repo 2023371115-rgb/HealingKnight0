@@ -2137,7 +2137,8 @@ namespace HealingKnight.EditorTools
             // Arena final: el seno destapado suelta lo que tenía adentro.
             Arena("Arena_4_Senos", 203f, 14f, "¡Lo que tapaba el seno! S. aureus: Antibiótico. Polen: Antihistamínico.",
                 W(0.6f, E(prefabs.SAureus, data.SAureus, 2), E(prefabs.Rinovirus, data.Rinovirus, 1, SpawnSide.Left)),
-                W(1.0f, E(prefabs.Polen, data.Polen, 3, SpawnSide.Both), E(prefabs.SAureus, data.SAureus, 1)));
+                W(1.0f, E(prefabs.Polen, data.Polen, 3, SpawnSide.Both), E(prefabs.SAureus, data.SAureus, 1)),
+                W(1.0f, E(prefabs.RinovirusJefe, data.RinovirusJefe, 1)));
             Platform(206f, 2.4f, 2.4f);
             Platform(211f, 3.6f, 2.4f);
         }
