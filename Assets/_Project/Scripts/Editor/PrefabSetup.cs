@@ -2194,6 +2194,9 @@ namespace HealingKnight.EditorTools
             {
                 float ppu = normalTex.width / 3.4f;
                 drawn = SetupUtils.SpriteChild(visual.transform, "Dibujo", LoadArtSprite($"{artDir}/{artName}_Normal.png", ppu, bottom), Color.white, Vector3.zero, Vector2.one, 5);
+                foreach (SpriteRenderer shape in visual.GetComponentsInChildren<SpriteRenderer>(true))
+                    shape.enabled = shape == drawn;
+                renderers.Clear();
                 renderers.Add(drawn);
                 hurtArt = LoadArtSprite($"{artDir}/{artName}_Dano.png", ppu, bottom);
                 deadArt = LoadArtSprite($"{artDir}/{artName}_{(mucus ? "Disuelta" : "Desinflada")}.png", ppu, bottom);
