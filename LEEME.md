@@ -365,7 +365,7 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
 - **Bronquiolos con dos rutas:**
   - La de arriba es difícil y tiene oxígeno y una bomba.
   - La de abajo es fácil, pero está llena de CO₂.
-- Al final hay un **viaje en glóbulo rojo** por un capilar (arte `GloboRojo.png`). El glóbulo espera a que te subas.
+- Al final, un **paso fijo sobre el capilar** lleva a la salida.
 
 **Médula (588): la mecánica es SURFEAR el impulso nervioso por TRES FIBRAS** (`AxonSurf`).
 - **Surf:** te subes al impulso (un rayo que corre por el axón) en la fibra de abajo y vas pegado a él sobre un hueco
@@ -494,8 +494,8 @@ Los niveles largos tienen **puntos de regreso** invisibles (`CheckpointTrigger`)
   - Si se llena: **uveítis**. Todo se oscurece salvo un círculo, durante 6 s, y llegan herpes.
   - Escóndete agachado tras los pliegues (`HidingSpot`) o dentro de las **moscas volantes**.
   - El **punto ciego** (`BlindSpot`) es zona segura.
-  - **Vasos de la retina (nuevo):** dos huecos de sangre que se cruzan en **glóbulo rojo**, con un islote vigilado en
-    medio. En el glóbulo no te escondes: usa las moscas volantes que pasan.
+  - **Vasos de la retina:** dos pasos fijos sobre la sangre, con un islote vigilado en medio.
+    Usa las moscas volantes para esconderte.
 - **Jefe: Toxoplasma** (`ToxoplasmaBoss`).
   - Se esconde en quistes; el quiste donde está **late y se le asoman los ojos** (pista).
   - Si te acercas sin que te vea, lo **sorprendes**: se marea 3.5 s y le puedes pegar (antiparasitario).

@@ -2256,7 +2256,7 @@ namespace HealingKnight.EditorTools
         private void BuildPulmones()
         {
             // Rediseño (202 u): todo el pulmón RESPIRA (inhala te jala, exhala te empuja), O₂ que cura y CO₂ que asfixia,
-            // bronquiolos con dos rutas, la colmena y al final el viaje en glóbulo rojo por un capilar. Ver LEEME "Pulmones".
+            // bronquiolos con dos rutas, la colmena y un paso fijo sobre el capilar al final. Ver LEEME "Pulmones".
             LevelManager manager = BuildLevelBase(202f, new LevelStyle
             {
                 background = new Color(0.05f, 0.05f, 0.15f),
@@ -2352,12 +2352,9 @@ namespace HealingKnight.EditorTools
             Platform(179f, 4.2f, 3f);
             Checkpoint(185f);
 
-            // Capilar: el glóbulo rojo se lleva el oxígeno a la sangre... y a ti.
+            // Paso fijo sobre el capilar hacia la salida.
             BloodPit(187.5f, 8.5f);
-            Ride("GloboRojo", new Vector2(186.2f, FloorY + 0.5f), new Vector2(197.2f, FloorY + 0.5f), 2.6f, 2.4f,
-                MovingPlatform.Style.BloodCell, 0.6f,
-                "¡Súbete al GLÓBULO ROJO! En los alvéolos recoge el oxígeno y lo lleva por los capilares a todo el cuerpo.",
-                PrefabSetup.ArtByWidth($"{RespArt}/GloboRojo.png", 2.6f));
+            Platform(191.75f, FloorY + 0.02f, 8.7f);
 
             SetupUtils.SetString(manager, "completeMessage",
                 "NODO: Fórmula 2 enviada a Aurelis. Alerta: la infección avanza hacia el cerebro...");
@@ -2855,21 +2852,15 @@ namespace HealingKnight.EditorTools
             Beam(98f, 111f, 5.5f);
             WatcherAt(90f, 106f);
 
-            // Vasos de la retina (la red roja de la pintura): dos tramos de sangre que se cruzan en GLÓBULO ROJO,
-            // con un islote vigilado en medio. El glóbulo no te esconde: agáchate tras las moscas volantes o pásale
-            // por detrás al vigilante.
+            // Vasos de la retina: pasos fijos con un islote vigilado en medio.
             Checkpoint(112.5f);
-            Tip(113.2f, "VASOS", "VASOS de la retina: no caigas en la sangre. Cruza en un GLÓBULO ROJO... pero ahí no te escondes: usa las moscas volantes.", FloorY, Signpost.Kind.Warning);
-            Ride("GloboRojo", new Vector2(114.2f, FloorY + 0.5f), new Vector2(127.6f, FloorY + 0.5f), 2.4f, 2.4f,
-                MovingPlatform.Style.BloodCell, 0.6f,
-                "Un GLÓBULO ROJO: lleva oxígeno a la retina, que es de lo que más oxígeno gasta en el cuerpo.",
-                PrefabSetup.ArtByWidth($"{RespArt}/GloboRojo.png", 2.6f));
+            Tip(113.2f, "VASOS", "VASOS de la retina: cruza por los pasos fijos y usa las moscas volantes para esconderte.", FloorY, Signpost.Kind.Warning);
+            Platform(121.5f, FloorY + 0.02f, 13.2f);
             Beam(115f, 128f, 5f);
             Floater(121f, 0f, 2.2f, 7f);
             Cover(130f);
             WatcherAt(128.6f, 134f);
-            Ride("GloboRojo", new Vector2(133.7f, FloorY + 0.5f), new Vector2(147.1f, FloorY + 0.5f), 2.4f, 2.4f,
-                MovingPlatform.Style.BloodCell, 0.6f, null, PrefabSetup.ArtByWidth($"{RespArt}/GloboRojo.png", 2.6f));
+            Platform(141f, FloorY + 0.02f, 13.2f);
             Floater(139f, 0f, 2.5f, 7.5f);
             Floater(145f, 0f, 2f, 6f);
             WatcherAt(148.5f, 156f);
@@ -2998,15 +2989,6 @@ namespace HealingKnight.EditorTools
             go.AddComponent<HealPickup>().Configure(art.transform, 15f, 1, text);
         }
 
-        /// <summary>Viaje que espera a que te subas (glóbulo rojo o impulso nervioso).</summary>
-        private void Ride(string name, Vector2 from, Vector2 to, float speed, float width, MovingPlatform.Style style, float wave, string message, Sprite art)
-        {
-            GameObject go = Node(name, from.x, from.y);
-            var p = go.AddComponent<MovingPlatform>();
-            p.Configure(from, to, speed, 0f, width, art);
-            p.ConfigureRide(style, wave, message);
-        }
-
         /// <summary>
         /// Surf del impulso nervioso sobre un hueco [fromX, toX], por 'lanes' fibras paralelas (↑ ↓ cambia de fibra;
         /// la de abajo es por donde te subes). El dibujo es Art/Nervioso/Impulso.png; si existen Impulso01..NN.png, se
@@ -3030,7 +3012,7 @@ namespace HealingKnight.EditorTools
             return surf;
         }
 
-        /// <summary>Capilar: hueco lleno de sangre (rojo) que se cruza en un glóbulo rojo.</summary>
+        /// <summary>Capilar: hueco lleno de sangre bajo un paso fijo.</summary>
         private void BloodPit(float fromX, float width)
         {
             SetupUtils.SpriteChild(environment, "Sangre", PlaceholderArt.Square, new Color(0.45f, 0.02f, 0.08f, 0.95f),
