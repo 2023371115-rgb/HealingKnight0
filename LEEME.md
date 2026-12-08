@@ -745,7 +745,7 @@ Al desinfectar los cuatro sistemas ya no se acaba el juego: en el mapa del cuerp
 Paciente 000** (`BodyMapScreen.BuildFinalAlert`, se guarda `finalAlertSeen`) y se abre el jefe final (ver
 "Jefe final: Paciente 000" abajo). Al vencerlo sale **"¡PACIENTE 001: SANO!"** con las luces de los sistemas
 encendiéndose una por una y el botón **Créditos** (`BodyMapScreen.BuildEnding`, se guarda `finalEndingSeen`).
-Los créditos son el texto `BodyMapScreen.Credits`. Creador: **Edgar Tinajero** (idea, diseño, dirección, programación, arte, música y pruebas).
+Los créditos son el texto `BodyMapScreen.Credits`. Creador: **Alexander M.T** (idea, diseño, dirección, programación, arte, música y pruebas).
 
 **Controles guardados:** los cambios de teclas se guardan por acción y posición (`hk.controles2` en PlayerPrefs:
 "acción|posición|tecla"). Antes se guardaba el JSON de Unity, que busca por un id que cambia cada vez que le das Play,
