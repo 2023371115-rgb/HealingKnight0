@@ -15,7 +15,7 @@
 1. Abre el proyecto en Unity (6000.6.3f1). La primera vez tarda en importar.
 2. En la barra de menús: **Healing Knight → Crear proyecto base**.
    Crea los sprites de prueba, los datos (medicamentos, enemigos, sistemas), los prefabs y las escenas.
-   Se puede volver a ejecutar: **nunca sobrescribe** lo que ya existe.
+   Se puede volver a ejecutar para crear lo que falte. Conserva las escenas existentes y puede actualizar sus referencias a prefabs y sprites. El resumen indica cuántas escenas se crearon y enumera las escenas en las que se repararon referencias.
 3. Abre `Assets/_Project/Scenes/MainMenu.unity` y dale **Play**.
 4. Haz commit de todo lo que se generó, incluidos los archivos `.meta`.
 
@@ -1271,8 +1271,9 @@ su propio progreso (niveles, fórmulas, secretos, bestiario):
 - Esc / B regresa al menú. Cada fila muestra sistemas curados, niveles, patógenos vencidos y la última vez que se jugó.
 
 Los archivos están en `Application.persistentDataPath` (`healingknight_partida1.json` ... `_partida4.json`; la partida
-que se usa se recuerda con PlayerPrefs). El guardado viejo de una sola partida se pasa solo a la Partida 1.
-En el Editor, **Healing Knight → Borrar TODAS las partidas guardadas** las borra de golpe.
+que se usa se recuerda con PlayerPrefs). El guardado viejo de una sola partida se migra a la Partida 1 si está libre.
+Si la ranura ya está ocupada, o se borra o reinicia antes de migrar, el archivo viejo queda en la misma carpeta como
+`healingknight_save_anterior-*.json`. En el Editor, **Healing Knight → Borrar TODAS las partidas guardadas** también elimina esas copias.
 
 ## Música (ejemplos)
 

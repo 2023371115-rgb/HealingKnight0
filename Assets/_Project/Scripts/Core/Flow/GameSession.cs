@@ -168,11 +168,21 @@ namespace HealingKnight.Core.Flow
         }
 
         /// <summary>Empieza esa partida desde cero (borra lo que tuviera) y la deja activa.</summary>
-        public static void NewGame(int slot)
+        public static bool NewGame(int slot)
         {
-            SaveSystem.DeleteSlot(slot);
+            SaveData fresh;
+            try
+            {
+                fresh = SaveSystem.CreateNewSlot(SaveSystem.Folder, slot);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[GameSession] No se pudo crear la partida {slot}: {e.Message}");
+                return false;
+            }
             SelectSlot(slot);
-            SaveSystem.Write(Save);   // crea el archivo: la ranura ya cuenta como partida
+            save = fresh;
+            return true;
         }
 
         /// <summary>Borra una partida. Si era la activa, la sesión queda vacía.</summary>

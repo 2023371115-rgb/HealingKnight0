@@ -11,12 +11,13 @@ namespace HealingKnight.Core.Progression
     /// Guarda y carga el progreso como JSON en la carpeta de datos del usuario, con VARIAS PARTIDAS (ranuras):
     /// healingknight_partida1.json ... healingknight_partida4.json. Load/Write/Delete usan la partida ACTIVA
     /// (la última que elegiste; se recuerda con PlayerPrefs). El guardado viejo de una sola partida
-    /// (healingknight_save.json) se pasa solo a la partida 1.
+    /// (healingknight_save.json) se pasa a la partida 1 si está libre o se conserva como copia aparte.
     /// </summary>
     public static class SaveSystem
     {
         public const int SlotCount = 4;
         private const string OldFileName = "healingknight_save.json";
+        private const string ArchivedSavePrefix = "healingknight_save_anterior-";
         private const string SlotKey = "healingknight_partida";
         private static readonly object FileLock = new object();
 
@@ -44,7 +45,9 @@ namespace HealingKnight.Core.Progression
         public static string FilePath => SlotPath(ActiveSlot);
         public static string Folder => Application.persistentDataPath;
 
-        public static string SlotPath(int slot) => Path.Combine(Application.persistentDataPath, $"healingknight_partida{slot}.json");
+        public static string SlotPath(int slot) => SlotPath(Folder, slot);
+
+        private static string SlotPath(string folder, int slot) => Path.Combine(folder, $"healingknight_partida{slot}.json");
 
         public static bool SlotExists(int slot)
         {
@@ -93,7 +96,7 @@ namespace HealingKnight.Core.Progression
                 return TryRead(path) ?? TryRead(path + ".bak") ?? new SaveData();
         }
 
-        internal static void WriteFile(string path, SaveData data)
+        internal static void WriteFile(string path, SaveData data, bool keepPrevious = true)
         {
             lock (FileLock)
             {
@@ -107,7 +110,8 @@ namespace HealingKnight.Core.Progression
 
                 // Cada movimiento se hace en la misma carpeta. Si la segunda operación se interrumpe,
                 // la partida anterior sigue en .bak. Una copia dañada nunca reemplaza el respaldo.
-                if (ReadCandidate(path) != null)
+                if (!keepPrevious) File.Delete(backup);
+                if (keepPrevious && ReadCandidate(path) != null)
                 {
                     File.Delete(backup);
                     File.Move(path, backup);
@@ -154,17 +158,34 @@ namespace HealingKnight.Core.Progression
         {
             try
             {
-                string path = SlotPath(slot);
-                lock (FileLock)
-                {
-                    File.Delete(path + ".tmp");
-                    File.Delete(path + ".bak");
-                    File.Delete(path);
-                }
+                DeleteSlotFiles(Folder, slot);
             }
             catch (Exception e)
             {
                 Debug.LogError($"[SaveSystem] No se pudo borrar la partida {slot}: {e.Message}");
+            }
+        }
+
+        internal static void DeleteSlotFiles(string folder, int slot)
+        {
+            lock (FileLock)
+            {
+                if (slot == 1) MigrateOldSave(folder, archive: true);
+                string path = SlotPath(folder, slot);
+                File.Delete(path + ".tmp");
+                File.Delete(path + ".bak");
+                File.Delete(path);
+            }
+        }
+
+        internal static SaveData CreateNewSlot(string folder, int slot)
+        {
+            lock (FileLock)
+            {
+                if (slot == 1) MigrateOldSave(folder, archive: true);
+                var fresh = new SaveData();
+                WriteFile(SlotPath(folder, slot), fresh, keepPrevious: false);
+                return fresh;
             }
         }
 
@@ -175,6 +196,8 @@ namespace HealingKnight.Core.Progression
             {
                 string old = Path.Combine(Application.persistentDataPath, OldFileName);
                 if (File.Exists(old)) File.Delete(old);
+                foreach (string archive in Directory.GetFiles(Folder, ArchivedSavePrefix + "*.json"))
+                    File.Delete(archive);
             }
             catch (Exception e)
             {
@@ -182,24 +205,36 @@ namespace HealingKnight.Core.Progression
             }
         }
 
-        /// <summary>El guardado de antes (una sola partida) pasa a ser la partida 1, si esa está libre.</summary>
+        /// <summary>El guardado anterior se migra a la partida 1 o se archiva si ya está ocupada.</summary>
         private static void MigrateOldSave()
         {
             try
             {
-                string old = Path.Combine(Application.persistentDataPath, OldFileName);
-                if (!File.Exists(old)) return;
-                string first = SlotPath(1);
-                lock (FileLock)
-                {
-                    if (File.Exists(first) || File.Exists(first + ".bak") || !File.Exists(old)) return;
-                    File.Move(old, first);
-                }
-                Debug.Log("[SaveSystem] El guardado anterior ahora es la Partida 1.");
+                MigrateOldSave(Folder);
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[SaveSystem] No se pudo pasar el guardado viejo a la partida 1: {e.Message}");
+                Debug.LogWarning($"[SaveSystem] No se pudo migrar el guardado anterior: {e.Message}");
+            }
+        }
+
+        internal static void MigrateOldSave(string folder, bool archive = false)
+        {
+            lock (FileLock)
+            {
+                string old = Path.Combine(folder, OldFileName);
+                if (!File.Exists(old)) return;
+                string first = SlotPath(folder, 1);
+                // Al borrar o iniciar desde cero, conserva el original fuera de las ranuras.
+                if (archive || File.Exists(first) || File.Exists(first + ".bak"))
+                {
+                    string copy = Path.Combine(folder, ArchivedSavePrefix + Guid.NewGuid().ToString("N") + ".json");
+                    File.Move(old, copy);
+                    Debug.Log($"[SaveSystem] Guardado anterior archivado en {copy}");
+                    return;
+                }
+                File.Move(old, first);
+                Debug.Log("[SaveSystem] El guardado anterior ahora es la Partida 1.");
             }
         }
     }

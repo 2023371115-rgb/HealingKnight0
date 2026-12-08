@@ -26,7 +26,7 @@ namespace HealingKnight.EditorTools
         }
 
         /// <summary>Regresa cuántos archivos cambió (y en 'refs' cuántas referencias).</summary>
-        public static int Repair(out int refs)
+        public static int Repair(out int refs, ISet<string> repairedScenes = null)
         {
             refs = 0;
             int files = 0;
@@ -51,6 +51,7 @@ namespace HealingKnight.EditorTools
                 });
                 if (fixedHere == 0) continue;
                 File.WriteAllText(path, result);
+                if (Path.GetExtension(path) == ".unity") repairedScenes?.Add(path);
                 refs += fixedHere;
                 files++;
                 Debug.Log($"[Healing Knight] {fixedHere} dibujos perdidos reparados en {path}");

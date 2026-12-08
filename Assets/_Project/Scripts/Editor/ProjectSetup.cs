@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using HealingKnight.Core.Progression;
 using UnityEditor;
@@ -10,7 +11,7 @@ namespace HealingKnight.EditorTools
     /// Menú "Healing Knight" del Editor.
     /// "Crear proyecto base" genera (solo lo que falte): sprites placeholder, datos (medicamentos,
     /// tabla de efectividad, enemigos, sistemas y niveles), prefabs y escenas. Se puede volver a ejecutar
-    /// sin perder cambios: nunca sobrescribe un asset que ya existe.
+    /// para completar lo que falte y reparar referencias de prefabs y sprites en los assets existentes.
     /// </summary>
     public static class ProjectSetup
     {
@@ -44,15 +45,18 @@ namespace HealingKnight.EditorTools
 
                 EditorUtility.DisplayProgressBar("Healing Knight", "Creando Sprite Atlas...", 0.95f);
                 AtlasSetup.CreateAll();
-                PrefabRefRepair.Repair(out int prefabRefs, out int prefabLost);   // escenas que apuntaban a prefabs que se volvieron a crear
-                SpriteRefRepair.Repair(out int spriteRefs);   // dibujos que quedaron "Missing" al reimportar (cápsula, rieles)
+                var repairedScenes = new SortedSet<string>(System.StringComparer.Ordinal);
+                PrefabRefRepair.Repair(out _, out int prefabLost, repairedScenes);
+                SpriteRefRepair.Repair(out _, repairedScenes);
 
                 EditorSceneManager.OpenScene(SceneSetup.MainMenuPath);
 
                 var summary = new StringBuilder("Proyecto base listo.\n\n");
-                summary.AppendLine(scenes.Created.Count > 0
-                    ? $"Escenas nuevas: {scenes.Created.Count}"
-                    : "Las escenas ya existían (no se tocaron).");
+                summary.AppendLine($"Escenas nuevas: {scenes.Created.Count}");
+                summary.AppendLine($"Escenas con referencias reparadas: {repairedScenes.Count}");
+                foreach (string path in repairedScenes) summary.AppendLine($"- {path}");
+                if (prefabLost > 0)
+                    summary.AppendLine($"Referencias a prefabs pendientes: {prefabLost} (ver la consola).");
                 summary.AppendLine("\nAbre MainMenu y dale Play, o abre Sandbox para probar mecánicas.");
                 if (interactive) EditorUtility.DisplayDialog("Healing Knight", summary.ToString(), "Va");
                 else Debug.Log("[Healing Knight] " + summary);

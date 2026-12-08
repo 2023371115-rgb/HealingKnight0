@@ -403,7 +403,10 @@ namespace HealingKnight.UI
 
         private void StartSlot(int slot, bool fresh)
         {
-            if (fresh) GameSession.NewGame(slot);
+            if (fresh)
+            {
+                if (!GameSession.NewGame(slot)) return;
+            }
             else GameSession.SelectSlot(slot);
             slotsRoot.SetActive(false);
             OnPlay();

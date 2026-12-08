@@ -35,7 +35,7 @@ namespace HealingKnight.EditorTools
         }
 
         /// <summary>Repara escenas y datos de Assets/_Project. Regresa cuántos archivos cambió.</summary>
-        public static int Repair(out int refs, out int lost)
+        public static int Repair(out int refs, out int lost, ISet<string> repairedScenes = null)
         {
             refs = 0;
             lost = 0;
@@ -75,6 +75,7 @@ namespace HealingKnight.EditorTools
                 lost += unresolved.Count;
                 if (changed == 0) continue;
                 File.WriteAllText(path, result);
+                if (Path.GetExtension(path) == ".unity") repairedScenes?.Add(path);
                 refs += changed;
                 files++;
                 if (path == openScene) touchedOpen = true;

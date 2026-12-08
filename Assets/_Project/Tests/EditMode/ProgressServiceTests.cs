@@ -49,6 +49,43 @@ namespace HealingKnight.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Guardado_ElProgresoAnteriorNoReapareceDespuesDeBorrarOEmpezarDeCero(bool nuevaPartida)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "healing-knight-test-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string old = Path.Combine(folder, "healingknight_save.json");
+                string slot = Path.Combine(folder, "healingknight_partida1.json");
+                var legacy = new SaveData();
+                legacy.MarkLevelCompleted("estomago");
+                SaveSystem.WriteFile(old, legacy);
+                var existing = new SaveData();
+                existing.MarkLevelCompleted("intestino");
+                SaveSystem.WriteFile(slot, existing);
+                SaveSystem.WriteFile(slot, existing); // también hay un respaldo de la ranura
+
+                if (nuevaPartida)
+                    SaveSystem.CreateNewSlot(folder, 1);
+                else
+                    SaveSystem.DeleteSlotFiles(folder, 1);
+
+                SaveSystem.MigrateOldSave(folder); // el menú vuelve a consultar las partidas
+                Assert.AreEqual(nuevaPartida, File.Exists(slot));
+                Assert.IsFalse(File.Exists(slot + ".bak"));
+                Assert.IsEmpty(SaveSystem.ReadFile(slot).completedLevels);
+                string[] archives = Directory.GetFiles(folder, "healingknight_save_anterior-*.json");
+                Assert.AreEqual(1, archives.Length);
+                Assert.IsTrue(SaveSystem.ReadFile(archives[0]).IsLevelCompleted("estomago"));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
         private T Make<T>() where T : ScriptableObject
         {
             T obj = ScriptableObject.CreateInstance<T>();
