@@ -123,7 +123,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.PertussisQueenBoss
   bossName: REINA DE LA TOS FERINA
-  introMessage: "NODO: \xA1La reina de la tos ferina! Cuando se infle, prep\xE1rate: sus toses mandan ondas por el piso. SALTA."
+  introMessage: "NODO: Salta las ondas bajas. Si ves una franja \xE1mbar, baja de la plataforma."
   phase2Message: "NODO: Est\xE1 llamando a m\xE1s bacterias. Antibi\xF3tico a todas."
   phase3Message: "NODO: \xA1Ataque de tos! Ahora tambi\xE9n escupe moco."
   defeatMessage: "NODO: Reina eliminada. Los cilios vuelven a moverse: el paso a los pulmones est\xE1 libre."
@@ -148,6 +148,8 @@ MonoBehaviour:
   coughSprite: {fileID: 21300000, guid: ec40913948a30b343b8e25f4a9f27f45, type: 3}
   hurtSprite: {fileID: 21300000, guid: c85c27c2bbeff5747b64125ad6b549bf, type: 3}
   deadSprite: {fileID: 21300000, guid: 320835b029d9d9a49b7459d0ad52acb1, type: 3}
+  highInhaleSprite: {fileID: 21300000, guid: 985a44f21c6648b2931da6e5ae44a996, type: 3}
+  recoverSprite: {fileID: 21300000, guid: a06005184ca9436ca24eef93a5487920, type: 3}
 --- !u!1 &7082131784455189600
 GameObject:
   m_ObjectHideFlags: 0

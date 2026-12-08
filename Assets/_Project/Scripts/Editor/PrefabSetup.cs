@@ -1574,6 +1574,8 @@ namespace HealingKnight.EditorTools
                 SetupUtils.SetRef(boss, "art", (SpriteRenderer)body[0]);
                 SetupUtils.SetRef(boss, "idleSprite", art);
                 SetupUtils.SetRef(boss, "inflateSprite", P("Infla"));
+                SetupUtils.SetRef(boss, "highInhaleSprite", P("ChorroAlto"));
+                SetupUtils.SetRef(boss, "recoverSprite", P("Jadeo"));
                 SetupUtils.SetRef(boss, "coughSprite", P("Tose"));
                 SetupUtils.SetRef(boss, "hurtSprite", P("Dano"));
                 SetupUtils.SetRef(boss, "deadSprite", P("Derrotada"));

@@ -19,6 +19,7 @@ namespace HealingKnight.Gameplay.Enemies
     ///  - Camina hacia ti despacio.
     ///  - TOS EN RÁFAGA: se infla (aviso, 1 s) y tose 3 veces; cada tos manda una ONDA por el piso hacia los dos
     ///    lados (sáltala) y un soplido que te empuja si estás cerca y en el suelo.
+    ///  - TOS ALTA: una franja ámbar avisa el golpe sobre la plataforma central. Tras toser, jadea.
     ///  - Fase 2 (60 %): además llama a 2 bacterias de tos ferina.
     ///  - Fase 3 (30 %): cada tos también escupe gotitas de moco en arco, y tose 4 veces.
     /// Se trata con antibiótico. La vida la maneja EnemyHealth.
@@ -26,10 +27,13 @@ namespace HealingKnight.Gameplay.Enemies
     [RequireComponent(typeof(EnemyHealth))]
     public class PertussisQueenBoss : MonoBehaviour
     {
-        private enum State { Intro, Walk, Inhale, Cough, Summon, Dead }
+        private enum State { Intro, Walk, Inhale, Cough, HighInhale, HighCough, Recover, Summon, Dead }
+
+        private const float HighCoughHeight = 4.35f;
+        private const float HighCoughThickness = 0.85f;
 
         [SerializeField] private string bossName = "REINA DE LA TOS FERINA";
-        [SerializeField, TextArea] private string introMessage = "NODO: ¡La reina de la tos ferina! Cuando se infle, prepárate: sus toses mandan ondas por el piso. SALTA.";
+        [SerializeField, TextArea] private string introMessage = "NODO: ¡La reina de la tos ferina! Salta las ondas bajas. Si ves una franja ámbar, baja de la plataforma.";
         [SerializeField, TextArea] private string phase2Message = "NODO: Está llamando a más bacterias. Antibiótico a todas.";
         [SerializeField, TextArea] private string phase3Message = "NODO: ¡Ataque de tos! Ahora también escupe moco.";
         [SerializeField, TextArea] private string defeatMessage = "NODO: Reina eliminada. Los cilios vuelven a moverse: el paso a los pulmones está libre.";
@@ -51,7 +55,11 @@ namespace HealingKnight.Gameplay.Enemies
         [Header("Dibujo (opcional): poses")]
         [SerializeField] private SpriteRenderer art;
         [SerializeField] private Sprite idleSprite, inflateSprite, coughSprite, hurtSprite, deadSprite;
+        [SerializeField] private Sprite highInhaleSprite, recoverSprite;
         private float hurtTimer;
+        private SpriteRenderer highCoughBand;
+        private Rect highCoughArea;
+        private bool highCoughHit;
 
         private class CoughWave { public Transform root; public float x; public int dir; public bool hit, alive; }
 
@@ -67,7 +75,12 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void Awake() => health = GetComponent<EnemyHealth>();
         private void OnEnable() { health.Died += OnDied; health.Hit += OnHit; }
-        private void OnDisable() { health.Died -= OnDied; health.Hit -= OnHit; }
+        private void OnDisable()
+        {
+            health.Died -= OnDied;
+            health.Hit -= OnHit;
+            if (highCoughBand != null) highCoughBand.gameObject.SetActive(false);
+        }
 
         private void OnHit(DamageInfo info, HitResult result) => hurtTimer = 0.25f;
 
@@ -76,9 +89,12 @@ namespace HealingKnight.Gameplay.Enemies
             if (art == null) return;
             hurtTimer -= Time.deltaTime;
             Sprite s = state == State.Dead ? deadSprite
+                : state == State.HighInhale ? highInhaleSprite
+                : state == State.HighCough ? coughSprite
+                : state == State.Recover ? recoverSprite
                 : hurtTimer > 0f ? hurtSprite
                 : state == State.Inhale || state == State.Summon ? inflateSprite
-                : state == State.Cough && timer > 0.35f ? coughSprite
+                : state == State.Cough && (coughsLeft == 0 || timer > 0.35f) ? coughSprite
                 : idleSprite;
             if (s == null) s = idleSprite;
             if (s != null && art.sprite != s) art.sprite = s;
@@ -87,6 +103,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void OnDestroy()
         {
             if (state != State.Dead) GameplayEvents.RaiseBossEnded();
+            if (highCoughBand != null) Destroy(highCoughBand.gameObject);
             pool?.Clear();
             foreach (EnemyHealth m in minions) if (m != null) Destroy(m.gameObject);
             foreach (CoughWave w in waves) if (w.root != null) Destroy(w.root.gameObject);
@@ -105,7 +122,6 @@ namespace HealingKnight.Gameplay.Enemies
         {
             float dt = Time.deltaTime;
             UpdateWaves(dt);
-            UpdateArt();
             if (state == State.Dead) return;
             if (contactCooldown > 0f) contactCooldown -= dt;
 
@@ -137,6 +153,7 @@ namespace HealingKnight.Gameplay.Enemies
                         cycles++;
                         minions.RemoveAll(m => m == null || !m.IsAlive);
                         if (phase >= 2 && cycles % 3 == 0 && minions.Count < 3) { state = State.Summon; timer = 0.8f; }
+                        else if (cycles % 2 == 0) BeginHighInhale();
                         else { state = State.Inhale; timer = 1f; Sfx.EffectAt("Tos_Inhala", transform.position); }
                     }
                     break;
@@ -150,11 +167,42 @@ namespace HealingKnight.Gameplay.Enemies
                     inflate = 0.6f;
                     if (timer <= 0f)
                     {
-                        CoughOnce(player, phase);
-                        coughsLeft--;
-                        timer = 0.75f;
-                        if (coughsLeft <= 0) BeginWalk();
+                        if (coughsLeft <= 0) BeginRecovery();
+                        else
+                        {
+                            CoughOnce(player, phase);
+                            coughsLeft--;
+                            timer = coughsLeft > 0 ? 0.75f : 0.4f;
+                        }
                     }
+                    break;
+
+                case State.HighInhale:
+                    inflate = 0.45f * (1f - Mathf.Clamp01(timer / 0.9f));
+                    highCoughBand.gameObject.SetActive(true);
+                    highCoughBand.color = new Color(1f, 0.64f, 0.25f, 0.26f + 0.20f * Mathf.Abs(Mathf.Sin(timer * 14f)));
+                    if (timer <= 0f)
+                    {
+                        state = State.HighCough;
+                        timer = 0.24f;
+                        highCoughHit = false;
+                        highCoughBand.color = new Color(1f, 0.86f, 0.60f, 0.85f);
+                        Sfx.EffectAt("Tos_Fuerte", transform.position, 1f);
+                        TryHighCoughHit(player);
+                    }
+                    break;
+
+                case State.HighCough:
+                    if (timer <= 0f) BeginRecovery();
+                    else
+                    {
+                        highCoughBand.gameObject.SetActive(true);
+                        TryHighCoughHit(player);
+                    }
+                    break;
+
+                case State.Recover:
+                    if (timer <= 0f) BeginWalk();
                     break;
 
                 case State.Summon:
@@ -163,6 +211,7 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
             }
 
+            UpdateArt();
             if (visual != null)
             {
                 float bob = state == State.Walk ? Mathf.Abs(Mathf.Sin(Time.time * 6f)) * 0.08f : 0f;
@@ -172,6 +221,43 @@ namespace HealingKnight.Gameplay.Enemies
             }
             if (mouth != null) mouth.localScale = new Vector3(1f, state == State.Cough ? 1f + Mathf.Clamp01(timer / 0.75f) * 1.5f : 0.4f + inflate * 0.4f, 1f);
             TryContact(player);
+        }
+
+        private void BeginHighInhale()
+        {
+            state = State.HighInhale;
+            timer = 0.9f;
+            float left = WalkableArea.MinX;
+            float width = WalkableArea.MaxX - left;
+            float bottom = floorY + HighCoughHeight - HighCoughThickness * 0.5f;
+            highCoughArea = new Rect(left, bottom, width, HighCoughThickness);
+            if (highCoughBand == null)
+                highCoughBand = CodeSprites.Add(transform, CodeSprites.Square, Color.clear, 42, Vector2.zero, Vector2.one, "Franja de tos alta");
+            highCoughBand.transform.position = highCoughArea.center;
+            highCoughBand.transform.localScale = new Vector3(width, HighCoughThickness, 1f);
+            // La franja se queda en la arena aunque la reina mire al otro lado.
+            highCoughBand.transform.SetParent(null, true);
+            highCoughBand.color = new Color(1f, 0.64f, 0.25f, 0.26f);
+            highCoughBand.gameObject.SetActive(true);
+            Sfx.EffectAt("Tos_Inhala", transform.position);
+        }
+
+        private void TryHighCoughHit(PlayerController player)
+        {
+            if (highCoughHit || player == null) return;
+            Hurtbox box = player.GetComponent<Hurtbox>();
+            if (box == null || !box.IsAlive || !box.OverlapsRect(highCoughArea)) return;
+            highCoughHit = true;
+            DamageInfo info = DamageInfo.Create(waveDamage, DamageKind.Contact, Team.Enemy, transform.position);
+            info.knockback = 6f;
+            box.Damageable.ApplyDamage(info);
+        }
+
+        private void BeginRecovery()
+        {
+            if (highCoughBand != null) highCoughBand.gameObject.SetActive(false);
+            state = State.Recover;
+            timer = 0.85f;
         }
 
         private void BeginWalk()
@@ -298,6 +384,8 @@ namespace HealingKnight.Gameplay.Enemies
         private void OnDied(EnemyHealth _)
         {
             state = State.Dead;
+            if (highCoughBand != null) highCoughBand.gameObject.SetActive(false);
+            UpdateArt();
             foreach (EnemyHealth m in minions) if (m != null) m.Kill();
             minions.Clear();
             GameplayEvents.RaiseBossEnded();
