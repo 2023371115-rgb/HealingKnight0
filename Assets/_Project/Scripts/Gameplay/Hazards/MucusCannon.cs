@@ -14,7 +14,7 @@ namespace HealingKnight.Gameplay.Hazards
     /// - Si una bola te pega, se te embarra: un poco de daño y te frena.
     /// - Si cae al piso (o a una plataforma), se queda pegada un rato y SIRVE DE PLATAFORMA (pegajosa: te frena un poco).
     /// - Apunta hacia donde estás si te tiene a tiro; si no, lanza hacia el frente.
-    /// Se dibuja por código (o con los sprites 'glandArt' y 'ballArt').
+    /// Usa un sprite redondo en vuelo y otro para el moco pegado. 'ballArt' es el dibujo de respaldo.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public class MucusCannon : MonoBehaviour
@@ -35,7 +35,7 @@ namespace HealingKnight.Gameplay.Hazards
 
         private class Ball
         {
-            public Transform root, art;
+            public Transform root, flightArt, stuckArt;
             public BoxCollider2D floor;
             public Vector2 velocity;
             public float life;
@@ -66,6 +66,7 @@ namespace HealingKnight.Gameplay.Hazards
         }
         private float timer;
         private Transform glandVisual;
+        private Sprite flightSprite, stuckSprite;
         private int groundMask;
 
         public void Configure(float period, float startOffset, int facing, Sprite glandSprite, Sprite ballSprite)
@@ -81,6 +82,8 @@ namespace HealingKnight.Gameplay.Hazards
         {
             groundMask = 1 << PhysicsLayers.Ground;
             timer = interval + offset;
+            flightSprite = Resources.Load<Sprite>("MocoRespiratorio/BolaMoco_Vuelo");
+            stuckSprite = Resources.Load<Sprite>("MocoRespiratorio/BolaMoco_Impacto");
             BuildGland();
         }
 
@@ -142,15 +145,16 @@ namespace HealingKnight.Gameplay.Hazards
             Vector2 v = new Vector2((target.x - from.x) / t, (target.y - from.y + 0.5f * gravity * t * t) / t);
 
             Ball b = balls.Find(x => !x.flying && !x.stuck) ?? Create();
-            b.root.gameObject.SetActive(true);
             b.root.position = from;
             b.velocity = v;
             b.flying = true;
             b.stuck = false;
             b.life = 0f;
             b.floor.enabled = false;
-            b.art.localScale = Vector3.one;
-            b.art.localRotation = Quaternion.identity;
+            b.flightArt.localRotation = Quaternion.identity;
+            b.flightArt.gameObject.SetActive(true);
+            b.stuckArt.gameObject.SetActive(false);
+            b.root.gameObject.SetActive(true);
             Sfx.EffectAt("Moco_Dispara", from, 0.7f);
         }
 
@@ -161,7 +165,7 @@ namespace HealingKnight.Gameplay.Hazards
                 Vector2 p = b.root.position;
                 b.velocity.y -= gravity * dt;
                 Vector2 next = p + b.velocity * dt;
-                b.art.Rotate(0f, 0f, -b.velocity.x * 40f * dt);
+                b.flightArt.Rotate(0f, 0f, -b.velocity.x * 40f * dt);
 
                 // ¿Le pegó al jugador?
                 if (player != null && player.Health.IsAlive && Vector2.Distance(next, player.Position + Vector2.up * 0.9f) < 0.85f)
@@ -170,6 +174,7 @@ namespace HealingKnight.Gameplay.Hazards
                     info.knockback = 3f;
                     player.Health.ApplyDamage(info);
                     player.ApplySlow(0.5f, 1.6f);
+                    Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, next, mucus, 8);
                     Pop(b);
                     return;
                 }
@@ -183,8 +188,10 @@ namespace HealingKnight.Gameplay.Hazards
                     b.life = stickTime;
                     b.root.position = hit.point + Vector2.up * 0.02f;
                     b.floor.enabled = true;
-                    b.art.localRotation = Quaternion.identity;
-                    b.art.localScale = ballArt != null ? new Vector3(1.6f, 1.1f, 1f) : new Vector3(1.6f, 0.7f, 1f);
+                    b.flightArt.gameObject.SetActive(false);
+                    b.stuckArt.localScale = new Vector3(1.12f, 0.7f, 1f);
+                    b.stuckArt.gameObject.SetActive(true);
+                    Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, hit.point, mucus, 8);
                     Sfx.EffectAt("Moco_Splat", hit.point, 0.6f);
                     return;
                 }
@@ -204,7 +211,8 @@ namespace HealingKnight.Gameplay.Hazards
                 if (Mathf.Abs(feet.x - top.x) < 0.8f && Mathf.Abs(feet.y - top.y) < 0.2f) player.ApplySlow(0.75f, 0.2f);
             }
             float s = b.life < 0.6f ? Mathf.Max(0.05f, b.life / 0.6f) : 1f;
-            b.art.localScale = new Vector3(1.6f * s, (ballArt != null ? 1.1f : 0.7f) * s, 1f);
+            float settle = Mathf.Clamp01((stickTime - b.life) / 0.16f);
+            b.stuckArt.localScale = new Vector3(Mathf.Lerp(1.12f, 1f, settle) * s, Mathf.Lerp(0.7f, 1f, settle) * s, 1f);
             if (b.life <= 0f) Pop(b);
         }
 
@@ -229,20 +237,32 @@ namespace HealingKnight.Gameplay.Hazards
             eff.surfaceArc = 160f;
             box.enabled = false;
 
-            var art = new GameObject("Dibujo").transform;
-            art.SetParent(root.transform, false);
-            art.localPosition = new Vector3(0f, 0.2f, 0f);
-            if (ballArt != null) CodeSprites.Art(art, ballArt, 0.8f, 25, Vector2.zero);
-            else
-            {
-                Sprite c = CodeSprites.Circle;
-                CodeSprites.Add(art, c, outline, 24, Vector2.zero, new Vector2(0.82f, 0.78f));
-                CodeSprites.Add(art, c, mucus, 25, Vector2.zero, new Vector2(0.7f, 0.66f));
-                CodeSprites.Add(art, c, new Color(1f, 1f, 0.85f, 0.85f), 26, new Vector2(-0.14f, 0.14f), new Vector2(0.2f, 0.12f));
-            }
-            var b = new Ball { root = root.transform, art = art, floor = box };
+            Transform flightArt = BuildBallArt(root.transform, "Moco en vuelo", flightSprite, 0.8f, 0.78f, 0.2f);
+            Transform stuckArt = BuildBallArt(root.transform, "Moco pegado", stuckSprite != null ? stuckSprite : ballArt,
+                1.3f, 0.38f, 0.2f);
+            var b = new Ball { root = root.transform, flightArt = flightArt, stuckArt = stuckArt, floor = box };
             balls.Add(b);
             return b;
+        }
+
+        private Transform BuildBallArt(Transform parent, string label, Sprite sprite, float width, float height, float y)
+        {
+            var art = new GameObject(label).transform;
+            art.SetParent(parent, false);
+            art.localPosition = new Vector3(0f, y, 0f);
+            if (sprite != null)
+            {
+                CodeSprites.Art(art, sprite, width, 25, Vector2.zero);
+            }
+            else
+            {
+                Sprite circle = CodeSprites.Circle;
+                CodeSprites.Add(art, circle, outline, 24, Vector2.zero, new Vector2(width, height));
+                CodeSprites.Add(art, circle, mucus, 25, Vector2.zero, new Vector2(width * 0.85f, height * 0.85f));
+                CodeSprites.Add(art, circle, new Color(1f, 1f, 0.85f, 0.85f), 26,
+                    new Vector2(-width * 0.18f, height * 0.18f), new Vector2(width * 0.25f, height * 0.15f));
+            }
+            return art;
         }
 
         private void BuildGland()
