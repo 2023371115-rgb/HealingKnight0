@@ -45,6 +45,7 @@ namespace HealingKnight.UI
         private float scorePunch, livesPunch, bombPunch, chipPunch, hurt, heartBeat;
         private bool flying, shieldBroken, hurtShown;
 
+        private static float MedicationY => MobileInput.Enabled ? -155f : -205f;
         public RectTransform Root => root;
 
         public static PlayerPanel Create(Transform canvas)
@@ -105,6 +106,7 @@ namespace HealingKnight.UI
             var row = new GameObject("Medicamentos", typeof(RectTransform));
             row.transform.SetParent(root, false);
             chipsRow = (RectTransform)row.transform;
+            if (HealingKnight.Gameplay.Player.MobileInput.Enabled) row.SetActive(false);
             Put(chipsRow, new Vector2(0f, -158f), new Vector2(Width, 56f), new Vector2(0f, 0.5f));
             keyPrev = KeyTag(chipsRow, "TeclaAnterior", out keyPrevText);
             keyNext = KeyTag(chipsRow, "TeclaSiguiente", out keyNextText);
@@ -112,7 +114,7 @@ namespace HealingKnight.UI
             // Placa con el nombre del medicamento, cómo dispara y si es regional.
             plateFill = CartoonUI.Blob(root, "NombreMedicamento", Dark, new Vector2(240f, 38f), 5f, 1f, true, false);
             plate = (RectTransform)plateFill.transform.parent;
-            Put(plate, new Vector2(0f, -205f), new Vector2(240f, 38f), new Vector2(0f, 0.5f));
+            Put(plate, new Vector2(0f, MedicationY), new Vector2(240f, 38f), new Vector2(0f, 0.5f));
             medName = CartoonUI.Text(plateFill.transform, "", 24f, CartoonUI.Cream, true, TextAlignmentOptions.Midline, 0.2f);
             UIFactory.Stretch(medName.rectTransform, 0f);
             Image trait = CartoonUI.Blob(root, "ComoDispara", CartoonUI.Yellow, new Vector2(120f, 32f), 4f, 1f, false, true);
@@ -281,10 +283,10 @@ namespace HealingKnight.UI
 
             // Placa: "[2] ANTIBIÓTICO" + RÁPIDO (+ REGIONAL).
             int index = player != null && player.Shooter != null ? player.Shooter.SelectedIndex + 1 : 0;
-            medName.text = m == null ? "SIN MEDICAMENTOS" : (index > 0 ? $"<size=70%>{index}</size>  " : "") + m.displayName.ToUpperInvariant();
+            medName.text = m == null ? "SIN MEDICAMENTOS" : (index > 0 && !MobileInput.Enabled ? $"<size=70%>{index}</size>  " : "") + m.displayName.ToUpperInvariant();
             medName.color = Color.Lerp(c, Color.white, 0.3f);
             float nameW = Mathf.Clamp(medName.GetPreferredValues(medName.text, 2000f, 40f).x + 34f, 120f, 330f);
-            Put(plate, new Vector2(0f, -205f), new Vector2(nameW, 38f), new Vector2(0f, 0.5f));
+            Put(plate, new Vector2(0f, MedicationY), new Vector2(nameW, 38f), new Vector2(0f, 0.5f));
             float x = nameW + 8f;
             bool hasTrait = m != null && !string.IsNullOrEmpty(m.trait);
             traitPill.gameObject.SetActive(hasTrait);
@@ -292,12 +294,12 @@ namespace HealingKnight.UI
             {
                 traitText.text = m.trait;
                 float w = Mathf.Clamp(traitText.GetPreferredValues(m.trait, 2000f, 30f).x + 26f, 70f, 200f);
-                Put(traitPill, new Vector2(x, -205f), new Vector2(w, 32f), new Vector2(0f, 0.5f));
+                Put(traitPill, new Vector2(x, MedicationY), new Vector2(w, 32f), new Vector2(0f, 0.5f));
                 x += w + 6f;
             }
             bool regional = m != null && m.isRegional && x + 110f <= Width;
             regionalPill.gameObject.SetActive(regional);
-            if (regional) Put(regionalPill, new Vector2(x, -205f), new Vector2(110f, 32f), new Vector2(0f, 0.5f));
+            if (regional) Put(regionalPill, new Vector2(x, MedicationY), new Vector2(110f, 32f), new Vector2(0f, 0.5f));
 
             RefreshBombs(Mathf.Max(0, bombs), ghostFill != null ? ghostFill.fillAmount : 0f);
             RefreshArt();

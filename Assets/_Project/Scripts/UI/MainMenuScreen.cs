@@ -59,13 +59,13 @@ namespace HealingKnight.UI
             CartoonUI.SetFonts(titleFont, bodyFont);
             Canvas canvas = UIFactory.CreateCanvas("Menu Canvas", 0, transform);
 
-            BuildBackground(canvas.transform);
-            BuildMenu(canvas.transform);
-            BuildSlots(canvas.transform);
-            BuildPrologue(canvas.transform);
-            BuildConfirm(canvas.transform);
+            BuildBackground(MobileSafeArea.Content(canvas));
+            BuildMenu(MobileSafeArea.Content(canvas));
+            BuildSlots(MobileSafeArea.Content(canvas));
+            BuildPrologue(MobileSafeArea.Content(canvas));
+            BuildConfirm(MobileSafeArea.Content(canvas));
 
-            Image fade = UIFactory.Panel(canvas.transform, "Fundido", Color.black);
+            Image fade = UIFactory.Panel(MobileSafeArea.Content(canvas), "Fundido", Color.black);
             UIFactory.Stretch(fade.rectTransform);
             fade.raycastTarget = false;
             fade.gameObject.AddComponent<UIFadeIn>();
@@ -187,9 +187,15 @@ namespace HealingKnight.UI
             pageCounter = CartoonUI.Text(card.transform, "", 24f, CartoonUI.Sky, false, TextAlignmentOptions.BottomRight, 0.1f);
             UIFactory.Stretch(pageCounter.rectTransform, 28f);
 
-            var hint = CartoonUI.Text(prologueRoot.transform, "Espacio / Enter / A: continuar     Esc / Start: saltar", 26f, new Color(1f, 1f, 1f, 0.6f), false, TextAlignmentOptions.Center, 0.1f);
+            var hint = CartoonUI.Text(prologueRoot.transform, HealingKnight.Gameplay.Player.MobileInput.Enabled ? "Toca para continuar" : "Espacio / Enter / A: continuar     Esc / Start: saltar", 26f, new Color(1f, 1f, 1f, 0.6f), false, TextAlignmentOptions.Center, 0.1f);
             UIFactory.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1400f, 40f));
 
+            if (HealingKnight.Gameplay.Player.MobileInput.Enabled)
+            {
+                var size = new Vector2(240,80);
+                var skip = CartoonUI.Button(prologueRoot.transform,"Saltar",FinishPrologue,size,CartoonUI.Sky,32);
+                UIFactory.Place((RectTransform)skip.transform,Vector2.one,Vector2.one,new Vector2(-36,-30),size);
+            }
             prologueRoot.SetActive(false);
         }
 
@@ -270,7 +276,8 @@ namespace HealingKnight.UI
                         || (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
             bool next = (Keyboard.current != null && (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame))
                         || (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)
-                        || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
+                        || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+                        || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame);
 
             if (skip) { FinishPrologue(); return; }
             if (!next) return;

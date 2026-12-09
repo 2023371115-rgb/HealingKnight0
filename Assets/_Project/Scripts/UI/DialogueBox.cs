@@ -24,7 +24,7 @@ namespace HealingKnight.UI
     {
         private const float Width = 1500f, Height = 280f, Bottom = 30f, PortraitSize = 210f;
         private const float OpenGrace = 0.25f, HoldToFast = 0.3f, FastFactor = 4f;
-        private const string HintText = "Mantén presionado para acelerar  ·  Esc / Start: saltar";
+        private static string HintText => HealingKnight.Gameplay.Player.MobileInput.Enabled ? "Toca para avanzar · Mantén para acelerar" : "Mantén presionado para acelerar  ·  Esc / Start: saltar";
 
         private static int closedFrame = -10;
         private static Sprite triangle;
@@ -86,7 +86,7 @@ namespace HealingKnight.UI
         private void Build()
         {
             Canvas canvas = UIFactory.CreateCanvas("Dialogo Canvas", 40, transform);
-            Transform c = canvas.transform;
+            Transform c = MobileSafeArea.Content(canvas);
 
             dim = UIFactory.Panel(c, "Sombra", new Color(0f, 0f, 0f, 0f));
             UIFactory.Stretch(dim.rectTransform);
@@ -161,6 +161,12 @@ namespace HealingKnight.UI
             arrow = CartoonUI.Image(box, "Sigue", Triangle, CartoonUI.Cream);
             UIFactory.Place(arrow.rectTransform, new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-52f, 40f), new Vector2(30f, 30f));
             hint = CartoonUI.Text(box, HintText, 19f, new Color(1f, 0.95f, 0.9f, 0.5f), false, TextAlignmentOptions.Right, 0f);
+            if (HealingKnight.Gameplay.Player.MobileInput.Enabled)
+            {
+                Vector2 size = new Vector2(190,64);
+                var skipButton = CartoonUI.Button(box, "Saltar", () => { if (IsOpen) Close(); }, size, new Color(.42f,.25f,.45f), 28f);
+                UIFactory.Place((RectTransform)skipButton.transform,Vector2.one,Vector2.one,new Vector2(-10,65),size);
+            }
             hint.richText = true;
             UIFactory.Place(hint.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-92f, 12f), new Vector2(980f, 30f));
 
@@ -491,6 +497,12 @@ namespace HealingKnight.UI
                     || k.zKey.wasPressedThisFrame || k.xKey.wasPressedThisFrame || k.jKey.wasPressedThisFrame || k.kKey.wasPressedThisFrame;
                 held = k.spaceKey.isPressed || k.enterKey.isPressed || k.zKey.isPressed || k.xKey.isPressed || k.jKey.isPressed || k.kKey.isPressed;
                 skip = k.escapeKey.wasPressedThisFrame;
+            }
+            if (HealingKnight.Gameplay.Player.MobileInput.Enabled && Touchscreen.current != null)
+            {
+                var touch = Touchscreen.current.primaryTouch.press;
+                pressed |= touch.wasPressedThisFrame;
+                held |= touch.isPressed;
             }
             Gamepad g = Gamepad.current;
             if (g != null)

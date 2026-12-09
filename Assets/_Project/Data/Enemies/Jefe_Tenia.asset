@@ -12,9 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
   m_Name: Jefe_Tenia
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
-  displayName: Tenia (solitaria)
+  displayName: Tenia — La Devoradora de los Mil Anillos
   threat: 2
-  weaknesses: []
+  weaknesses:
+  - medication: {fileID: 11400000, guid: 532c5a97e15eaa24c8852d8693871a24, type: 2}
+    result: 0
   biologia: "Gusano plano que puede medir varios metros. Se agarra a la pared del intestino con la cabeza (esc\xF3lex), que tiene ganchos y ventosas. Se contagia al comer carne de cerdo o res mal cocida. Se trata con antiparasitario."
   behavior: 0
   jumpHeight: 3.2
@@ -24,8 +26,8 @@ MonoBehaviour:
   childPrefab: {fileID: 0}
   childData: {fileID: 0}
   childCount: 2
-  maxHealth: 480
-  meleeDamageTakenMultiplier: 0.7
+  maxHealth: 720
+  meleeDamageTakenMultiplier: 0
   knockbackResistance: 1
   hurtStunTime: 0
   movement: 0

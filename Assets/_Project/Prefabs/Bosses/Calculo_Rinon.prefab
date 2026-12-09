@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &5056575448320290306
+--- !u!1 &5376963028974851729
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,12 +8,43 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3577612055989555336}
-  - component: {fileID: 2297714875736577473}
-  - component: {fileID: 8293157757097018416}
-  - component: {fileID: 401696571040728905}
-  - component: {fileID: 8792655021699594460}
-  - component: {fileID: 4403442920841424548}
+  - component: {fileID: 8735688851723679}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8735688851723679
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5376963028974851729}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9035421423996693848}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7648349993815884749
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9035421423996693848}
+  - component: {fileID: 2019231141586216928}
+  - component: {fileID: 4468515544324984195}
+  - component: {fileID: 7960873120590074340}
+  - component: {fileID: 1352266184557576288}
+  - component: {fileID: 2273740385578579441}
   m_Layer: 9
   m_Name: Calculo_Rinon
   m_TagString: Untagged
@@ -21,42 +52,42 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &3577612055989555336
+--- !u!4 &9035421423996693848
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5056575448320290306}
+  m_GameObject: {fileID: 7648349993815884749}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1042047566801863897}
+  - {fileID: 8735688851723679}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!210 &2297714875736577473
+--- !u!210 &2019231141586216928
 SortingGroup:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5056575448320290306}
+  m_GameObject: {fileID: 7648349993815884749}
   m_Enabled: 1
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 6
   m_SortAtRoot: 0
   m_Sort3DAs2D: 0
---- !u!114 &8293157757097018416
+--- !u!114 &4468515544324984195
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5056575448320290306}
+  m_GameObject: {fileID: 7648349993815884749}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 69e9a2b0f6094f043b94fd5af2cc5e70, type: 3}
@@ -65,13 +96,13 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 8d8372d5a7769da4bb6f92a78e2ffe8e, type: 2}
   effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
   flashRenderers: []
---- !u!114 &401696571040728905
+--- !u!114 &7960873120590074340
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5056575448320290306}
+  m_GameObject: {fileID: 7648349993815884749}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 15ed124f25e2bf74f893073aa801412b, type: 3}
@@ -79,13 +110,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Combat.Hurtbox
   offset: {x: 0, y: 2.6}
   size: {x: 1.1, y: 1.1}
---- !u!114 &8792655021699594460
+--- !u!114 &1352266184557576288
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5056575448320290306}
+  m_GameObject: {fileID: 7648349993815884749}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2610ee0ba6e96fc488ab6b15ad70a862, type: 3}
@@ -103,13 +134,13 @@ MonoBehaviour:
   idleFps: 10
   attackFps: 12
   attackIntroFrames: 2
---- !u!114 &4403442920841424548
+--- !u!114 &2273740385578579441
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5056575448320290306}
+  m_GameObject: {fileID: 7648349993815884749}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 04dcb2c3881163d4ab1e067e312216d9, type: 3}
@@ -123,34 +154,3 @@ MonoBehaviour:
   - {x: 1.05, y: 0.97}
   - {x: 1.37, y: -1.31}
   slamEvery: 4.5
---- !u!1 &6480392529707948754
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1042047566801863897}
-  m_Layer: 0
-  m_Name: Visual
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1042047566801863897
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6480392529707948754}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3577612055989555336}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

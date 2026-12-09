@@ -62,18 +62,18 @@ namespace HealingKnight.UI
         private void Build()
         {
             Canvas canvas = UIFactory.CreateCanvas("BodyMap Canvas", 0, transform);
-            Image bg = UIFactory.Panel(canvas.transform, "Fondo", new Color(0.16f, 0.05f, 0.11f, 1f));
+            Image bg = UIFactory.Panel(MobileSafeArea.Content(canvas), "Fondo", new Color(0.16f, 0.05f, 0.11f, 1f));
             UIFactory.Stretch(bg.rectTransform);
-            Image glow = CartoonUI.Image(canvas.transform, "Luz", CartoonUI.Glow, new Color(0.9f, 0.3f, 0.45f, 0.18f));
+            Image glow = CartoonUI.Image(MobileSafeArea.Content(canvas), "Luz", CartoonUI.Glow, new Color(0.9f, 0.3f, 0.45f, 0.18f));
             UIFactory.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(2200f, 1400f));
-            Image vig = CartoonUI.Image(canvas.transform, "Viñeta", CartoonUI.Vignette, new Color(0.04f, 0f, 0.02f, 0.9f));
+            Image vig = CartoonUI.Image(MobileSafeArea.Content(canvas), "Viñeta", CartoonUI.Vignette, new Color(0.04f, 0f, 0.02f, 0.9f));
             UIFactory.Stretch(vig.rectTransform, -200f);
 
             GameCatalog catalog = GameSession.Catalog;
             ProgressService progress = GameSession.Progress;
             if (catalog == null || progress == null)
             {
-                var error = CartoonUI.Text(canvas.transform, "Falta el GameCatalog. Ejecuta 'Healing Knight > Crear proyecto base'.", 36f, Color.red, false, TextAlignmentOptions.Center, 0f);
+                var error = CartoonUI.Text(MobileSafeArea.Content(canvas), "Falta el GameCatalog. Ejecuta 'Healing Knight > Crear proyecto base'.", 36f, Color.red, false, TextAlignmentOptions.Center, 0f);
                 UIFactory.Place(error.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1600f, 200f));
                 return;
             }
@@ -81,11 +81,11 @@ namespace HealingKnight.UI
             FindNextMission(catalog, progress);
 
             // 3) Título discreto y fórmulas (arriba).
-            TextMeshProUGUI title = CartoonUI.Text(canvas.transform, "MAPA DEL CUERPO", 44f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.18f);
+            TextMeshProUGUI title = CartoonUI.Text(MobileSafeArea.Content(canvas), "MAPA DEL CUERPO", 44f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.18f);
             UIFactory.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(250f, -30f), new Vector2(600f, 60f));
-            TextMeshProUGUI patient = CartoonUI.Text(canvas.transform, "Paciente 001  ·  elige un órgano para entrar", 22f, TextDim, false, TextAlignmentOptions.Left, 0f);
+            TextMeshProUGUI patient = CartoonUI.Text(MobileSafeArea.Content(canvas), "Paciente 001  ·  elige un órgano para entrar", 22f, TextDim, false, TextAlignmentOptions.Left, 0f);
             UIFactory.Place(patient.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(252f, -86f), new Vector2(700f, 34f));
-            BuildFormulas(canvas.transform, GameSession.Save.formulas.Count, catalog.systems.Count);
+            BuildFormulas(MobileSafeArea.Content(canvas), GameSession.Save.formulas.Count, catalog.systems.Count);
 
             // Puntaje: suma de los mejores puntajes de cada nivel y, si vienes de terminar uno, cuánto hiciste.
             string scoreLine = $"Puntaje total (récords): {GameSession.Save.TotalBestScore():000000}";
@@ -93,19 +93,19 @@ namespace HealingKnight.UI
                 scoreLine += $"   ·   Último nivel: {GameSession.LastLevelScore:000000}" + (GameSession.LastLevelWasRecord ? "  <color=#FFD54A>¡NUEVO RÉCORD!</color>" : "") +
                     (GameSession.LastLevelTime > 0f ? $"   ·   Tiempo: {GameSession.FormatTime(GameSession.LastLevelTime)}" +
                         (GameSession.LastLevelTimeWasRecord ? "  <color=#FFD54A>¡RÉCORD DE TIEMPO!</color>" : "") : "");
-            TextMeshProUGUI scoreText = CartoonUI.Text(canvas.transform, scoreLine, 22f, CartoonUI.Yellow, false, TextAlignmentOptions.Left, 0f);
+            TextMeshProUGUI scoreText = CartoonUI.Text(MobileSafeArea.Content(canvas), scoreLine, 22f, CartoonUI.Yellow, false, TextAlignmentOptions.Left, 0f);
             UIFactory.Place(scoreText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(252f, -120f), new Vector2(1100f, 34f));
 
-            Button back = CartoonUI.Button(canvas.transform, "Menú", GameSession.GoToMainMenu, new Vector2(180f, 70f), new Color(0.42f, 0.25f, 0.4f), 28f);
+            Button back = CartoonUI.Button(MobileSafeArea.Content(canvas), "Menú", GameSession.GoToMainMenu, new Vector2(180f, 70f), new Color(0.42f, 0.25f, 0.4f), 28f);
             UIFactory.Place((RectTransform)back.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -30f), new Vector2(180f, 70f));
             Button bestiary = null;
-            bestiary = CartoonUI.Button(canvas.transform, "Bestiario", () => BestiaryScreen.Open(() => UIFactory.Select(bestiary)),
+            bestiary = CartoonUI.Button(MobileSafeArea.Content(canvas), "Bestiario", () => BestiaryScreen.Open(() => UIFactory.Select(bestiary)),
                 new Vector2(240f, 66f), new Color(0.35f, 0.55f, 0.6f), 28f);
             UIFactory.Place((RectTransform)bestiary.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -112f), new Vector2(240f, 66f));
 
             // 2) Tarjetas.
             var row = new GameObject("Sistemas", typeof(RectTransform));
-            row.transform.SetParent(canvas.transform, false);
+            row.transform.SetParent(MobileSafeArea.Content(canvas), false);
             UIFactory.Place(UIFactory.Rect(row), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1800f, 700f));
             UIFactory.HorizontalLayout(row, 28f);
             SystemData previous = null;
@@ -117,7 +117,7 @@ namespace HealingKnight.UI
             }
 
             // Ayuda de controles.
-            TextMeshProUGUI help = CartoonUI.Text(canvas.transform, "Flechas / stick: elegir     Enter / A: entrar     Esc / B: menú", 20f, new Color(1f, 1f, 1f, 0.55f), false, TextAlignmentOptions.Center, 0f);
+            TextMeshProUGUI help = CartoonUI.Text(MobileSafeArea.Content(canvas), HealingKnight.Gameplay.Player.MobileInput.Enabled ? "Toca un órgano para entrar" : "Flechas / stick: elegir     Enter / A: entrar     Esc / B: menú", 20f, new Color(1f, 1f, 1f, 0.55f), false, TextAlignmentOptions.Center, 0f);
             UIFactory.Place(help.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(1400f, 30f));
 
             if (focus == null) focus = back;
@@ -125,20 +125,20 @@ namespace HealingKnight.UI
             // JEFE FINAL: el Paciente 000 (arriba). Al terminar los cuatro sistemas sale la ALERTA (una vez) y, al vencerlo,
             // el FINAL con los créditos.
             LevelData final = catalog.finalLevel;
-            if (final != null) BuildFinalButton(canvas.transform, final, progress);
+            if (final != null) BuildFinalButton(MobileSafeArea.Content(canvas), final, progress);
             if (final != null && progress.IsLevelCompleted(final))
             {
-                if (!GameSession.Save.finalEndingSeen) BuildEnding(canvas.transform, catalog);
+                if (!GameSession.Save.finalEndingSeen) BuildEnding(MobileSafeArea.Content(canvas), catalog);
             }
-            else if (final != null && progress.IsFinalUnlocked() && !GameSession.Save.finalAlertSeen) BuildFinalAlert(canvas.transform, final);
+            else if (final != null && progress.IsFinalUnlocked() && !GameSession.Save.finalAlertSeen) BuildFinalAlert(MobileSafeArea.Content(canvas), final);
             else if (final == null)
             {
                 // Sin jefe final en el catálogo (proyecto viejo): el final de siempre al terminar los cuatro sistemas.
                 bool allDone = catalog.systems.Count > 0 && catalog.systems.TrueForAll(sys => sys == null || progress.IsSystemCompleted(sys));
-                if (allDone && !GameSession.Save.endingSeen) BuildEnding(canvas.transform, catalog);
+                if (allDone && !GameSession.Save.endingSeen) BuildEnding(MobileSafeArea.Content(canvas), catalog);
             }
 
-            Image fade = UIFactory.Panel(canvas.transform, "Fundido", Color.black);
+            Image fade = UIFactory.Panel(MobileSafeArea.Content(canvas), "Fundido", Color.black);
             UIFactory.Stretch(fade.rectTransform);
             fade.raycastTarget = false;
             fade.gameObject.AddComponent<UIFadeIn>();

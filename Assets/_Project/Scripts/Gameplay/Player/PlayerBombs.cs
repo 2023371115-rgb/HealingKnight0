@@ -28,6 +28,7 @@ namespace HealingKnight.Gameplay.Player
         private float cooldown;
 
         public int Count => count;
+        public bool Ready => cooldown <= 0f && (count > 0 || (PracticeGate.Active != null && PracticeGate.Active.SuppliesBombs));
         /// <summary>Barra de la siguiente bomba (0..1).</summary>
         public float Charge01 => charge;
         public event Action<int> CountChanged;

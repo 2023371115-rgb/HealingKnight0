@@ -85,6 +85,7 @@ namespace HealingKnight.Gameplay.Player
         public bool IsCrouching => crouching;
         /// <summary>Haciendo dash (no dispara ni cae).</summary>
         public bool IsDashing => dashing;
+        public bool DashReady => IsFlying ? Flight.DashReady : !dashing && CanDash(shield != null && shield.IsActive);
 
         /// <summary>
         /// Tamaño actual del caballero (1 = normal). Al presionar abajo se ENCOGE (lore: el nanocaballero cambia de tamaño)

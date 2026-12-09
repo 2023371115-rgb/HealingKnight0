@@ -28,7 +28,7 @@ namespace HealingKnight.UI
         private void Awake()
         {
             Canvas canvas = UIFactory.CreateCanvas("GameOver Canvas", 60, transform);
-            Image overlay = UIFactory.Panel(canvas.transform, "Overlay", new Color(0.05f, 0f, 0.02f, 0.8f));
+            Image overlay = UIFactory.Panel(MobileSafeArea.Content(canvas), "Overlay", new Color(0.05f, 0f, 0.02f, 0.8f));
             UIFactory.Stretch(overlay.rectTransform);
             root = overlay.gameObject;
 

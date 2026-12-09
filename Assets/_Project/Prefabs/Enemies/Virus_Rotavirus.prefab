@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &335065811736734918
+--- !u!1 &4116466096568585784
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,40 +8,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3339061941272983877}
-  m_Layer: 0
-  m_Name: Visual
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3339061941272983877
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 335065811736734918}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 6747233713687345072}
-  m_Father: {fileID: 4750704357786909791}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &5417655008725758265
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6747233713687345072}
-  - component: {fileID: 4631040161940692085}
+  - component: {fileID: 3379596538979993764}
+  - component: {fileID: 5374648198019029099}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -49,29 +17,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6747233713687345072
+--- !u!4 &3379596538979993764
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5417655008725758265}
+  m_GameObject: {fileID: 4116466096568585784}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 3339061941272983877}
+  m_Father: {fileID: 9079519625495190537}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &4631040161940692085
+--- !u!212 &5374648198019029099
 SpriteRenderer:
   serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5417655008725758265}
+  m_GameObject: {fileID: 4116466096568585784}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -124,7 +92,7 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1 &8521344934080824084
+--- !u!1 &5675096898518128601
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -132,12 +100,44 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4750704357786909791}
-  - component: {fileID: 1675883293487231462}
-  - component: {fileID: 5130108849310394732}
-  - component: {fileID: 9121466501493781761}
-  - component: {fileID: 6172015149603263554}
-  - component: {fileID: 4396044224904497458}
+  - component: {fileID: 9079519625495190537}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9079519625495190537
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5675096898518128601}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3379596538979993764}
+  m_Father: {fileID: 3904820014650868410}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6240297035216232952
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3904820014650868410}
+  - component: {fileID: 4932001569490823004}
+  - component: {fileID: 6773624644304874193}
+  - component: {fileID: 490766519801224078}
+  - component: {fileID: 7768295175720759751}
+  - component: {fileID: 2444932056131235608}
   m_Layer: 9
   m_Name: Virus_Rotavirus
   m_TagString: Untagged
@@ -145,42 +145,42 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4750704357786909791
+--- !u!4 &3904820014650868410
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8521344934080824084}
+  m_GameObject: {fileID: 6240297035216232952}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3339061941272983877}
+  - {fileID: 9079519625495190537}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!210 &1675883293487231462
+--- !u!210 &4932001569490823004
 SortingGroup:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8521344934080824084}
+  m_GameObject: {fileID: 6240297035216232952}
   m_Enabled: 1
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_SortAtRoot: 0
   m_Sort3DAs2D: 0
---- !u!114 &5130108849310394732
+--- !u!114 &6773624644304874193
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8521344934080824084}
+  m_GameObject: {fileID: 6240297035216232952}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 69e9a2b0f6094f043b94fd5af2cc5e70, type: 3}
@@ -189,33 +189,33 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 6e4972ccf322ba3409c009ef3790c574, type: 2}
   effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
   flashRenderers:
-  - {fileID: 4631040161940692085}
---- !u!114 &9121466501493781761
+  - {fileID: 5374648198019029099}
+--- !u!114 &490766519801224078
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8521344934080824084}
+  m_GameObject: {fileID: 6240297035216232952}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf547028936646e43827d46f99ee816a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyBrain
   data: {fileID: 11400000, guid: 6e4972ccf322ba3409c009ef3790c574, type: 2}
-  visual: {fileID: 3339061941272983877}
-  projectilePrefab: {fileID: 1355931915781185179, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
+  visual: {fileID: 9079519625495190537}
+  projectilePrefab: {fileID: 6782031171056445313, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
   groundMask:
     serializedVersion: 2
     m_Bits: 64
   waitDistance: 3.5
---- !u!114 &6172015149603263554
+--- !u!114 &7768295175720759751
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8521344934080824084}
+  m_GameObject: {fileID: 6240297035216232952}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 15ed124f25e2bf74f893073aa801412b, type: 3}
@@ -223,19 +223,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Combat.Hurtbox
   offset: {x: 0, y: 0}
   size: {x: 1.15, y: 1.15}
---- !u!114 &4396044224904497458
+--- !u!114 &2444932056131235608
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8521344934080824084}
+  m_GameObject: {fileID: 6240297035216232952}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6dc41b4d3a4cbfc4da0d8101b53fb288, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyPoseArt
-  target: {fileID: 4631040161940692085}
+  target: {fileID: 5374648198019029099}
   idle: {fileID: 21300000, guid: 133f174df10631b4d92024d7a20fb0d2, type: 3}
   move: {fileID: 21300000, guid: 133f174df10631b4d92024d7a20fb0d2, type: 3}
   attack: {fileID: 21300000, guid: 0809706b400b5614798736af64fd00f8, type: 3}

@@ -381,6 +381,7 @@ namespace HealingKnight.Gameplay.Player
         /// <summary>Texto de una acción para la ayuda, con el dispositivo que estás usando ahora.</summary>
         public static string Name(string token)
         {
+            if (MobileInput.Enabled) return MobileInput.Label(token);
             bool pad = UsingGamepad;
             switch (token)
             {

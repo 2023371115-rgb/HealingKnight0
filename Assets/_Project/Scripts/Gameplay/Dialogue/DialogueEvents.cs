@@ -16,6 +16,8 @@ namespace HealingKnight.Gameplay.Dialogue
     public static class DialogueEvents
     {
         /// <summary>El cuadro de diálogo (lo registra la interfaz).</summary>
+        public static event Action<SpokenLine> MobileComment;
+        public static void SayOnHud(SpokenLine line) => MobileComment?.Invoke(line);
         public static IDialoguePresenter Presenter { get; set; }
 
         /// <summary>¿Hay un cuadro de diálogo abierto (el juego está en pausa por él)?</summary>
@@ -31,6 +33,7 @@ namespace HealingKnight.Gameplay.Dialogue
         private static void ResetStatics()
         {
             Presenter = null;
+            MobileComment = null;
             QuietInputUntilFrame = -1;
         }
 

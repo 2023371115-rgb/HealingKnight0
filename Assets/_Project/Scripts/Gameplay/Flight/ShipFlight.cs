@@ -47,6 +47,7 @@ namespace HealingKnight.Gameplay.Flight
         public bool Active { get; private set; }
         public bool Shrunk { get; private set; }
         public bool IsDashing => dashTimer > 0f;
+        public bool DashReady => !IsDashing && Time.time >= dashReadyAt && !(Time.time <= slowUntil && slowFactor < .99f);
         /// <summary>Con adrenalina: invencible y embiste a los enemigos que toca.</summary>
         public bool Boosting => boostTimer > 0f;
         public float ShrinkFactor => shrinkFactor;

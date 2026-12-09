@@ -400,6 +400,12 @@ namespace HealingKnight.Gameplay.Dialogue
                     yield return StartCoroutine(BabbleRoutine(s.voice, Mathf.Max(1, s.sounds)));
                     continue;
                 }
+                if (MobileInput.Enabled)
+                {
+                    DialogueEvents.SayOnHud(s);
+                    yield return new WaitForSeconds(DialogueSettings.ReadingTime(s.text.Length));
+                    continue;
+                }
                 Transform who = s.speakerId == "caballero" && PlayerController.Current != null ? PlayerController.Current.transform : where;
                 // Cada punto tiene su globo: dos cabezas de la rabia pueden discutir al mismo tiempo.
                 // (RuntimeHelpers.GetHashCode: un número por objeto sin usar GetInstanceID, que Unity 6.5+ ya no compila).

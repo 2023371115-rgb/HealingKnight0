@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &4222604348141494617
+--- !u!1 &4683456310084564317
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,12 +8,43 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8570481347009349513}
-  - component: {fileID: 384572222944316220}
-  - component: {fileID: 5055907725040046282}
-  - component: {fileID: 6302893091039142887}
-  - component: {fileID: 5985620646872192235}
-  - component: {fileID: 8402777589006390557}
+  - component: {fileID: 4921874390160426075}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4921874390160426075
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4683456310084564317}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8463114422515508752}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &9039701745879420458
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8463114422515508752}
+  - component: {fileID: 2978808959012335529}
+  - component: {fileID: 5917135296583592518}
+  - component: {fileID: 3446555306443370174}
+  - component: {fileID: 6805534558818784333}
+  - component: {fileID: 3938440656551051292}
   m_Layer: 9
   m_Name: ProteusColonia_Rinon
   m_TagString: Untagged
@@ -21,42 +52,42 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &8570481347009349513
+--- !u!4 &8463114422515508752
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4222604348141494617}
+  m_GameObject: {fileID: 9039701745879420458}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5907301681992116875}
+  - {fileID: 4921874390160426075}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!210 &384572222944316220
+--- !u!210 &2978808959012335529
 SortingGroup:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4222604348141494617}
+  m_GameObject: {fileID: 9039701745879420458}
   m_Enabled: 1
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 6
   m_SortAtRoot: 0
   m_Sort3DAs2D: 0
---- !u!114 &5055907725040046282
+--- !u!114 &5917135296583592518
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4222604348141494617}
+  m_GameObject: {fileID: 9039701745879420458}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 69e9a2b0f6094f043b94fd5af2cc5e70, type: 3}
@@ -65,13 +96,13 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 79d0232fc2c7671419d12266764e3afa, type: 2}
   effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
   flashRenderers: []
---- !u!114 &6302893091039142887
+--- !u!114 &3446555306443370174
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4222604348141494617}
+  m_GameObject: {fileID: 9039701745879420458}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2610ee0ba6e96fc488ab6b15ad70a862, type: 3}
@@ -89,13 +120,13 @@ MonoBehaviour:
   idleFps: 10
   attackFps: 12
   attackIntroFrames: 2
---- !u!114 &5985620646872192235
+--- !u!114 &6805534558818784333
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4222604348141494617}
+  m_GameObject: {fileID: 9039701745879420458}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 15ed124f25e2bf74f893073aa801412b, type: 3}
@@ -103,13 +134,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Combat.Hurtbox
   offset: {x: 0, y: 2.31}
   size: {x: 3, y: 2.4}
---- !u!114 &8402777589006390557
+--- !u!114 &3938440656551051292
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4222604348141494617}
+  m_GameObject: {fileID: 9039701745879420458}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 26f03657f46ef1f43806f77d4cd8e9bc, type: 3}
@@ -118,37 +149,6 @@ MonoBehaviour:
   bossName: COLONIA DE PROTEUS
   height: 4.2
   width: 4.6
-  crystalShot: {fileID: 1355931915781185179, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
-  proteusPrefab: {fileID: 4468272995896093769, guid: 7b0a0c6d98f152141ab775a57b0c22c5, type: 3}
+  crystalShot: {fileID: 6782031171056445313, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
+  proteusPrefab: {fileID: 2751272663100425443, guid: 7b0a0c6d98f152141ab775a57b0c22c5, type: 3}
   regenPerSecond: 3
---- !u!1 &6705697799263617816
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5907301681992116875}
-  m_Layer: 0
-  m_Name: Visual
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5907301681992116875
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6705697799263617816}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8570481347009349513}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

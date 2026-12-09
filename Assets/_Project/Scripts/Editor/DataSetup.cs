@@ -312,18 +312,20 @@ namespace HealingKnight.EditorTools
             // Intestino delgado (rediseño): tenia (minijefe), sus pedazos y la lombriz que huye.
             Tenia = Enemy("Jefe_Tenia", e =>
             {
-                e.displayName = "Tenia (solitaria)";
+                e.displayName = "Tenia — La Devoradora de los Mil Anillos";
                 e.threat = ThreatType.Parasito;
                 e.biologia = "Gusano plano que puede medir varios metros. Se agarra a la pared del intestino con la cabeza (escólex), " +
                     "que tiene ganchos y ventosas. Se contagia al comer carne de cerdo o res mal cocida. Se trata con antiparasitario.";
-                e.maxHealth = 480f;   // era 260, luego 340: todavía se vencía muy rápido
-                e.meleeDamageTakenMultiplier = 0.7f;
+                e.weaknesses.Add(new EnemyWeakness { medication = Antibiotico, result = Effectiveness.Ineffective });
+                e.maxHealth = 720f;
+                e.meleeDamageTakenMultiplier = 0f; // El cuchillo corta anillos; el escólex se trata a distancia.
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.98f, 0.93f, 0.8f);
             });
             TeniaSegmento = Enemy("Parasito_Tenia_Segmento", e =>
             {
                 e.displayName = "Proglótido (cuerpo de la tenia)";
+                e.weaknesses.Add(new EnemyWeakness { medication = Antibiotico, result = Effectiveness.Ineffective });
                 e.threat = ThreatType.Parasito;
                 e.biologia = "El cuerpo de la tenia está hecho de pedacitos llamados proglótidos. Cada uno puede vivir solo.";
                 e.maxHealth = 22f;
@@ -1479,7 +1481,7 @@ namespace HealingKnight.EditorTools
                     "Según el tamaño: disolverlo con bebidas, sacarlo con endoscopio o, si es muy grande, con cirugía.",
                     "Masticar bien, no tragar chicle ni pelo y tomar suficiente agua.",
                     Bezoar),
-                Ficha(D, "Intestino delgado (jefe)", "Tenia (solitaria)", "Taenia solium / Taenia saginata", "Parásito (gusano plano)", $"{BossArt}/Tenia/Cabeza_Normal.png",
+                Ficha(D, "Intestino delgado (jefe)", "Tenia — La Devoradora de los Mil Anillos", "Taenia solium / Taenia saginata", "Parásito (gusano plano)", "Assets/_Project/Art/Retratos/Resources/Retratos/tenia_anillos_neutral.png",
                     "Teniasis: casi no da síntomas, a veces dolor de panza y pérdida de peso. Los huevos de la tenia del cerdo pueden causar cisticercosis (quistes en músculos y cerebro).",
                     "Puede medir varios metros: la de la res llega a más de 10 m. Su cabeza (escólex) tiene ventosas y ganchos para pegarse al intestino, y su cuerpo está hecho de segmentos (proglótidos) llenos de miles de huevos que se van soltando.",
                     "Antiparasitarios que la matan de una vez (como el praziquantel). Siempre los receta un médico.",

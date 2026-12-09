@@ -25,7 +25,7 @@ namespace HealingKnight.UI
         private void Awake()
         {
             Canvas canvas = UIFactory.CreateCanvas("Pause Canvas", 50, transform);
-            Image overlay = UIFactory.Panel(canvas.transform, "Overlay", new Color(0.03f, 0.01f, 0.04f, 0.72f));
+            Image overlay = UIFactory.Panel(MobileSafeArea.Content(canvas), "Overlay", new Color(0.03f, 0.01f, 0.04f, 0.72f));
             UIFactory.Stretch(overlay.rectTransform);
             root = overlay.gameObject;
 
@@ -54,11 +54,13 @@ namespace HealingKnight.UI
             CartoonUI.Button(column.transform, "Mapa del cuerpo", GameSession.GoToBodyMap, size, new Color(0.35f, 0.62f, 0.82f), 34f);
             CartoonUI.Button(column.transform, "Menú principal", GameSession.GoToMainMenu, size, new Color(0.57f, 0.34f, 0.61f), 34f);
 
+            if (MobileInput.Enabled)
+                CartoonUI.Button(column.transform,"Historial de NODO", () => MobileHistory.Open(root.transform),size,CartoonUI.Mint,32f);
             root.SetActive(false);
 
             // Botón de pausa en pantalla (arriba a la derecha), para jugar con mouse: en el navegador Esc saca de
             // pantalla completa en vez de pausar.
-            pauseButton = CartoonUI.Button(canvas.transform, "II", Pause, new Vector2(96f, 96f), new Color(0.57f, 0.34f, 0.61f), 44f);
+            pauseButton = CartoonUI.Button(MobileSafeArea.Content(canvas), "II", Pause, new Vector2(96f, 96f), new Color(0.57f, 0.34f, 0.61f), 44f);
             UIFactory.Place((RectTransform)pauseButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(96f, 96f));
             pauseButton.navigation = new Navigation { mode = Navigation.Mode.None };   // el control no lo selecciona por error
         }
@@ -99,6 +101,7 @@ namespace HealingKnight.UI
 
         public void Pause()
         {
+            MobileInput.Clear();
             paused = IsPaused = true;
             Time.timeScale = 0f;
             root.SetActive(true);

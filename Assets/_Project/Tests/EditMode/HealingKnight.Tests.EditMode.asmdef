@@ -4,6 +4,8 @@
     "references": [
         "HealingKnight.Core",
         "HealingKnight.Gameplay",
+        "HealingKnight.UI",
+        "Unity.ugui",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

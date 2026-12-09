@@ -1,565 +1,767 @@
 using System.Collections.Generic;
 using HealingKnight.Core.Damage;
 using HealingKnight.Gameplay.Audio;
-using HealingKnight.Gameplay.CameraSystem;
 using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Dialogue;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
-using HealingKnight.Gameplay.Dialogue;
+using Kind = HealingKnight.Gameplay.Enemies.TeniaPart.Kind;
 
 namespace HealingKnight.Gameplay.Enemies
 {
-    /// <summary>
-    /// Minijefe TENIA (solitaria): gusano plano larguísimo hecho de pedacitos (proglótidos).
-    /// Biología: su cuerpo crece desde el cuello y los pedazos del final, llenos de huevos, se sueltan y salen.
-    /// En el juego:
-    ///  - El cuerpo sale de un PLIEGUE del intestino (el resto del gusano sigue más adelante, escondido) y se para
-    ///    como cobra: la base está ANCLADA al piso y la cabeza (escólex con ganchos) arriba, siempre MIRÁNDOTE.
-    ///  - Cada pedazo tiene su propia vida: si lo cortas se suelta y camina (por eso conviene pegarle a la cabeza).
-    ///  - Ataques:
-    ///      DISCOS: varios pedazos se inflan (aviso) y escupen proglótidos que vuelan RECTO, girando como discos,
-    ///              cada uno a la altura de su pedazo: abajo = brinca, a media altura = agáchate, abajo y arriba =
-    ///              brinca al hueco. Los discos se pueden reventar a balazos.
-    ///      MORDIDA: el cuerpo se dobla hacia ti y la cabeza muerde.
-    ///      AZOTE:   se echa para atrás, temblando, y se deja caer hacia ti de cuerpo entero; se queda tirado un
-    ///               momento (la cabeza queda a tu alcance).
-    ///    Cada cierto tiempo suelta el pedazo de la base (huevos) y le crece otro en el cuello.
-    ///  - Debajo de la mitad de vida es más rápido y combina discos.
-    /// Los pedazos (segments) son hijos de este objeto; los pone PrefabSetup. La raíz es la cabeza.
-    /// </summary>
-    [RequireComponent(typeof(EnemyHealth))]
-    public class TeniaBoss : MonoBehaviour
+    [RequireComponent(typeof(EnemyHealth), typeof(Hurtbox))]
+    public sealed class TeniaBoss : MonoBehaviour, IBossPortrait
     {
-        [SerializeField] private string bossName = "Tenia";
-        [SerializeField, TextArea] private string introMessage = "¡TENIA (solitaria)! Escupe pedazos de su cuerpo como DISCOS: brinca los de abajo, agáchate de los de en medio. Pégale a la CABEZA.";
-        [SerializeField, TextArea] private string defeatMessage = "NODO: Tenia eliminada. Se contagia por comer carne de cerdo o res mal cocida.";
-        [SerializeField] private Transform head;                 // dibujo de la cabeza
-        [SerializeField] private EnemyHealth[] segments;
-        [SerializeField] private EnemyHealth walkerPrefab;       // proglótido suelto que camina
-        [SerializeField] private EnemyData walkerData;
-        [SerializeField] private int maxWalkers = 4;
-        [Tooltip("El cuerpo vuelve a crecer desde el cuello (así crece la tenia de verdad): un pedazo cada tantos segundos.")]
-        [SerializeField] private float regrowInterval = 4.5f;
-        [SerializeField] private int maxSegments = 9;
-        [Tooltip("Solo suelta pedazos con huevos si le quedan más de estos.")]
-        [SerializeField] private int minSegmentsToShed = 5;
-
-        [Header("Dibujo de la cabeza (opcional)")]
+        [SerializeField] private TeniaArt art;
         [SerializeField] private SpriteRenderer headRenderer;
-        [SerializeField] private Sprite headIdle;
-        [SerializeField] private Sprite headBite;
-        [SerializeField] private Sprite headDefeated;
-        [Tooltip("Centro de la cabeza respecto al objeto (el objeto está en el cuello, donde empieza el cuerpo).")]
-        [SerializeField] private Vector2 headCenterOffset = Vector2.zero;
-        [Tooltip("El dibujo de la cabeza mira a la derecha: se voltea para mirarte.")]
-        [SerializeField] private bool artFacesRight = true;
-
+        [SerializeField] private EnemyData segmentData;
         [Header("Cuerpo")]
-        [SerializeField] private float spacing = 0.55f;
-        [Tooltip("Color del pliegue de intestino del que sale el cuerpo.")]
-        [SerializeField] private Color foldColor = new Color(0.72f, 0.3f, 0.36f);
-
+        [SerializeField, Range(1, 64)] private int initialSegments = 24, maxSegments = 32;
+        [SerializeField, Min(0)] private int minSegments = 3;
+        [SerializeField, Range(0, 1)] private float immatureFraction = .35f, matureFraction = .4f;
+        [SerializeField, Min(.15f)] private float spacing = .46f;
+        [SerializeField, Min(.1f)] private float rotationSpeed = 14f, followSpeed = 16f;
+        [SerializeField] private float waveAmplitude = .12f, waveFrequency = 2.8f;
+        [Tooltip("Multiplicadores de salud del proglótido inmaduro, maduro y grávido.")]
+        [SerializeField] private Vector3 segmentHealth = new Vector3(.65f, 1f, 1.2f);
+        [Header("Fases y movimiento")]
+        [SerializeField, Range(0, 1)] private float phaseTwo = .70f, phaseThree = .35f;
+        [SerializeField] private Vector3 speeds = new Vector3(3.8f, 4.7f, 5.8f);
+        [Tooltip("Tiempo máximo para presentar los ataques de cada fase si falta espacio, tejido o segmentos.")]
+        [SerializeField] private Vector3 phasePatternTimeout = new Vector3(15f, 25f, 9f);
+        [SerializeField, Min(2)] private float arenaHeight = 5.1f;
         [Header("Ataques")]
-        [SerializeField] private float idleTime = 1.5f;
-        [SerializeField] private float contactDamage = 10f;
-        [SerializeField] private float slamDamage = 16f;
-        [SerializeField] private float biteDamage = 15f;
-        [SerializeField] private float discDamage = 9f;
-        [SerializeField] private float discSpeed = 7f;
-        [SerializeField] private float shedInterval = 11f;
-        [SerializeField] private float phase2At = 0.5f;
+        [SerializeField] private float contactDamage = 8, biteDamage = 15, whipDamage = 16, eggDamage = 8;
+        [SerializeField, Min(.2f)] private float reach = 4.1f, windup = .8f, recovery = 1.05f, stunTime = 2;
+        [SerializeField, Min(.2f)] private float decisionTime = .85f, coilTime = 3.2f;
+        [SerializeField] private float biteCooldown = 2, whipCooldown = 5, anchorCooldown = 7, chargeCooldown = 5, coilCooldown = 9, shedCooldown = 8;
+        [Header("Absorción y regeneración")]
+        [SerializeField] private float feedTime = 2.6f, feedHeal = 16, interruptDamage = 18, feedCooldown = 13;
+        [SerializeField, Min(0)] private int maxFeeds = 3, maxRegenerations = 3, regrowCount = 3;
+        [SerializeField, Min(.1f)] private float regrowCooldown = 10;
+        [Header("Peligros")]
+        [SerializeField, Range(0, 12)] private int maxLoose = 3, maxEggs = 8;
+        [SerializeField] private float hazardLife = 5.5f, eggHealth = 5, launchTime = .95f;
+        [Header("Audio y diálogos")]
+        [SerializeField] private string biteSound = "Muela_Mastica", suctionSound = "Parasito_Prepara", moveSound = "Parasito_Prepara",
+            shedSound = "Parasito_Ataca", growSound = "Parasito_Prepara", eggSound = "Parasito_Disparo",
+            hurtSound = "Parasito_Ataca", rageSound = "Lombriz_Ruge", deathSound = "Parasito_Muere";
+        [SerializeField, Min(0)] private float dialogueInterval = 5f;
 
-        private enum State { Intro, Idle, WindDiscs, WindBite, Bite, BiteBack, WindSlam, Slam, Down, Rise, Dead }
-        private State state = State.Intro;
+        private enum State { Intro, Roam, Wind, Strike, Anchor, SurfaceCrawl, Attached, Feed, Grow, Coil, Rain, Recover, Stunned, Enrage, Death }
+        private enum Attack { Bite, Whip, Anchor, Charge, Coil, Rain, Grow }
+        private State state;
+        private Attack attack, last;
+        private int pendingPatterns;
+        private float phaseAge;
+        private bool crossPlayer;
+        private static int Flag(Attack pattern) => 1 << (int)pattern;
+        private readonly float[] ready = new float[7];
+        private readonly Collider2D[] surfaces = new Collider2D[32];
+        private readonly List<TeniaPart> chain = new List<TeniaPart>();
+        private TeniaPart[] pieces, loose, eggs;
+        private SpriteRenderer neck, tip, warning;
+        private Animator animator;
+        private Hurtbox vitalBox, playerBox;
+        private PlayerController player;
         private EnemyHealth health;
-        private readonly List<EnemyHealth> body = new List<EnemyHealth>();
-        private readonly List<EnemyHealth> walkers = new List<EnemyHealth>();
-        private Vector2 basePoint;
-        private float floorY, timer, lean, leanTarget, leanSpeed, shedTimer, contactCooldown, slamCooldown, regrowTimer;
-        private int attackCount, side = -1, volleysLeft;
-        private bool shedWarned, discsExplained;
-        private GameObject segmentTemplate;
-        private Sprite discSprite;
-        private Transform fold;
-
-        // Discos en el aire.
-        private class Disc { public Transform t; public float vx; public float spin; }
-        private readonly List<Disc> discs = new List<Disc>();
-        private readonly List<EnemyHealth> charging = new List<EnemyHealth>();
-        private readonly List<float> chargeDelay = new List<float>();
-
-        private bool Angry => health != null && health.Health01 <= phase2At;
-
-        private void Awake() => health = GetComponent<EnemyHealth>();
-
-        private void OnEnable() => health.Died += OnDied;
-        private void OnDisable() => health.Died -= OnDied;
-
-        private void OnDestroy()
+        private Vector2[] trail;
+        private Vector2 start, goal, lastPosition, center, anchorCorner, anchorEnd, recoveryPoint;
+        private Vector2 facing = Vector2.left;
+        private int newest, phase = 1, feeds, grows, lost, grown, combination;
+        private float floor, left, right, ceiling, elapsed, duration, damageInFeed, nextFeed, nextGrow, nextTalk, nextHit, nextShed, radius;
+        private bool started, ended;
+        private const float SampleDistance = .12f;
+        private struct Effect
         {
-            ClearDiscs();
-            if (fold != null) Destroy(fold.gameObject);
-            if (state != State.Dead) GameplayEvents.RaiseBossEnded();
+            public SpriteRenderer view;
+            public string clip;
+            public Vector2 from, to;
+            public float age, life;
+        }
+        private readonly Effect[] effects = new Effect[24];
+
+        public bool Alive => health != null && health.IsAlive && state != State.Death;
+        public EnemyData SegmentData => segmentData;
+        public EnemyHealth Vital => health;
+        public Sprite Portrait => headRenderer != null ? headRenderer.sprite : null;
+        private Vector2 Position => transform.position;
+        private Vector2 Target => playerBox != null ? playerBox.Center : Position;
+        private float Speed => speeds[phase - 1];
+        private float Progress => Mathf.Clamp01(elapsed / duration);
+        private Vector2 Clamp(Vector2 p) => new Vector2(Mathf.Clamp(p.x, left, right), Mathf.Clamp(p.y, floor, ceiling));
+
+        private void Awake()
+        {
+            health = GetComponent<EnemyHealth>();
+            vitalBox = GetComponent<Hurtbox>();
+            BeginPhase(1);
+        }
+
+        private void BeginPhase(int number)
+        {
+            phase = number;
+            phaseAge = 0;
+            if (phase == 1)
+            {
+                pendingPatterns = Flag(Attack.Bite) | Flag(Attack.Whip) | Flag(Attack.Charge);
+                health.HealthFloor01 = phaseTwo;
+            }
+            else if (phase == 2)
+            {
+                pendingPatterns = Flag(Attack.Rain) | Flag(Attack.Grow) | Flag(Attack.Coil) | Flag(Attack.Anchor);
+                health.HealthFloor01 = phaseThree;
+            }
+            else
+            {
+                pendingPatterns = Flag(Attack.Bite) | Flag(Attack.Charge);
+                health.HealthFloor01 = .01f;
+            }
+        }
+
+        private void OnEnable() { health.Hit += OnHit; health.Died += OnDeath; }
+        private void OnDisable() { health.Hit -= OnHit; health.Died -= OnDeath; }
+        private void OnDestroy() { if (started && !ended) GameplayEvents.RaiseBossEnded(); }
+
+        private SpriteRenderer View(string label, int order)
+        {
+            var obj = new GameObject(label);
+            obj.transform.SetParent(transform, false);
+            var renderer = obj.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = order;
+            return renderer;
+        }
+
+        private TeniaPart[] Pool(string label, int capacity)
+        {
+            var pool = new TeniaPart[capacity];
+            for (int i = 0; i < capacity; i++)
+            {
+                var obj = new GameObject(label + i);
+                obj.transform.SetParent(transform, false);
+                obj.layer = gameObject.layer;
+                pool[i] = obj.AddComponent<TeniaPart>();
+                pool[i].Init(this, i);
+            }
+            return pool;
         }
 
         private void Start()
         {
-            floorY = transform.position.y;
-            float x = Mathf.Min(transform.position.x, WalkableArea.MaxX - 1.8f);
-            basePoint = new Vector2(x, floorY);
-            body.Clear();
-            if (segments != null)
-                foreach (EnemyHealth s in segments)
-                {
-                    if (s == null) continue;
-                    body.Add(s);
-                    EnemyHealth seg = s;
-                    seg.Died += _ => OnSegmentCut(seg);
-                }
-            // Molde (apagado) para que el cuerpo vuelva a crecer: copia de un pedazo de en medio.
-            if (body.Count > 0)
+            left = WalkableArea.MinX + 1;
+            right = Mathf.Max(left, WalkableArea.MaxX - 1);
+            floor = Position.y + .75f;
+            ceiling = Mathf.Max(floor, Mathf.Min(floor + arenaHeight, WalkableArea.LevelBounds.yMax - .8f));
+            var ground = new ContactFilter2D { useTriggers = false };
+            ground.SetLayerMask(PhysicsLayers.GroundMask);
+            Physics2D.OverlapBox(new Vector2((left+right)*.5f, (floor+ceiling)*.5f),
+                new Vector2(right-left, ceiling-floor), 0, ground, surfaces);
+            facing = Position.x > (left + right) * .5f ? Vector2.left : Vector2.right;
+            transform.position = Clamp(new Vector2(Position.x, floor + .3f));
+            animator = headRenderer.gameObject.AddComponent<Animator>();
+            animator.runtimeAnimatorController = art.controller;
+            health.SetFlashRenderers(headRenderer);
+            health.DamageScale = IncomingScale;
+            health.DeathAnimTime = 2;
+            neck = View("Cuello vital", 64);
+            tip = View("Extremo posterior", 0);
+            warning = View("Aviso de impacto", 70);
+            warning.sprite = art.Frame("Growth", .34f);
+            warning.color = new Color(1, .4f, .12f, .85f);
+            pieces = Pool("Anillo ", Mathf.Clamp(maxSegments, 1, 64));
+            loose = Pool("Proglótido libre ", maxLoose);
+            eggs = Pool("Huevo ", maxEggs);
+            for (int i = 0; i < effects.Length; i++)
             {
-                GameObject source = body[Mathf.Min(2, body.Count - 1)].gameObject;
-                source.SetActive(false);
-                segmentTemplate = Instantiate(source, transform);
-                segmentTemplate.name = "MoldeProglotido";
-                source.SetActive(true);
-                SpriteRenderer art = segmentTemplate.GetComponentInChildren<SpriteRenderer>(true);
-                if (art != null) discSprite = art.sprite;
+                effects[i].view = View("Efecto", 69);
+                effects[i].view.enabled = false;
             }
-            BuildFold();
-            shedTimer = shedInterval;
-            regrowTimer = regrowInterval;
-            timer = 1.4f;
-            GameplayEvents.RaiseBossStarted(bossName, health);
-            if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
-            Sfx.Effect("Lombriz_Ruge", 1f);
-            Shake(0.25f, 0.5f);
-            LayoutBody();
+            trail = new Vector2[Mathf.CeilToInt((pieces.Length + 5) * spacing / SampleDistance) + 4];
+            // Seed a bent ribbon into the arena, including when spawned against a wall.
+            for (int i = 0; i < trail.Length; i++)
+            {
+                float d = i * SampleDistance;
+                float inset = Mathf.Abs(Position.x - (facing.x < 0 ? right : left));
+                float dx = d <= inset ? -d : d - 2 * inset;
+                trail[(trail.Length - i) % trail.Length] = Clamp(Position + new Vector2(facing.x * dx, Mathf.Min(d, 1.8f)));
+            }
+            lastPosition = Position;
+            for (int i = 0; i < Mathf.Clamp(initialSegments, 1, pieces.Length); i++) AddPiece(false);
+            Layout(1);
+            Set(State.Intro, 1f, "Idle");
+            started = true;
+            GameplayEvents.RaiseBossStarted("TENIA — La Devoradora de los Mil Anillos", health);
         }
 
-        /// <summary>Pliegue del intestino que tapa la base: de ahí sale el resto del gusano.</summary>
-        private void BuildFold()
+        private void Set(State next, float seconds, string clip)
         {
-            fold = new GameObject("PliegueTenia").transform;
-            fold.position = basePoint;
-            Color line = new Color(foldColor.r * 0.4f, foldColor.g * 0.35f, foldColor.b * 0.4f);
-            CodeSprites.Add(fold, CodeSprites.Circle, line, 20, new Vector2(0f, 0.05f), new Vector2(2.9f, 1.3f), "Contorno");
-            CodeSprites.Add(fold, CodeSprites.Circle, foldColor, 21, new Vector2(0f, 0.02f), new Vector2(2.7f, 1.12f), "Pliegue");
-            CodeSprites.Add(fold, CodeSprites.Circle, new Color(1f, 1f, 1f, 0.25f), 22, new Vector2(-0.5f, 0.3f), new Vector2(0.9f, 0.22f), "Brillo");
-            // Hueco oscuro de donde sale el cuerpo.
-            CodeSprites.Add(fold, CodeSprites.Circle, new Color(0.2f, 0.05f, 0.08f), 19, new Vector2(0f, 0.45f), new Vector2(1.2f, 0.35f), "Hueco");
+            if ((next == State.Recover || next == State.Stunned) &&
+                (state == State.Strike || state == State.Coil || state == State.Grow || state == State.Feed ||
+                 (state == State.Attached && maxFeeds == 0)))
+                pendingPatterns &= ~Flag(attack);
+            recoveryPoint = next == State.Recover && state == State.Strike && attack != Attack.Whip
+                ? Vector2.MoveTowards(Position, start, 1.4f) : Position;
+            state = next;
+            elapsed = 0;
+            duration = Mathf.Max(.05f, seconds);
+            warning.enabled = next == State.Wind || next == State.Rain;
+            animator.speed = 1;
+            animator.Play("Base Layer." + clip, 0, 0);
+            if (next == State.Strike && attack != Attack.Whip)
+                animator.speed = (phase == 3 ? 11f / 30 : .5f) / duration;
+        }
+
+        private void Talk(string key)
+        {
+            if (Time.time >= nextTalk && DialogueEvents.Raise(health, key)) nextTalk = Time.time + dialogueInterval;
+        }
+        internal void Resisted() => Talk("medicamento_incorrecto");
+        private void Play(string sound, float gain = .65f) { if (!string.IsNullOrEmpty(sound)) Sfx.EffectAt(sound, Position, gain); }
+
+        private void OnHit(DamageInfo info, HitResult result)
+        {
+            if (!started || !result.Landed || !health.IsAlive || health.Health01 <= 0) return;
+            if (state == State.Feed && (damageInFeed += result.damageDealt) >= interruptDamage)
+            {
+                Play(hurtSound);
+                Talk("interrumpe");
+                Set(State.Stunned, stunTime, "Hurt");
+            }
+        }
+
+        private float IncomingScale(DamageInfo hit) => state == State.Stunned ? 1.35f : 1f;
+
+        private void OnDeath(EnemyHealth sender)
+        {
+            if (ended) return;
+            ended = true;
+            nextShed = 0;
+            if (started)
+            {
+                Set(State.Death, 1.55f, "Death");
+                vitalBox.enabled = false;
+                foreach (TeniaPart p in chain) p.Box.enabled = false;
+                foreach (TeniaPart p in loose) p.gameObject.SetActive(false);
+                foreach (TeniaPart p in eggs) p.gameObject.SetActive(false);
+                foreach (var e in effects) e.view.enabled = false;
+                Play(deathSound);
+            }
+            GameplayEvents.RaiseBossEnded();
         }
 
         private void Update()
         {
-            if (state == State.Dead) return;
             float dt = Time.deltaTime;
-            float speed = Angry ? 1.3f : 1f;
-            timer -= dt * speed;
-            if (contactCooldown > 0f) contactCooldown -= dt;
-            if (slamCooldown > 0f) slamCooldown -= dt;
-            PlayerController player = PlayerController.Current;
-            bool alive = player != null && player.Health != null && player.Health.IsAlive;
-            if (alive) side = player.Position.x >= basePoint.x ? 1 : -1;
-            float shake = 0f;
+            if (!started || dt <= 0) return;
+            elapsed += dt;
+            if (state == State.Death)
+            {
+                while (chain.Count > 0 && elapsed >= nextShed)
+                {
+                    Remove(chain[chain.Count - 1], false);
+                    nextShed += 1f / Mathf.Max(1, initialSegments);
+                }
+                tip.enabled = chain.Count > 0;
+                neck.enabled = elapsed < 1f;
+                DrawEffects(dt);
+                return;
+            }
+            if (player != PlayerController.Current)
+            {
+                player = PlayerController.Current;
+                playerBox = player != null ? player.GetComponent<Hurtbox>() : null;
+            }
+            if (playerBox == null || !playerBox.IsAlive) return;
+            // Cortar anillos debe dar ventaja incluso si impide presentar una maniobra.
+            if (chain.Count < 4) pendingPatterns &= ~Flag(Attack.Whip);
+            if (phase == 2)
+            {
+                if (maxLoose == 0 || !CanShed()) pendingPatterns &= ~Flag(Attack.Rain);
+                if (maxRegenerations == 0 || regrowCount == 0) pendingPatterns &= ~Flag(Attack.Grow);
+                if (chain.Count < 8 || right-left < 6 || ceiling-floor < 3) pendingPatterns &= ~Flag(Attack.Coil);
+            }
+            phaseAge += dt;
+            bool readyToAdvance = pendingPatterns == 0 || phaseAge >= phasePatternTimeout[phase - 1];
+            if (phase == 3 && readyToAdvance) health.HealthFloor01 = 0;
+            if (phase == 2 && readyToAdvance && health.Health01 <= phaseThree + .00001f)
+            {
+                BeginPhase(3);
+                combination = 0;
+                nextShed = 0;
+                Play(rageSound);
+                DialogueEvents.Raise(health, "final");
+                Set(State.Enrage, 1.1f, "Enrage");
+            }
+            else if (phase == 1 && readyToAdvance && health.Health01 <= phaseTwo + .00001f)
+            {
+                BeginPhase(2);
+                DialogueEvents.Raise(health, "fase2");
+            }
+            if (phase == 3 && chain.Count > minSegments && Time.time >= nextShed)
+            {
+                nextShed = Time.time + .14f;
+                Remove(chain[chain.Count - 1], false);
+            }
+            TickState(dt);
+            RecordTrail();
+            Layout(dt);
+            Hazards(loose, dt);
+            Hazards(eggs, dt);
+            DrawEffects(dt);
+        }
 
+        private void Roam()
+        {
+            crossPlayer = !crossPlayer;
+            float side = Position.x < Target.x ? -1f : 1f;
+            float flank = side * (crossPlayer ? -3.5f : 2.5f);
+            goal = Clamp(new Vector2(Target.x + flank, floor + (crossPlayer ? 1.65f : .25f)));
+            Set(State.Roam, decisionTime, phase == 3 ? "EnragedIdle" : "Move");
+        }
+
+        private void FinishRain()
+        {
+            pendingPatterns &= ~Flag(Attack.Rain);
+            for (int i = 0; i < 2 && CanShed() && Free(loose) != null; i++)
+                Release(chain[chain.Count-1], Clamp(goal+Vector2.right*i*1.8f));
+            if (phase == 2 && ready[(int)Attack.Bite] <= Time.time &&
+                Vector2.Distance(Position,Target) <= reach && Random.value < .5f)
+            {
+                last = attack = Attack.Bite;
+                ready[(int)attack] = Time.time + biteCooldown;
+                combination = 0;
+                Wind();
+                return;
+            }
+            Set(State.Recover,recovery,"Recover");
+        }
+
+        private void Choose()
+        {
+            float distance = Vector2.Distance(Position, Target);
+            float best = -1;
+            Attack choice = Attack.Bite;
+            for (int i = 0; i < ready.Length; i++)
+            {
+                Attack option = (Attack)i;
+                if (ready[i] > Time.time) continue;
+                if (option == Attack.Coil && (phase != 2 || right-left < 6 || ceiling-floor < 3 || chain.Count < 8)) continue;
+                if (option == Attack.Grow && (phase != 2 || grows >= maxRegenerations || chain.Count >= initialSegments || Time.time < nextGrow)) continue;
+                if (option == Attack.Rain && (phase != 2 || !CanShed() || Free(loose) == null)) continue;
+                if (option == Attack.Whip && (chain.Count < 4 || phase == 3)) continue;
+                if (option == Attack.Anchor && phase == 3) continue;
+                float score = Random.value + (option == last ? -.8f : 0);
+                if ((pendingPatterns & Flag(option)) != 0) score += 3;
+                if (option == Attack.Rain && (pendingPatterns & Flag(Attack.Rain)) != 0) score += 2;
+                if (option == Attack.Bite && distance < reach) score += .35f;
+                if (option == Attack.Charge && distance > reach) score += .35f;
+                if (score > best) { best = score; choice = option; }
+            }
+            if (best < 0) { Roam(); return; }
+            last = attack = choice;
+            start = Position;
+            float cooldown;
+            switch (attack)
+            {
+                case Attack.Anchor:
+                    if (!SelectSurface())
+                    {
+                        pendingPatterns &= ~Flag(Attack.Anchor);
+                        Roam();
+                        ready[(int)attack] = Time.time + anchorCooldown;
+                        return;
+                    }
+                    Set(State.Anchor, Vector2.Distance(Position, goal)/Speed+.05f, "Move");
+                    Play(moveSound, .35f);
+                    cooldown = anchorCooldown;
+                    break;
+                case Attack.Grow:
+                    grows++;
+                    grown = 0;
+                    nextGrow = Time.time + regrowCooldown;
+                    Set(State.Grow, 1.65f, "Regenerate");
+                    Talk("regenera"); Play(growSound); Fx("Growth", neck.transform.position, Position, 1, 1.3f);
+                    cooldown = regrowCooldown;
+                    break;
+                case Attack.Rain:
+                    goal = Clamp(new Vector2(Target.x, floor));
+                    Set(State.Rain, windup, "Laugh");
+                    cooldown = shedCooldown;
+                    break;
+                case Attack.Coil:
+                    radius = Mathf.Min(2.7f, (ceiling-floor)*.48f, (right-left)*.32f);
+                    center = new Vector2(Mathf.Clamp(Target.x,left+radius,right-radius),Mathf.Clamp(Target.y,floor+radius,ceiling-radius));
+                    Set(State.Coil, coilTime, "Move");
+                    cooldown = coilCooldown;
+                    break;
+                default:
+                    combination = 0;
+                    Wind();
+                    cooldown = attack == Attack.Bite ? biteCooldown : attack == Attack.Charge ? chargeCooldown : whipCooldown;
+                    break;
+            }
+            ready[(int)choice] = Time.time + Mathf.Max(.2f,cooldown);
+        }
+
+        private void Wind()
+        {
+            start = Position;
+            float range = reach * (attack == Attack.Charge ? 2.3f : phase == 3 ? 1.45f : 1f);
+            goal = Clamp(Vector2.MoveTowards(start, Target, range));
+            if (attack == Attack.Charge)
+            {
+                float side = Target.x >= start.x ? 1f : -1f;
+                goal = Clamp(Vector2.MoveTowards(start, Target + Vector2.right * (side * 2.8f), range));
+            }
+            if (attack == Attack.Whip) goal = Clamp(Vector2.MoveTowards(chain[chain.Count-1].transform.position, Target, reach));
+            Set(State.Wind, windup * (phase == 3 ? .65f : 1f), "BiteWindup");
+            if (attack == Attack.Bite) Talk("muerde");
+        }
+
+        // Crawl around the side and under a real tissue platform. The underside is a
+        // reachable ceiling even in arenas without a collider across the top of the screen.
+        private bool SelectSurface()
+        {
+            int candidates = 0;
+            foreach (Collider2D surface in surfaces)
+            {
+                if (surface == null || !surface.isActiveAndEnabled) continue;
+                Bounds b = surface.bounds;
+                if (b.min.y < floor + .75f || b.max.y > ceiling || b.size.x < 1.1f) continue;
+                if (Random.Range(0, ++candidates) != 0) continue;
+                float side = Position.x < b.center.x ? -1f : 1f;
+                float edge = b.center.x + side * (b.extents.x + .35f);
+                goal = Clamp(new Vector2(edge, b.max.y + .1f));
+                anchorCorner = Clamp(new Vector2(edge, b.min.y - .38f));
+                anchorEnd = Clamp(new Vector2(b.center.x - side * b.extents.x * .35f, anchorCorner.y));
+            }
+            return candidates > 0;
+        }
+
+        private void TickState(float dt)
+        {
+            if (warning.enabled)
+            {
+                warning.transform.position = goal;
+                warning.transform.localScale = Vector3.one * (.65f + .24f * Mathf.Sin(Progress * 15));
+            }
             switch (state)
             {
-                case State.Intro:
-                    leanTarget = 0f;
-                    if (timer <= 0f) { state = State.Idle; timer = idleTime; }
+                case State.Intro: case State.Enrage:
+                    if (Progress >= 1) Roam();
                     break;
-
-                case State.Idle:
-                    leanTarget = side * 6f;   // se inclina un poquito hacia ti
-                    leanSpeed = 40f;
-                    if (timer <= 0f && alive) ChooseAttack(player);
+                case State.Recover:
+                    Approach(recoveryPoint,Speed*.75f,dt);
+                    if (Progress >= 1) Roam();
                     break;
-
-                case State.WindDiscs:
-                    leanTarget = -side * 8f;  // se echa para atrás para escupir
-                    leanSpeed = 60f;
-                    UpdateCharging(dt * speed);
-                    if (timer <= 0f && charging.Count == 0)
+                case State.Stunned:
+                    if (elapsed >= .28f && elapsed-dt < .28f) { animator.Play("Base Layer.Stunned"); Talk("aturdida"); }
+                    if (Progress >= 1) Roam();
+                    break;
+                case State.Roam:
+                    Approach(goal, Speed, dt);
+                    Contact(Position,.5f,contactDamage);
+                    if (Progress >= 1) Choose();
+                    break;
+                case State.Wind:
+                    if (Progress < 1) break;
+                    Set(State.Strike, attack == Attack.Whip ? .7f : phase == 3 ? .32f : .5f,
+                        attack == Attack.Whip ? "Move" : phase == 3 ? "EnragedBite" : "Bite");
+                    Play(biteSound);
+                    if (attack != Attack.Whip) Fx("BiteFx", goal, goal, .48f, 1.4f);
+                    break;
+                case State.Strike:
+                    if (attack != Attack.Whip)
                     {
-                        if (--volleysLeft > 0) StartVolley(player, true);
-                        else { state = State.Idle; timer = idleTime; }
+                        Move(Vector2.Lerp(start,goal,Mathf.SmoothStep(0,1,Progress)));
+                        if (Progress >= .24f && Progress <= .82f) Contact(Position,.82f,biteDamage);
                     }
-                    break;
-
-                case State.WindBite:
-                    shake = 0.05f;
-                    leanTarget = -side * 12f;
-                    leanSpeed = 80f;
-                    if (timer <= 0f)
+                    if (Progress < 1) break;
+                    if (phase == 3 && attack == Attack.Bite && combination++ == 0 && Random.value < .55f) Wind();
+                    else if (phase == 3 && attack == Attack.Bite && combination > 1 &&
+                        Vector2.Distance(Position, Target) > 1.8f)
                     {
-                        state = State.Bite;
-                        float dx = alive ? Mathf.Abs(player.Position.x - basePoint.x) : 4f;
-                        leanTarget = side * Mathf.Clamp(dx / Mathf.Max(1f, BodyLength) * 75f, 25f, 62f);
-                        leanSpeed = 320f * speed;
-                        timer = 0.45f;
-                        Sfx.Effect("Lombriz_Ruge", 0.7f);
+                        Talk("aturdida");
+                        Set(State.Stunned, stunTime, "Hurt");
                     }
+                    else Set(State.Recover, recovery, "Recover");
                     break;
-
-                case State.Bite:
-                    if (timer <= 0f) { state = State.BiteBack; timer = 0.5f; Shake(0.12f, 0.2f); }
+                case State.Anchor:
+                    Approach(goal,Speed,dt);
+                    if (Progress < 1) break;
+                    goal = anchorCorner;
+                    Set(State.SurfaceCrawl, 2, "Move");
                     break;
-
-                case State.BiteBack:
-                    leanTarget = side * 6f;
-                    leanSpeed = 90f;
-                    if (timer <= 0f) { state = State.Idle; timer = idleTime; }
+                case State.SurfaceCrawl:
+                    Approach(goal,Speed,dt);
+                    if (Vector2.Distance(Position,goal) > .04f) break;
+                    if (goal != anchorEnd) { goal = anchorEnd; break; }
+                    Fx("Suction",Position,Position,.7f,1.2f);
+                    Play(suctionSound);
+                    Set(State.Attached,.75f,"Attach");
                     break;
-
-                case State.WindSlam:
-                    // AVISO: se echa para atrás temblando.
-                    shake = 0.09f;
-                    leanTarget = -side * 22f;
-                    leanSpeed = 50f;
-                    if (timer <= 0f)
+                case State.Attached:
+                    if (Progress < 1) break;
+                    if (phase == 2 && feeds < maxFeeds && Time.time >= nextFeed)
                     {
-                        state = State.Slam;
-                        leanTarget = side * 84f;
-                        leanSpeed = 300f * speed;
-                        timer = 0.6f;
-                        Sfx.Effect("Lombriz_Retumbo", 0.9f);
+                        feeds++;
+                        damageInFeed = 0;
+                        nextFeed = Time.time + feedCooldown;
+                        Talk("absorbe");
+                        Set(State.Feed,feedTime,"Feed");
                     }
+                    else Set(State.Recover,recovery,"Detach");
                     break;
-
-                case State.Slam:
-                    if (Mathf.Abs(lean - leanTarget) < 4f)
-                    {
-                        state = State.Down;
-                        timer = Angry ? 0.9f : 1.3f;   // tirada: la cabeza queda a tu alcance
-                        Shake(0.3f, 0.3f);
-                        Sfx.Effect("Muela_Mastica", 0.6f);
-                    }
+                case State.Feed:
+                    if ((int)(elapsed*4) != (int)((elapsed-dt)*4))
+                        Fx("Nutrients", Clamp(Position+Random.insideUnitCircle*2.5f),Position,.65f,.9f);
+                    if (Progress < 1) break;
+                    health.Heal(Mathf.Clamp((phaseTwo-health.Health01)*health.Data.maxHealth,0,feedHeal));
+                    Set(State.Recover,recovery,"Detach");
                     break;
-
-                case State.Down:
-                    if (timer <= 0f) { state = State.Rise; timer = 0.7f; }
+                case State.Grow:
+                    int due = Mathf.FloorToInt(Progress * regrowCount);
+                    while (grown < due && chain.Count < Mathf.Min(initialSegments,pieces.Length))
+                    { AddPiece(true); grown++; }
+                    if (Progress >= 1) Set(State.Recover,recovery,"Recover");
                     break;
-
-                case State.Rise:
-                    leanTarget = side * 6f;
-                    leanSpeed = 120f;
-                    if (timer <= 0f) { state = State.Idle; timer = idleTime; }
+                case State.Coil:
+                    float angle = Mathf.Lerp(-48,225,Progress) * Mathf.Deg2Rad;
+                    Vector2 point = center + new Vector2(Mathf.Cos(angle),Mathf.Sin(angle)) * Mathf.Lerp(radius,radius*.7f,Progress);
+                    Approach(point,Speed*2.4f,dt);
+                    if (Progress >= 1 || (Progress > .4f && Vector2.Distance(Target,center) > radius+.5f))
+                        Set(State.Recover,recovery*1.4f,"Recover");
+                    break;
+                case State.Rain:
+                    if (Progress >= 1) FinishRain();
                     break;
             }
-            lean = Mathf.MoveTowards(lean, leanTarget, Mathf.Max(1f, leanSpeed) * dt);
-
-            // Suelta el pedazo de la base (lleno de huevos) cada cierto tiempo.
-            shedTimer -= dt * speed;
-            if (shedTimer <= 0f && state != State.Intro)
-            {
-                shedTimer = shedInterval;
-                EnemyHealth last = body.Count > minSegmentsToShed ? LastSegment() : null;
-                if (last != null)
-                {
-                    if (!shedWarned)
-                    {
-                        shedWarned = true;
-                        GameplayEvents.RaiseMessage("La tenia suelta el pedazo de la base: va lleno de huevos.");
-                    }
-                    last.Kill();
-                }
-            }
-
-            // Crece desde el cuello.
-            regrowTimer -= dt * speed;
-            if (regrowTimer <= 0f)
-            {
-                regrowTimer = regrowInterval;
-                if (body.Count < maxSegments) Regrow();
-            }
-
-            LayoutBody(shake);
-            UpdateDiscs(dt, player);
-            UpdateHeadArt(player);
-            if (alive) TryContact(player);
         }
 
-        // ================================================================ ataques
-
-        private void ChooseAttack(PlayerController player)
+        private void Move(Vector2 pos)
         {
-            attackCount++;
-            float dx = Mathf.Abs(player.Position.x - basePoint.x);
-            if (dx < BodyLength * 0.75f && attackCount % 3 != 0)
+            Vector2 delta = pos - Position;
+            if (delta.sqrMagnitude > .000001f)
             {
-                state = State.WindBite;
-                timer = 0.6f;
-                return;
+                facing = delta.normalized;
+                if (Mathf.Abs(facing.x) > .12f) headRenderer.flipX = facing.x < 0;
             }
-            if (attackCount % 4 == 0 && slamCooldown <= 0f && dx < BodyLength + 1.5f)
-            {
-                state = State.WindSlam;
-                timer = 0.9f;
-                slamCooldown = 6f;
-                return;
-            }
-            volleysLeft = Angry ? 2 : 1;
-            StartVolley(player, false);
+            transform.position = Clamp(pos);
         }
-
-        /// <summary>Escoge qué pedazos escupen (contando desde la base: 0 = el de hasta abajo).</summary>
-        private void StartVolley(PlayerController player, bool followUp)
+        private void Approach(Vector2 target, float speed, float dt) => Move(Vector2.MoveTowards(Position,target,speed*dt));
+        private void RecordTrail()
         {
-            state = State.WindDiscs;
-            charging.Clear();
-            chargeDelay.Clear();
-            int n = body.Count;
-            int pattern = (attackCount + (followUp ? 1 : 0)) % 3;
-            int[] fromBase;
-            if (pattern == 2 && n >= 9) fromBase = new[] { 0, 1, 7, 8 };   // abajo y arriba: brinca al hueco
-            else if (pattern == 1 && n >= 5) fromBase = new[] { 3, 4 };    // a media altura: agáchate
-            else fromBase = new[] { 0, 1 };                                 // abajo: brinca
-            foreach (int k in fromBase)
+            Vector2 delta = Position - lastPosition;
+            float length = delta.magnitude;
+            Vector2 direction = length > 0 ? delta/length : facing;
+            while (length >= SampleDistance)
             {
-                int i = n - 1 - k;
-                if (i < 0 || i >= n || body[i] == null || !body[i].IsAlive) continue;
-                charging.Add(body[i]);
-                chargeDelay.Add(Angry ? 0.5f : 0.75f);
-                body[i].SetTelegraph(true);
-            }
-            timer = 0.2f;
-            if (!discsExplained)
-            {
-                discsExplained = true;
-                GameplayEvents.RaiseMessage("Los pedazos que se inflan van a salir volando: abajo = brinca, en medio = agáchate.");
-            }
-            Sfx.Effect("Parasito_Prepara", 0.8f);
-        }
-
-        /// <summary>Los pedazos avisados se inflan y, al terminar el aviso, escupen su disco.</summary>
-        private void UpdateCharging(float dt)
-        {
-            for (int i = charging.Count - 1; i >= 0; i--)
-            {
-                EnemyHealth seg = charging[i];
-                if (seg == null || !seg.IsAlive) { charging.RemoveAt(i); chargeDelay.RemoveAt(i); continue; }
-                chargeDelay[i] -= dt;
-                float pulse = 1f + 0.22f * Mathf.Abs(Mathf.Sin(Time.time * 18f));
-                seg.transform.localScale = new Vector3(pulse, pulse, 1f);
-                if (chargeDelay[i] > 0f) continue;
-                seg.transform.localScale = Vector3.one;
-                seg.SetTelegraph(false);
-                LaunchDisc(seg.transform.position);
-                charging.RemoveAt(i);
-                chargeDelay.RemoveAt(i);
+                lastPosition += direction*SampleDistance;
+                newest = (newest+1)%trail.Length;
+                trail[newest] = lastPosition;
+                length -= SampleDistance;
             }
         }
 
-        private void LaunchDisc(Vector2 from)
+        private Vector2 Trace(float d)
         {
-            var go = new GameObject("DiscoProglotido");
-            go.transform.position = new Vector3(from.x + side * 0.4f, from.y, 0f);
-            go.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
-            if (discSprite != null)
-            {
-                SpriteRenderer r = go.AddComponent<SpriteRenderer>();
-                r.sprite = discSprite;
-                r.sortingOrder = 30;
-            }
-            else
-            {
-                CodeSprites.Add(go.transform, CodeSprites.Circle, new Color(0.35f, 0.25f, 0.1f), 30, Vector2.zero, new Vector2(1.1f, 0.6f), "Contorno");
-                CodeSprites.Add(go.transform, CodeSprites.Circle, new Color(0.95f, 0.88f, 0.7f), 31, Vector2.zero, new Vector2(1f, 0.5f), "Pedazo");
-            }
-            discs.Add(new Disc { t = go.transform, vx = side * discSpeed * (Angry ? 1.2f : 1f), spin = -side * 720f });
-            Sfx.EffectAt("Parasito_Disparo", from, 0.9f);
+            float residual = Vector2.Distance(Position,lastPosition);
+            if (d <= residual) return Vector2.MoveTowards(Position,lastPosition,d);
+            float n = (d-residual)/SampleDistance;
+            int i = Mathf.Min((int)n,trail.Length-2);
+            int a = (newest-i+trail.Length)%trail.Length;
+            return Vector2.Lerp(trail[a],trail[(a-1+trail.Length)%trail.Length], n-i);
         }
 
-        private void UpdateDiscs(float dt, PlayerController player)
+        private static TeniaPart Free(TeniaPart[] pool)
         {
-            Hurtbox box = player != null && player.Health != null && player.Health.IsAlive ? player.GetComponent<Hurtbox>() : null;
-            for (int i = discs.Count - 1; i >= 0; i--)
-            {
-                Disc d = discs[i];
-                if (d.t == null) { discs.RemoveAt(i); continue; }
-                d.t.position += new Vector3(d.vx * dt, 0f, 0f);
-                d.t.Rotate(0f, 0f, d.spin * dt);
-                Vector2 p = d.t.position;
-                bool gone = p.x < WalkableArea.MinX - 2f || p.x > WalkableArea.MaxX + 2f;
-                if (!gone && box != null && box.IsAlive && box.OverlapsCircle(p, 0.36f))
-                {
-                    DamageInfo info = DamageInfo.Create(discDamage, DamageKind.Contact, Team.Enemy, p);
-                    info.knockback = 6f;
-                    box.Damageable.ApplyDamage(info);
-                    gone = true;
-                }
-                if (!gone)
-                {
-                    // Se revientan a balazos.
-                    foreach (Projectile s in Projectile.Flying)
-                    {
-                        if (s == null || s.SourceTeam != Team.Player || Vector2.Distance(s.Position, p) > 0.5f) continue;
-                        s.Consume();
-                        Sfx.EffectAt("Parasito_Muere", p, 0.6f);
-                        gone = true;
-                        break;
-                    }
-                }
-                if (gone) { Destroy(d.t.gameObject); discs.RemoveAt(i); }
-            }
-        }
-
-        private void ClearDiscs()
-        {
-            foreach (Disc d in discs) if (d.t != null) Destroy(d.t.gameObject);
-            discs.Clear();
-        }
-
-        // ================================================================ cuerpo
-
-        private float BodyLength => Mathf.Max(1, body.Count) * spacing + 0.6f;
-
-        /// <summary>
-        /// Acomoda el cuerpo como una columna que sale del pliegue: la base fija en el piso y cada pedazo un poco más
-        /// doblado hacia donde se inclina (lean). La cabeza (este objeto) queda arriba del cuello, girada igual.
-        /// </summary>
-        private void LayoutBody(float shake = 0f)
-        {
-            float t = Time.time;
-            int n = body.Count;
-            Vector2 p = basePoint + new Vector2(0f, 0.3f);
-            float angle = 0f;
-            for (int k = 0; k < n; k++)
-            {
-                EnemyHealth seg = body[n - 1 - k];   // de la base (cola) hacia el cuello
-                float f = (k + 1f) / Mathf.Max(1, n);
-                angle = lean * Mathf.Pow(f, 1.3f) + Mathf.Sin(t * 1.7f - k * 0.55f) * 6f * f;
-                if (seg != null)
-                {
-                    seg.transform.position = p + new Vector2(Mathf.Sin(t * 50f) * shake * f, 0f);
-                    seg.transform.rotation = Quaternion.Euler(0f, 0f, -angle);
-                }
-                float a = (90f - angle) * Mathf.Deg2Rad;
-                p += new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * spacing;
-                if (p.y < floorY + 0.35f) p.y = floorY + 0.35f;   // al azotar se acuesta en el piso, no lo atraviesa
-            }
-            float ha = (90f - angle) * Mathf.Deg2Rad;
-            Vector2 headPos = p + new Vector2(Mathf.Cos(ha), Mathf.Sin(ha)) * (spacing * 0.2f);
-            if (headPos.y < floorY + 0.4f) headPos.y = floorY + 0.4f;
-            transform.position = headPos + new Vector2(Mathf.Sin(t * 50f) * shake, 0f);
-            transform.rotation = Quaternion.Euler(0f, 0f, -angle);
-        }
-
-        private void Regrow()
-        {
-            if (segmentTemplate == null) return;
-            GameObject clone = Instantiate(segmentTemplate, transform);
-            clone.name = "ProglotidoNuevo";
-            clone.transform.position = transform.position;
-            clone.SetActive(true);
-            EnemyHealth seg = clone.GetComponent<EnemyHealth>();
-            if (seg == null) { Destroy(clone); return; }
-            seg.Died += _ => OnSegmentCut(seg);
-            body.Insert(0, seg);
-            DialogueEvents.Raise(health, "regenera");
-        }
-
-        /// <summary>La cabeza siempre te mira (el dibujo se voltea) y abre la boca al atacar.</summary>
-        private void UpdateHeadArt(PlayerController player)
-        {
-            if (headRenderer == null) return;
-            bool biting = state == State.WindBite || state == State.Bite || state == State.WindSlam || state == State.Slam || state == State.WindDiscs;
-            Sprite s = biting && headBite != null ? headBite : headIdle;
-            if (s != null && headRenderer.sprite != s) headRenderer.sprite = s;
-            if (player != null)
-            {
-                bool playerRight = player.Position.x >= transform.position.x;
-                headRenderer.flipX = artFacesRight ? !playerRight : playerRight;
-            }
-        }
-
-        private Vector2 HeadCenter => (Vector2)transform.TransformPoint(headCenterOffset);
-
-        private EnemyHealth LastSegment()
-        {
-            for (int i = body.Count - 1; i >= 0; i--)
-                if (body[i] != null && body[i].IsAlive) return body[i];
+            foreach (TeniaPart p in pool) if (!p.gameObject.activeSelf) return p;
             return null;
         }
 
-        private void TryContact(PlayerController player)
+        private void AddPiece(bool atNeck)
         {
-            if (contactCooldown > 0f) return;
-            Hurtbox box = player.GetComponent<Hurtbox>();
-            if (box == null || !box.IsAlive) return;
-
-            bool biting = state == State.Bite;
-            bool slamming = state == State.Slam;
-            if (box.OverlapsCircle(HeadCenter, 0.8f))
+            TeniaPart p = Free(pieces);
+            if (p == null) return;
+            Vector2 pos = atNeck ? Position : Trace((chain.Count+1.5f)*spacing);
+            p.Spawn(Kind.Immature,segmentData.maxHealth,spacing*1.65f,pos);
+            if (atNeck) chain.Insert(0,p); else chain.Add(p);
+            Reorder();
+        }
+        private void Reorder()
+        {
+            for (int i = 0; i < chain.Count; i++)
             {
-                Hit(box, biting ? biteDamage : slamming ? slamDamage : contactDamage, HeadCenter);
+                float ratio = (i+.5f)/chain.Count;
+                Kind kind = i == 0 || ratio < immatureFraction ? Kind.Immature : ratio < immatureFraction+matureFraction ? Kind.Mature : Kind.Gravid;
+                var p = chain[i];
+                p.Resize(kind,segmentData.maxHealth * segmentHealth[(int)kind],spacing*Mathf.Lerp(1.7f,2.45f,ratio));
+                p.Visual.sortingOrder = 63-i;
+            }
+        }
+
+        private void Layout(float dt)
+        {
+            Vector2 prev = Position;
+            Vector2 n = Trace(spacing*.8f);
+            neck.transform.position = (prev+n)*.5f;
+            neck.transform.localScale = new Vector3(spacing*1.8f,spacing*1.4f,1);
+            neck.transform.rotation = Direction(prev-n);
+            neck.sprite = art.Frame("Neck", Time.time*.7f);
+            Vector2 offset = (n-Position)*.5f;
+            vitalBox.SetBox(offset,new Vector2(1.25f+Mathf.Abs(offset.x)*2,1.2f+Mathf.Abs(offset.y)*2));
+            prev = n;
+            bool whip = attack == Attack.Whip && (state == State.Wind || state == State.Strike);
+            float smooth = 1-Mathf.Exp(-followSpeed*dt);
+            for (int i = 0; i < chain.Count; i++)
+            {
+                TeniaPart p = chain[i];
+                float d = spacing*(1.55f+i);
+                Vector2 path = Trace(d);
+                Vector2 tangent = (Trace(d-.12f)-path).normalized;
+                Vector2 normal = new Vector2(-tangent.y,tangent.x);
+                path += normal*(Mathf.Sin(Time.time*waveFrequency-i*.52f)*waveAmplitude);
+                float tail = Mathf.InverseLerp(chain.Count*.56f,chain.Count-1,i);
+                if (whip && tail > 0)
+                {
+                    if (state == State.Wind) path.y += tail*Progress*1.65f;
+                    else path = Vector2.Lerp(path+Vector2.up*tail,goal,tail*Mathf.Sin(Progress*Mathf.PI));
+                }
+                Vector2 pos = Vector2.Lerp(p.worldPosition,Clamp(path),smooth);
+                p.worldPosition = pos;
+                p.transform.position = pos;
+                p.transform.rotation = Quaternion.Slerp(p.transform.rotation,Direction(prev-pos),1-Mathf.Exp(-rotationSpeed*dt));
+                string sequence = p.Type == Kind.Gravid ? "Gravid" : p.Type == Kind.Mature ? "Mature" : "Immature";
+                p.Visual.sprite = p.Health01 < .7f ? art.Frame("Damaged",1-p.Health01,false) : art.Frame(sequence,Time.time*.72f+p.Id*.17f);
+                if (state == State.Strike && whip && tail > .4f && Progress > .15f && Progress < .82f)
+                {
+                    Contact(pos,.53f,whipDamage);
+                    if (i == chain.Count-1 && Mathf.Abs(Progress-.45f)<dt/duration) Fx("Whip",pos,goal,.45f,2);
+                }
+                if (state == State.Coil && i%2 == 0) Contact(pos,.3f,contactDamage);
+                prev = pos;
+            }
+            tip.enabled = chain.Count > 0;
+            if (tip.enabled)
+            {
+                Vector2 axis = chain[chain.Count-1].transform.right;
+                tip.transform.position = Clamp(prev-axis*spacing*.85f);
+                tip.transform.rotation = Direction(axis);
+                tip.transform.localScale = new Vector3(spacing*1.5f,spacing*.8f,1);
+                tip.sprite = art.Frame("Tip",0);
+            }
+        }
+        private static Quaternion Direction(Vector2 axis) => Quaternion.Euler(0,0,Mathf.Atan2(axis.y,axis.x)*Mathf.Rad2Deg);
+        private void Contact(Vector2 from, float radiusHit, float damage)
+        {
+            if (Time.time < nextHit || !playerBox.OverlapsCircle(from,radiusHit)) return;
+            nextHit = Time.time + .65f;
+            playerBox.Damageable.ApplyDamage(DamageInfo.Create(damage,DamageKind.Contact,Team.Enemy,from));
+        }
+
+        private bool CanShed() => chain.Count > minSegments && chain[chain.Count-1].Type == Kind.Gravid;
+        private void Remove(TeniaPart p, bool reorder)
+        {
+            Vector2 at = p.transform.position;
+            Fx("Dissolve",at,at,.65f,p.size);
+            chain.Remove(p);
+            p.gameObject.SetActive(false);
+            if (reorder) Reorder();
+        }
+        internal void Cut(TeniaPart p)
+        {
+            Vector2 at = p.transform.position;
+            if (p.Type == Kind.Egg || p.Type == Kind.Loose)
+            {
+                Fx(p.Type == Kind.Egg ? "EggBurst" : "Dissolve",at,at,.55f,p.size);
+                p.gameObject.SetActive(false);
                 return;
             }
-            foreach (EnemyHealth seg in body)
+            lost++;
+            Talk(lost%3 == 0 ? "varios" : "segmento");
+            Fx("Separation",at,at,.5f,p.size);
+            Play(shedSound);
+            if (phase == 2 && p.Type == Kind.Gravid && chain.Count > minSegments && Free(loose) != null)
+                Release(p,Clamp(new Vector2(at.x+Random.Range(-2f,2f),floor)));
+            else Remove(p,true);
+        }
+        private void Release(TeniaPart p, Vector2 landing)
+        {
+            TeniaPart hazard = Free(loose);
+            Vector2 from = p.transform.position;
+            hazard.Spawn(Kind.Loose,segmentData.maxHealth*.55f,1.15f,from);
+            hazard.destination = landing;
+            hazard.lifetime = Mathf.Max(launchTime+1.5f,hazardLife);
+            hazard.Visual.sortingOrder = 65;
+            Fx("Separation",from,from,.55f,1);
+            Fx("Growth",landing,landing,launchTime,1.3f);
+            Remove(p,true);
+        }
+        private void Hazards(TeniaPart[] pool,float dt)
+        {
+            foreach (TeniaPart p in pool)
             {
-                if (seg == null || !seg.IsAlive) continue;
-                if (!box.OverlapsCircle(seg.transform.position, 0.42f)) continue;
-                Hit(box, slamming ? slamDamage : contactDamage, seg.transform.position);
+                if (!p.gameObject.activeSelf) continue;
+                p.age += dt;
+                if (p.age >= p.lifetime) { Cut(p); continue; }
+                bool egg = p.Type == Kind.Egg;
+                float flight = Mathf.Clamp01(p.age / Mathf.Max(.15f, launchTime));
+                Vector2 pos = Vector2.Lerp(p.origin,p.destination,flight)+Vector2.up*(Mathf.Sin(flight*Mathf.PI)*1.25f);
+                if (!egg && flight >= 1) pos.x += Mathf.Sin((p.age-launchTime)*2)*.4f;
+                p.transform.position = Clamp(pos);
+                string clip = egg ? (flight < 1 ? "Projectile" : "Egg") : flight < 1 ? "Shed" : "Wriggle";
+                if (!egg && p.age > launchTime+.6f && p.age < launchTime+1.65f)
+                {
+                    clip = "EggRelease";
+                    if (!p.released && p.age > launchTime+1.12f)
+                    {
+                        p.released = true;
+                        Play(eggSound);
+                        Fx("Cluster",pos,pos+Vector2.up*.35f,.5f,.9f);
+                        for (int j = -1; j <= 1; j++)
+                        {
+                            var e = Free(eggs);
+                            if (e == null) break;
+                            e.Spawn(Kind.Egg,eggHealth,.55f,pos);
+                            e.Visual.sortingOrder = 66;
+                            e.destination = Clamp(new Vector2(pos.x+j*1.65f,floor));
+                            e.lifetime = hazardLife*.8f;
+                        }
+                    }
+                }
+                p.Visual.sprite = art.Frame(clip,p.age);
+                if (egg || flight >= 1) Contact(pos,egg ? .25f : .45f,egg ? eggDamage : contactDamage);
+            }
+        }
+        private void Fx(string clip,Vector2 from,Vector2 to,float life,float size)
+        {
+            for (int i = 0; i < effects.Length; i++)
+            {
+                if (effects[i].view.enabled) continue;
+                ref Effect e = ref effects[i];
+                e.clip = clip; e.from = from; e.to = to; e.life = life; e.age = 0;
+                e.view.transform.position = from;
+                e.view.transform.localScale = Vector3.one*size;
+                e.view.color = new Color(1,1,1,.78f);
+                e.view.sprite = art.Frame(clip,0);
+                e.view.enabled = true;
                 return;
             }
         }
-
-        private void Hit(Hurtbox box, float amount, Vector2 from)
+        private void DrawEffects(float dt)
         {
-            DamageInfo info = DamageInfo.Create(amount, DamageKind.Contact, Team.Enemy, from);
-            info.knockback = 8f;
-            box.Damageable.ApplyDamage(info);
-            contactCooldown = 0.9f;
-        }
-
-        /// <summary>Un pedazo cortado (o soltado) se vuelve un proglótido que camina.</summary>
-        private void OnSegmentCut(EnemyHealth seg)
-        {
-            int idx = charging.IndexOf(seg);
-            if (idx >= 0) { charging.RemoveAt(idx); chargeDelay.RemoveAt(idx); }
-            body.Remove(seg);
-            if (state != State.Dead) DialogueEvents.Raise(health, "segmento");
-            if (state == State.Dead || walkerPrefab == null || seg == null) return;
-            walkers.RemoveAll(w => w == null || !w.IsAlive);
-            if (walkers.Count >= maxWalkers) return;
-            Vector3 pos = seg.transform.position;
-            pos.y = Mathf.Max(floorY + 0.2f, pos.y - 0.3f);
-            EnemyHealth w2 = Instantiate(walkerPrefab, pos, Quaternion.identity);
-            if (walkerData != null) w2.Configure(walkerData, null);
-            EnemyBrain brain = w2.GetComponent<EnemyBrain>();
-            if (brain != null)
+            for (int i = 0; i < effects.Length; i++)
             {
-                if (walkerData != null) brain.Configure(walkerData);
-                brain.MarkOffspring();
+                ref Effect e = ref effects[i];
+                if (!e.view.enabled) continue;
+                e.age += dt;
+                float t = e.age/e.life;
+                e.view.enabled = t < 1;
+                e.view.transform.position = Vector2.Lerp(e.from,e.to,t);
+                e.view.sprite = art.Frame(e.clip,t,false);
             }
-            CharacterMotor2D motor = w2.GetComponent<CharacterMotor2D>();
-            if (motor != null) motor.SetVelocity(new Vector2(side * Random.Range(1f, 3f), 3f));
-            ArenaZone.Adopt(w2);
-            walkers.Add(w2);
-        }
-
-        private void OnDied(EnemyHealth _)
-        {
-            state = State.Dead;
-            ClearDiscs();
-            if (headRenderer != null && headDefeated != null) headRenderer.sprite = headDefeated;
-            // El cuerpo se deshace sin soltar más proglótidos.
-            foreach (EnemyHealth seg in body)
-                if (seg != null) Destroy(seg.gameObject);
-            body.Clear();
-            GameplayEvents.RaiseBossEnded();
-            if (!string.IsNullOrEmpty(defeatMessage)) GameplayEvents.RaiseMessage(defeatMessage);
-            Shake(0.35f, 0.6f);
-        }
-
-        private static void Shake(float strength, float duration)
-        {
-            Camera cam = Camera.main;
-            if (cam != null && cam.TryGetComponent(out GameCamera gameCamera)) gameCamera.Shake(strength, duration);
         }
     }
 }

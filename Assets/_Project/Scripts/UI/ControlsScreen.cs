@@ -58,6 +58,7 @@ namespace HealingKnight.UI
             openedFrame = Time.frameCount;
             previousSelection = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             FreezeOtherMenus();
+            if (MobileInput.Enabled) { MobileOptions.Build(transform, Close); return; }
             Build();
             Refresh();
             PlayerControls.Changed += Refresh;
@@ -97,23 +98,23 @@ namespace HealingKnight.UI
         private void Build()
         {
             Canvas canvas = UIFactory.CreateCanvas("Controles Canvas", 60, transform);
-            Image bg = UIFactory.Panel(canvas.transform, "Fondo", new Color(0.1f, 0.03f, 0.08f, 0.97f));
+            Image bg = UIFactory.Panel(MobileSafeArea.Content(canvas), "Fondo", new Color(0.1f, 0.03f, 0.08f, 0.97f));
             UIFactory.Stretch(bg.rectTransform);
-            Image glow = CartoonUI.Image(canvas.transform, "Luz", CartoonUI.Glow, new Color(0.9f, 0.35f, 0.5f, 0.15f));
+            Image glow = CartoonUI.Image(MobileSafeArea.Content(canvas), "Luz", CartoonUI.Glow, new Color(0.9f, 0.35f, 0.5f, 0.15f));
             UIFactory.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(2400f, 1400f));
 
-            TextMeshProUGUI head = CartoonUI.Text(canvas.transform, "CONTROLES", 60f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
+            TextMeshProUGUI head = CartoonUI.Text(MobileSafeArea.Content(canvas), "CONTROLES", 60f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
             UIFactory.Place(head.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -22f), new Vector2(700f, 80f));
-            TextMeshProUGUI sub = CartoonUI.Text(canvas.transform,
+            TextMeshProUGUI sub = CartoonUI.Text(MobileSafeArea.Content(canvas),
                 "Como en Cuphead: mantén FIJAR para quedarte quieto y apuntar en 8 direcciones.", 24f, Dim, false, TextAlignmentOptions.Left, 0f);
             UIFactory.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(64f, -98f), new Vector2(1300f, 34f));
 
-            Button back = CartoonUI.Button(canvas.transform, "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
+            Button back = CartoonUI.Button(MobileSafeArea.Content(canvas), "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
             UIFactory.Place((RectTransform)back.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -30f), new Vector2(220f, 76f));
 
             // Esquemas y opciones.
             var options = new GameObject("Opciones", typeof(RectTransform));
-            options.transform.SetParent(canvas.transform, false);
+            options.transform.SetParent(MobileSafeArea.Content(canvas), false);
             UIFactory.Place(UIFactory.Rect(options), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(1800f, 70f));
             UIFactory.HorizontalLayout(options, 16f, TextAnchor.MiddleCenter);
             TextMeshProUGUI label = CartoonUI.Text(options.transform, "Teclado:", 26f, Dim, false, TextAlignmentOptions.MidlineRight, 0f);
@@ -124,7 +125,7 @@ namespace HealingKnight.UI
             CartoonUI.Button(options.transform, "Restablecer", () => { PlayerControls.MouseAim = false; PlayerControls.ResetAll(); }, new Vector2(240f, 64f), new Color(0.45f, 0.35f, 0.4f), 24f);
 
             // Tabla.
-            Image table = CartoonUI.Blob(canvas.transform, "Tabla", Panel, new Vector2(1500f, 760f), 7f, 1f, true, false);
+            Image table = CartoonUI.Blob(MobileSafeArea.Content(canvas), "Tabla", Panel, new Vector2(1500f, 760f), 7f, 1f, true, false);
             RectTransform tableRoot = (RectTransform)table.transform.parent;
             UIFactory.Place(tableRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -236f), new Vector2(1500f, 760f));
             Transform t = table.transform;
@@ -164,9 +165,9 @@ namespace HealingKnight.UI
             always.enableAutoSizing = true; always.fontSizeMin = 13f; always.fontSizeMax = 19f;
             UIFactory.Place(always.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1420f, 30f));
 
-            status = CartoonUI.Text(canvas.transform, "", 24f, CartoonUI.Yellow, false, TextAlignmentOptions.Center, 0.1f);
+            status = CartoonUI.Text(MobileSafeArea.Content(canvas), "", 24f, CartoonUI.Yellow, false, TextAlignmentOptions.Center, 0.1f);
             UIFactory.Place(status.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(1700f, 34f));
-            TextMeshProUGUI help = CartoonUI.Text(canvas.transform,
+            TextMeshProUGUI help = CartoonUI.Text(MobileSafeArea.Content(canvas),
                 "Elige una tecla o botón y presiona el nuevo  ·  Esc: cancelar  ·  Esc / B: volver", 18f, new Color(1f, 1f, 1f, 0.45f), false, TextAlignmentOptions.Center, 0f);
             UIFactory.Place(help.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1700f, 28f));
 

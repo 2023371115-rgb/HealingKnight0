@@ -105,34 +105,34 @@ namespace HealingKnight.UI
         private void Build()
         {
             Canvas canvas = UIFactory.CreateCanvas("Bestiario Canvas", 60, transform);
-            Image bg = UIFactory.Panel(canvas.transform, "Fondo", new Color(0.1f, 0.03f, 0.08f, 0.97f));
+            Image bg = UIFactory.Panel(MobileSafeArea.Content(canvas), "Fondo", new Color(0.1f, 0.03f, 0.08f, 0.97f));
             UIFactory.Stretch(bg.rectTransform);
-            Image glow = CartoonUI.Image(canvas.transform, "Luz", CartoonUI.Glow, new Color(0.9f, 0.35f, 0.5f, 0.15f));
+            Image glow = CartoonUI.Image(MobileSafeArea.Content(canvas), "Luz", CartoonUI.Glow, new Color(0.9f, 0.35f, 0.5f, 0.15f));
             UIFactory.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(2400f, 1400f));
-            Image vig = CartoonUI.Image(canvas.transform, "Viñeta", CartoonUI.Vignette, new Color(0.03f, 0f, 0.02f, 0.85f));
+            Image vig = CartoonUI.Image(MobileSafeArea.Content(canvas), "Viñeta", CartoonUI.Vignette, new Color(0.03f, 0f, 0.02f, 0.85f));
             UIFactory.Stretch(vig.rectTransform, -200f);
 
             if (bestiary == null)
             {
-                TextMeshProUGUI err = CartoonUI.Text(canvas.transform, "Falta el bestiario. Ejecuta 'Healing Knight > Crear proyecto base'.", 34f, Color.red, false, TextAlignmentOptions.Center, 0f);
+                TextMeshProUGUI err = CartoonUI.Text(MobileSafeArea.Content(canvas), "Falta el bestiario. Ejecuta 'Healing Knight > Crear proyecto base'.", 34f, Color.red, false, TextAlignmentOptions.Center, 0f);
                 UIFactory.Place(err.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1600f, 200f));
-                Button b = CartoonUI.Button(canvas.transform, "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
+                Button b = CartoonUI.Button(MobileSafeArea.Content(canvas), "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
                 UIFactory.Place((RectTransform)b.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -30f), new Vector2(220f, 76f));
                 UIFactory.Select(b);
                 return;
             }
 
-            TextMeshProUGUI head = CartoonUI.Text(canvas.transform, "BESTIARIO", 60f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
+            TextMeshProUGUI head = CartoonUI.Text(MobileSafeArea.Content(canvas), "BESTIARIO", 60f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
             UIFactory.Place(head.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -24f), new Vector2(600f, 80f));
-            counter = CartoonUI.Text(canvas.transform, "", 24f, Dim, false, TextAlignmentOptions.Left, 0f);
+            counter = CartoonUI.Text(MobileSafeArea.Content(canvas), "", 24f, Dim, false, TextAlignmentOptions.Left, 0f);
             UIFactory.Place(counter.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(64f, -100f), new Vector2(900f, 34f));
 
-            Button back = CartoonUI.Button(canvas.transform, "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
+            Button back = CartoonUI.Button(MobileSafeArea.Content(canvas), "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
             UIFactory.Place((RectTransform)back.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -30f), new Vector2(220f, 76f));
 
             // Pestañas de sistema.
             var tabRow = new GameObject("Sistemas", typeof(RectTransform));
-            tabRow.transform.SetParent(canvas.transform, false);
+            tabRow.transform.SetParent(MobileSafeArea.Content(canvas), false);
             UIFactory.Place(UIFactory.Rect(tabRow), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -150f), new Vector2(1000f, 80f));
             UIFactory.HorizontalLayout(tabRow, 14f, TextAnchor.MiddleLeft);
             // El ancho de cada pestaña sale de cuántas hay (caben en la misma fila de 1000).
@@ -148,7 +148,7 @@ namespace HealingKnight.UI
 
             // Cuadrícula de fichas.
             var gridGo = new GameObject("Fichas", typeof(RectTransform));
-            gridGo.transform.SetParent(canvas.transform, false);
+            gridGo.transform.SetParent(MobileSafeArea.Content(canvas), false);
             grid = UIFactory.Place(UIFactory.Rect(gridGo), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -250f), new Vector2(1000f, 700f));
             var layout = gridGo.AddComponent<GridLayoutGroup>();
             layout.cellSize = new Vector2(180f, 206f);
@@ -157,14 +157,14 @@ namespace HealingKnight.UI
             layout.constraintCount = 5;
             layout.childAlignment = TextAnchor.UpperLeft;
 
-            BuildDetail(canvas.transform);
+            BuildDetail(MobileSafeArea.Content(canvas));
 
-            TextMeshProUGUI note = CartoonUI.Text(canvas.transform,
+            TextMeshProUGUI note = CartoonUI.Text(MobileSafeArea.Content(canvas),
                 "Información educativa. Solo un médico puede diagnosticar y recetar medicamentos: nunca te automediques.", 20f, Dim, false, TextAlignmentOptions.Center, 0f);
             note.enableAutoSizing = true; note.fontSizeMin = 14f; note.fontSizeMax = 20f;
             UIFactory.Place(note.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 54f), new Vector2(1000f, 30f));
-            TextMeshProUGUI help = CartoonUI.Text(canvas.transform,
-                "Clic / flechas / stick: elegir     Q / E  o  LB / RB: sistema     Rueda / stick derecho: leer más     Esc / B: volver", 18f, new Color(1f, 1f, 1f, 0.45f), false, TextAlignmentOptions.Center, 0f);
+            TextMeshProUGUI help = CartoonUI.Text(MobileSafeArea.Content(canvas),
+                HealingKnight.Gameplay.Player.MobileInput.Enabled ? "Toca una ficha y desliza para leer más" : "Clic / flechas / stick: elegir     Q / E  o  LB / RB: sistema     Rueda / stick derecho: leer más     Esc / B: volver", 18f, new Color(1f, 1f, 1f, 0.45f), false, TextAlignmentOptions.Center, 0f);
             help.enableAutoSizing = true; help.fontSizeMin = 12f; help.fontSizeMax = 18f;
             UIFactory.Place(help.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 20f), new Vector2(1000f, 28f));
 

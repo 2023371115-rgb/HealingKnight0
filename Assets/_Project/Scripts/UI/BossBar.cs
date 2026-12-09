@@ -100,9 +100,26 @@ namespace HealingKnight.UI
             Apply();
         }
 
+        private int shownPhase;
+        public bool Critical => showing && boss != null && boss.Health01 <= .25f;
+
         public void SetName(string bossName)
         {
             nameText.text = bossName ?? "";
+            if (HealingKnight.Gameplay.Player.MobileInput.Enabled && boss != null)
+            {
+                var homunculus = boss.GetComponent<HealingKnight.Gameplay.Final.HomunculusBoss>();
+                int phase = homunculus != null ? homunculus.Phase : 0;
+                if (phase != shownPhase)
+                {
+                    shownPhase = phase;
+                    SetPicture(boss);
+                    Color color = phase == 2 ? new Color(.67f,.31f,.87f) : phase == 3 ? CartoonUI.Red
+                        : phase == 4 ? new Color(.55f,.23f,.60f) : BarColor;
+                    bar.SetColor(color);
+                    bar.Flash(color);
+                }
+            }
             // La placa mide lo que el nombre (sin pasarse de la barra).
             Vector2 pref = nameText.GetPreferredValues(nameText.text, 2000f, 50f);
             float w = Mathf.Clamp(pref.x * (28f / Mathf.Max(1f, nameText.fontSize)) + 56f, 260f, Width - Medal - 40f);

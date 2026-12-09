@@ -30,3 +30,8 @@ Assets/_Recovery/
 Assets/_Recovery.meta
 Tools/Audio/preview/
 __pycache__/
+
+# Temporales de Android
+.utmp/
+.cxx/
+.gradle/

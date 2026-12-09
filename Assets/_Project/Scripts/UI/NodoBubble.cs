@@ -20,7 +20,7 @@ namespace HealingKnight.UI
     /// Aparta su lugar en pantalla (ScreenRegions) para que los globos de los personajes y los letreros grandes no
     /// se le encimen. Mientras hay una conversación en el cuadro de abajo, se sube y espera (luego sigue donde iba).
     /// </summary>
-    public class NodoBubble : MonoBehaviour
+    public class NodoBubble : MonoBehaviour, UnityEngine.EventSystems.IPointerClickHandler
     {
         private enum Mood { Normal, Alert, Happy }
 
@@ -30,7 +30,49 @@ namespace HealingKnight.UI
         private const float CharsPerSecond = 55f;
 
         private readonly Queue<string> queue = new Queue<string>();
+        private readonly List<SpokenLine> pending = new List<SpokenLine>();
+        private readonly List<string> history = new List<string>();
+        public IReadOnlyList<string> History => history;
+        public bool DeferAmbient { get; set; }
+        private SpokenLine activeLine;
+        private static bool Mobile => HealingKnight.Gameplay.Player.MobileInput.Enabled;
+        private int Waiting => Mobile ? pending.Count : queue.Count;
         private RectTransform root;
+
+        private static int Priority(SpokenLine line) =>
+            line.isNodo ? (MoodOf(line.text) == Mood.Alert ? 0 : 1) : 2;
+
+        private void QueueMobile(SpokenLine source)
+        {
+            string message = source.text.Trim();
+            string entry = source.name + " · " + message;
+            if (history.Count == 0 || history[history.Count-1] != entry) history.Add(entry);
+            if (history.Count > 100) history.RemoveAt(0);
+            int insert = pending.FindIndex(line => Priority(line) > Priority(source));
+            if (insert < 0) insert = pending.Count;
+            if (showing && activeLine != null && practice == Practice.None && Priority(source) < Priority(activeLine))
+            {
+                pending.Insert(insert, activeLine);
+                showing = false;
+            }
+            while (message.Length > 0)
+            {
+                int cut = message.Length;
+                if (cut > 125) { cut = message.LastIndexOf(' ',125); if (cut < 1) cut = 125; }
+                pending.Insert(insert++, new SpokenLine { text=message.Substring(0,cut), name=source.name,
+                    portrait=source.portrait, color=source.color, voice=source.voice, isNodo=source.isNodo });
+                message = message.Substring(cut).TrimStart();
+            }
+            if (!showing && !DialogueEvents.IsBlocking) Next();
+        }
+
+        public void OnPointerClick(UnityEngine.EventSystems.PointerEventData e)
+        {
+            if (!Mobile || !showing || DialogueEvents.IsBlocking || Time.timeScale == 0) return;
+            if (typed < totalChars) { typed = totalChars; text.maxVisibleCharacters = totalChars; }
+            else if (practice == Practice.None) Next();
+        }
+        private void OnDestroy() => DialogueEvents.MobileComment -= QueueMobile;
         private Image panel, portrait, portraitRing;
         private GameObject badge;
         private TextMeshProUGUI text, nameTag;
@@ -109,6 +151,13 @@ namespace HealingKnight.UI
             text.rectTransform.offsetMin = new Vector2(70f, 14f);
             text.rectTransform.offsetMax = new Vector2(-30f, -16f);
 
+            if (Mobile)
+            {
+                panel.raycastTarget = true;
+                DialogueEvents.MobileComment += QueueMobile;
+                nameTag.enableAutoSizing = true;
+                nameTag.fontSizeMin = 14;
+            }
             gameObject.SetActive(true);
             slide = 0f;
             Apply();
@@ -120,6 +169,11 @@ namespace HealingKnight.UI
             if (string.IsNullOrEmpty(message)) return;
             string m = message.Trim();
             if (m.StartsWith("NODO:")) m = m.Substring(5).TrimStart();
+            if (Mobile)
+            {
+                QueueMobile(new SpokenLine { text=m, name="NODO", isNodo=true });
+                return;
+            }
             if (queue.Count >= 3) queue.Dequeue();   // demasiados juntos: el más viejo se salta
             queue.Enqueue(m);
             if (!showing && !DialogueEvents.IsBlocking) Next();   // con una conversación abierta, espera en la fila
@@ -130,12 +184,27 @@ namespace HealingKnight.UI
         public void ShowPractice(Practice action, string hint)
         {
             if (PracticeHistory.Knows(action)) return;
+            if (Mobile)
+            {
+                if (showing && activeLine != null) pending.Insert(0,activeLine);
+                activeLine = null;
+                history.Add("NODO · " + hint);
+            }
             practice = action;
             Display(hint);
         }
 
         private void Next()
         {
+            if (Mobile)
+            {
+                practice = Practice.None;
+                if (pending.Count == 0 || (DeferAmbient && Priority(pending[0]) == 2)) { showing=false; activeLine=null; return; }
+                activeLine = pending[0];
+                pending.RemoveAt(0);
+                Display(activeLine.text);
+                return;
+            }
             if (queue.Count == 0) { showing = false; return; }
             practice = Practice.None;
             Display(queue.Dequeue());
@@ -165,6 +234,14 @@ namespace HealingKnight.UI
             Sfx.Effect(mood == Mood.Alert ? "Nodo_Alerta" : "Nodo_Mensaje", 0.6f);
             if (portrait != null)
                 portrait.sprite = mood == Mood.Alert && alertFace != null ? alertFace : mood == Mood.Happy && happyFace != null ? happyFace : normalFace;
+            if (Mobile)
+            {
+                bool guest = activeLine != null && !activeLine.isNodo;
+                nameTag.text = guest ? activeLine.name : "NODO";
+                if (guest && portrait != null) portrait.sprite = activeLine.portrait;
+                voice = guest ? activeLine.voice : DialogueLibrary.Voice("nodo");
+                if (guest) panel.color = Color.Lerp(theme.panel,activeLine.color,.25f);
+            }
             shake = mood == Mood.Alert ? 0.35f : 0f;
         }
 
@@ -199,7 +276,7 @@ namespace HealingKnight.UI
                 practice = Practice.None;
                 showing = false;
             }
-            if (!showing && !hush && queue.Count > 0) Next();
+            if (!showing && !hush && Waiting > 0) Next();
             if (showing && !hush)
             {
                 CountChars();
@@ -214,10 +291,10 @@ namespace HealingKnight.UI
                 else
                 {
                     // Si hay más mensajes esperando, este dura un poco menos.
-                    if (practice == Practice.None) hold -= dt * (queue.Count > 0 ? 1.5f : 1f);
+                    if (practice == Practice.None) hold -= dt * (Waiting > 0 ? 1.5f : 1f);
                     if (hold <= 0f)
                     {
-                        if (queue.Count > 0) Next();
+                        if (Waiting > 0) Next();
                         else showing = false;
                     }
                 }

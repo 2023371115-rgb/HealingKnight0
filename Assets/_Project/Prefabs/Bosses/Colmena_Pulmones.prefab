@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &4682272871044796505
+--- !u!1 &1046696800419352399
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,8 +8,167 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1573787448331130333}
-  - component: {fileID: 567516786874036543}
+  - component: {fileID: 5696333456563882132}
+  - component: {fileID: 1332141509462106194}
+  - component: {fileID: 3615157071342734730}
+  - component: {fileID: 2528288663546979620}
+  - component: {fileID: 1038542723838194944}
+  m_Layer: 9
+  m_Name: Colmena_Pulmones
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5696333456563882132
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046696800419352399}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 234781341311885375}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!210 &1332141509462106194
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046696800419352399}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 6
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
+--- !u!114 &3615157071342734730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046696800419352399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69e9a2b0f6094f043b94fd5af2cc5e70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyHealth
+  data: {fileID: 11400000, guid: 8fa4c63470913904b85708f5b4440265, type: 2}
+  effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
+  flashRenderers:
+  - {fileID: 7316004904596978011}
+--- !u!114 &2528288663546979620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046696800419352399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ed124f25e2bf74f893073aa801412b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Combat.Hurtbox
+  offset: {x: 0, y: 0}
+  size: {x: 3.8, y: 2.8}
+--- !u!114 &1038542723838194944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046696800419352399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9cdc55f41e217b40967701402a79c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.HiveBoss
+  bossName: NAVE DE TUBERCULOSIS
+  introMessage: "NODO: \xA1El foco! Una nave nodriza de M. tuberculosis, blindada con su capa de cera. Antibi\xF3tico, y no dejes de moverte."
+  defeatMessage: "NODO: Nave derribada. Despeja el \xFAltimo bloqueo."
+  visual: {fileID: 234781341311885375}
+  cellRenderers: []
+  art: {fileID: 7316004904596978011}
+  idleSprite: {fileID: 21300000, guid: e6cece66c3ca7c743ac0b3d437acf698, type: 3}
+  attackSprite: {fileID: 21300000, guid: 3eff75d63625b9f4fadf2b324d9ffa8d, type: 3}
+  hurtSprite: {fileID: 21300000, guid: 647576517a7d58a408bbba151f3e51ab, type: 3}
+  deadSprite: {fileID: 21300000, guid: 1ed774d5e2a4a27439742573f2f61079, type: 3}
+  cellIdleColor: {r: 0.25, g: 0.1, b: 0.15, a: 1}
+  cellWarnColor: {r: 1, g: 0.85, b: 0.3, a: 1}
+  patrolSpeed: 2.5
+  bobAmplitude: 0.35
+  patrolTime: 1.8
+  projectilePrefab: {fileID: 6782031171056445313, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 64
+  projectileDamage: 10
+  projectileColor: {r: 0.95, g: 0.8, b: 0.35, a: 1}
+  telegraphTime: 0.7
+  sprayShots: 5
+  spraySpreadDegrees: 50
+  spraySpeed: 7
+  bombingSpeed: 6
+  sporeInterval: 0.35
+  sporeSpeed: 5.5
+  minionPrefab: {fileID: 7590784757646459740, guid: 9d4c5eae4bb372248bc377abea4e2b5d, type: 3}
+  minionData: {fileID: 11400000, guid: 40d29cfe36f79e24194c38278a22c5f8, type: 2}
+  minionsPerSwarm: 2
+  maxMinionsAlive: 4
+  contactRadius: 1.4
+  contactDamage: 15
+  phase2At: 0.6
+  phase3At: 0.3
+--- !u!1 &5422078880766767109
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 234781341311885375}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &234781341311885375
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5422078880766767109}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3546418088237444983}
+  m_Father: {fileID: 5696333456563882132}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7134833366704439640
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3546418088237444983}
+  - component: {fileID: 7316004904596978011}
   m_Layer: 0
   m_Name: Dibujo
   m_TagString: Untagged
@@ -17,29 +176,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1573787448331130333
+--- !u!4 &3546418088237444983
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4682272871044796505}
+  m_GameObject: {fileID: 7134833366704439640}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4381924827372490146}
+  m_Father: {fileID: 234781341311885375}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &567516786874036543
+--- !u!212 &7316004904596978011
 SpriteRenderer:
   serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4682272871044796505}
+  m_GameObject: {fileID: 7134833366704439640}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -92,162 +251,3 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1 &6085094328943457018
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4381924827372490146}
-  m_Layer: 0
-  m_Name: Visual
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4381924827372490146
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6085094328943457018}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1573787448331130333}
-  m_Father: {fileID: 3222608291599123191}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6089628300777500230
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3222608291599123191}
-  - component: {fileID: 511274354128652267}
-  - component: {fileID: 1211459517126289879}
-  - component: {fileID: 7386631457953444168}
-  - component: {fileID: 2696116766676047873}
-  m_Layer: 9
-  m_Name: Colmena_Pulmones
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3222608291599123191
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6089628300777500230}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 4381924827372490146}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!210 &511274354128652267
-SortingGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6089628300777500230}
-  m_Enabled: 1
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 6
-  m_SortAtRoot: 0
-  m_Sort3DAs2D: 0
---- !u!114 &1211459517126289879
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6089628300777500230}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 69e9a2b0f6094f043b94fd5af2cc5e70, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyHealth
-  data: {fileID: 11400000, guid: 8fa4c63470913904b85708f5b4440265, type: 2}
-  effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
-  flashRenderers:
-  - {fileID: 567516786874036543}
---- !u!114 &7386631457953444168
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6089628300777500230}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 15ed124f25e2bf74f893073aa801412b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Combat.Hurtbox
-  offset: {x: 0, y: 0}
-  size: {x: 3.8, y: 2.8}
---- !u!114 &2696116766676047873
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6089628300777500230}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e9cdc55f41e217b40967701402a79c43, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.HiveBoss
-  bossName: NAVE DE TUBERCULOSIS
-  introMessage: "NODO: \xA1El foco! Una nave nodriza de M. tuberculosis, blindada con su capa de cera. Antibi\xF3tico, y no dejes de moverte."
-  defeatMessage: "NODO: Nave derribada. Despeja el \xFAltimo bloqueo."
-  visual: {fileID: 4381924827372490146}
-  cellRenderers: []
-  art: {fileID: 567516786874036543}
-  idleSprite: {fileID: 21300000, guid: e6cece66c3ca7c743ac0b3d437acf698, type: 3}
-  attackSprite: {fileID: 21300000, guid: 3eff75d63625b9f4fadf2b324d9ffa8d, type: 3}
-  hurtSprite: {fileID: 21300000, guid: 647576517a7d58a408bbba151f3e51ab, type: 3}
-  deadSprite: {fileID: 21300000, guid: 1ed774d5e2a4a27439742573f2f61079, type: 3}
-  cellIdleColor: {r: 0.25, g: 0.1, b: 0.15, a: 1}
-  cellWarnColor: {r: 1, g: 0.85, b: 0.3, a: 1}
-  patrolSpeed: 2.5
-  bobAmplitude: 0.35
-  patrolTime: 1.8
-  projectilePrefab: {fileID: 1355931915781185179, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 64
-  projectileDamage: 10
-  projectileColor: {r: 0.95, g: 0.8, b: 0.35, a: 1}
-  telegraphTime: 0.7
-  sprayShots: 5
-  spraySpreadDegrees: 50
-  spraySpeed: 7
-  bombingSpeed: 6
-  sporeInterval: 0.35
-  sporeSpeed: 5.5
-  minionPrefab: {fileID: 5866695923746700387, guid: 9d4c5eae4bb372248bc377abea4e2b5d, type: 3}
-  minionData: {fileID: 11400000, guid: 40d29cfe36f79e24194c38278a22c5f8, type: 2}
-  minionsPerSwarm: 2
-  maxMinionsAlive: 4
-  contactRadius: 1.4
-  contactDamage: 15
-  phase2At: 0.6
-  phase3At: 0.3

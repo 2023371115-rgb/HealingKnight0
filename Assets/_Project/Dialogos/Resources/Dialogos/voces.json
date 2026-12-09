@@ -13,7 +13,7 @@
       "id": "tenia",
       "frecuencia": 450,
       "duracion": 45,
-      "fuente": "elastica",
+      "fuente": "triangular",
       "variacion": 0.12,
       "volumen": 0.65,
       "cadaLetras": 2
@@ -239,13 +239,13 @@
     {
       "id": "tenia",
       "nombre": "Tenia",
-      "apodo": "La inquilina",
+      "apodo": "La Devoradora de los Mil Anillos",
       "voz": "tenia",
       "velocidad": 40,
       "efecto": "onda",
       "color": "#D98A6C",
       "enemigo": "Jefe_Tenia",
-      "fase2": 0.5,
+      "fase2": 0,
       "fase3": 0
     },
     {

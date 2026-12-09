@@ -1151,129 +1151,25 @@ namespace HealingKnight.EditorTools
             return root;
         }
 
-        /// <summary>
-        /// Minijefe Tenia (placeholder de figuras): la raíz es la CABEZA (escólex con ganchos y ventosas);
-        /// los pedazos del cuerpo son hijos con su propia vida (al cortarlos se vuelven proglótidos que caminan).
-        /// </summary>
         private GameObject BuildTenia()
         {
-            EnemyData d = data.Tenia;
-            Color outline = new Color(0.3f, 0.2f, 0.08f);
+            const string folder = "Assets/_Project/Art/Jefes/Tenia";
             var root = new GameObject("Tenia_Delgado");
             root.layer = PhysicsLayers.Enemy;
             root.AddComponent<SortingGroup>().sortingOrder = 6;
-
-            GameObject head = SetupUtils.Child(root.transform, "Cabeza", Vector3.zero);
-            Transform h = head.transform;
-            var headParts = new System.Collections.Generic.List<Object>();
-            headParts.Add(SetupUtils.SpriteChild(h, "Contorno", PlaceholderArt.Circle, outline, Vector3.zero, new Vector2(1.36f, 1.3f), 10));
-            headParts.Add(SetupUtils.SpriteChild(h, "Escolex", PlaceholderArt.Circle, d.tint, Vector3.zero, new Vector2(1.24f, 1.18f), 11));
-            // Corona de ganchos arriba.
-            for (int i = 0; i < 7; i++)
-            {
-                float a = (150f - i * 20f) * Mathf.Deg2Rad;
-                SpriteRenderer hook = SetupUtils.SpriteChild(h, "Gancho" + i, PlaceholderArt.Capsule, outline,
-                    new Vector3(Mathf.Cos(a) * 0.62f, Mathf.Sin(a) * 0.6f, 0f), new Vector2(0.34f, 0.2f), 9);
-                hook.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
-            }
-            // Cuatro ventosas.
-            Vector2[] suckers = { new Vector2(-0.38f, 0.05f), new Vector2(0.38f, 0.05f), new Vector2(-0.22f, -0.35f), new Vector2(0.22f, -0.35f) };
-            foreach (Vector2 sp in suckers)
-            {
-                SetupUtils.SpriteChild(h, "Ventosa", PlaceholderArt.Circle, outline, new Vector3(sp.x, sp.y, 0f), new Vector2(0.32f, 0.32f), 12);
-                SetupUtils.SpriteChild(h, "VentosaCentro", PlaceholderArt.Circle, new Color(0.75f, 0.45f, 0.4f), new Vector3(sp.x, sp.y, 0f), new Vector2(0.18f, 0.18f), 13);
-            }
-            // Ojos enojados (caricatura, para que se lea como enemigo).
-            for (int side = -1; side <= 1; side += 2)
-            {
-                SetupUtils.SpriteChild(h, "Ojo", PlaceholderArt.Circle, Color.white, new Vector3(side * 0.2f, 0.32f, 0f), new Vector2(0.24f, 0.2f), 13);
-                SetupUtils.SpriteChild(h, "Pupila", PlaceholderArt.Circle, outline, new Vector3(side * 0.18f, 0.3f, 0f), new Vector2(0.1f, 0.1f), 14);
-            }
-
-            // Con dibujo (Art/Jefes/Tenia): la cabeza es un solo dibujo con 3 caras; el cuello queda en el origen.
-            const string teniaFolder = "Assets/_Project/Art/Jefes/Tenia";
-            const float headHeight = 1.9f;
-            var headTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{teniaFolder}/Cabeza_Normal.png");
-            bool art = headTex != null;
-            SpriteRenderer headArt = null;
-            Sprite headIdle = null, headBite = null, headDead = null;
-            Vector2 headCenter = Vector2.zero;
-            if (art)
-            {
-                while (h.childCount > 0) Object.DestroyImmediate(h.GetChild(0).gameObject);
-                headParts.Clear();
-                float ppu = headTex.height / headHeight;
-                Vector2 neck = new Vector2(0.5f, 0.04f);
-                headIdle = LoadArtSprite($"{teniaFolder}/Cabeza_Normal.png", ppu, neck);
-                headBite = LoadArtSprite($"{teniaFolder}/Cabeza_Muerde.png", ppu, neck);
-                headDead = LoadArtSprite($"{teniaFolder}/Cabeza_Derrotada.png", ppu, neck);
-                headArt = SetupUtils.SpriteChild(h, "Dibujo", headIdle, Color.white, Vector3.zero, Vector2.one, 11);
-                headParts.Add(headArt);
-                headCenter = new Vector2(0f, headHeight * 0.55f);
-            }
-
+            var art = AssetDatabase.LoadAssetAtPath<TeniaArt>(folder + "/TeniaArt.asset");
+            var head = SetupUtils.Child(root.transform, "Cabeza", Vector3.zero);
+            var drawing = SetupUtils.SpriteChild(head.transform, "Dibujo", art.Frame("Idle", 0),
+                Color.white, Vector3.zero, Vector2.one, 68);
             var health = root.AddComponent<EnemyHealth>();
-            SetupUtils.SetRef(health, "data", d);
+            SetupUtils.SetRef(health, "data", data.Tenia);
             SetupUtils.SetRef(health, "effectivenessTable", data.Table);
-            SetupUtils.SetRefArray(health, "flashRenderers", headParts.ToArray());
-            SetHurtbox(root.AddComponent<Hurtbox>(), headCenter, art ? new Vector2(1.6f, 1.6f) : new Vector2(1.2f, 1.2f));
-
-            Sprite segNeck = art ? ArtByWidth($"{teniaFolder}/Segmento_Cuello.png", 0.75f) : null;
-            Sprite segBody = art ? ArtByWidth($"{teniaFolder}/Segmento.png", 1.15f) : null;
-
-            // Cuerpo: pedazos cada vez más anchos hacia la cola (así son los proglótidos).
-            const int count = 9;
-            var segments = new System.Collections.Generic.List<Object>();
-            for (int i = 0; i < count; i++)
-            {
-                GameObject seg = SetupUtils.Child(root.transform, "Proglotido" + i, new Vector3(0f, -0.7f * (i + 1), 0f));
-                seg.layer = PhysicsLayers.Enemy;
-                float w = Mathf.Lerp(0.55f, 1f, i / (float)(count - 1));
-                var parts = new System.Collections.Generic.List<Object>();
-                // (Sin el dibujo con huevos: en la cadena se veía raro. Los 2 primeros son de cuello.)
-                Sprite segArt = i < 2 ? segNeck : segBody;
-                if (segArt != null)
-                {
-                    // Dibujo: el pedazo ya trae contorno y huevos.
-                    parts.Add(SetupUtils.SpriteChild(seg.transform, "Dibujo", segArt, Color.white, Vector3.zero, Vector2.one, 2));
-                    var segHealthArt = seg.AddComponent<EnemyHealth>();
-                    SetupUtils.SetRef(segHealthArt, "data", data.TeniaSegmento);
-                    SetupUtils.SetRef(segHealthArt, "effectivenessTable", data.Table);
-                    SetupUtils.SetRefArray(segHealthArt, "flashRenderers", parts.ToArray());
-                    Vector2 sz = segArt.bounds.size;
-                    SetHurtbox(seg.AddComponent<Hurtbox>(), Vector2.zero, new Vector2(sz.x * 0.85f, Mathf.Max(0.45f, sz.y)));
-                    segments.Add(segHealthArt);
-                    continue;
-                }
-                parts.Add(SetupUtils.SpriteChild(seg.transform, "Contorno", PlaceholderArt.Capsule, outline, Vector3.zero, new Vector2(w + 0.1f, 1.28f), 1));
-                parts.Add(SetupUtils.SpriteChild(seg.transform, "Pedazo", PlaceholderArt.Capsule, data.TeniaSegmento.tint, Vector3.zero, new Vector2(w, 1.08f), 2));
-                SetupUtils.SpriteChild(seg.transform, "Raya", PlaceholderArt.SquareCentered, new Color(0.85f, 0.72f, 0.55f), new Vector3(0f, 0.22f, 0f), new Vector2(w * 0.8f, 0.05f), 3);
-                if (i >= count - 3) // los últimos van llenos de huevos
-                    for (int k = 0; k < 3; k++)
-                        SetupUtils.SpriteChild(seg.transform, "Huevo", PlaceholderArt.Circle, new Color(0.75f, 0.62f, 0.4f),
-                            new Vector3((k - 1) * w * 0.25f, -0.03f, 0f), new Vector2(0.12f, 0.12f), 3);
-                var segHealth = seg.AddComponent<EnemyHealth>();
-                SetupUtils.SetRef(segHealth, "data", data.TeniaSegmento);
-                SetupUtils.SetRef(segHealth, "effectivenessTable", data.Table);
-                SetupUtils.SetRefArray(segHealth, "flashRenderers", parts.ToArray());
-                SetHurtbox(seg.AddComponent<Hurtbox>(), Vector2.zero, new Vector2(w * 0.9f, 0.6f));
-                segments.Add(segHealth);
-            }
-
+            SetupUtils.SetRefArray(health, "flashRenderers", new Object[] { drawing });
+            SetHurtbox(root.AddComponent<Hurtbox>(), Vector2.zero, new Vector2(1.25f, 1.2f));
             var boss = root.AddComponent<TeniaBoss>();
-            SetupUtils.SetRef(boss, "head", h);
-            SetupUtils.SetRefArray(boss, "segments", segments.ToArray());
-            SetupUtils.SetRef(boss, "walkerPrefab", Proglotido);
-            SetupUtils.SetRef(boss, "walkerData", data.Proglotido);
-            if (art)
-            {
-                SetupUtils.SetRef(boss, "headRenderer", headArt);
-                SetupUtils.SetRef(boss, "headIdle", headIdle);
-                SetupUtils.SetRef(boss, "headBite", headBite);
-                SetupUtils.SetRef(boss, "headDefeated", headDead);
-                SetupUtils.SetVector2(boss, "headCenterOffset", headCenter);
-                SetupUtils.SetFloat(boss, "spacing", 0.5f);
-            }
+            SetupUtils.SetRef(boss, "art", art);
+            SetupUtils.SetRef(boss, "headRenderer", drawing);
+            SetupUtils.SetRef(boss, "segmentData", data.TeniaSegmento);
             return root;
         }
 

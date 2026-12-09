@@ -21,7 +21,7 @@ MonoBehaviour:
   specialCooldown: 5
   specialDuration: 4.5
   lifetime: 0
-  childPrefab: {fileID: 2154181847212911517, guid: 0a86203ec47a7514ba111122a6dab8b9, type: 3}
+  childPrefab: {fileID: 8297116881154432311, guid: 0a86203ec47a7514ba111122a6dab8b9, type: 3}
   childData: {fileID: 11400000, guid: 5eb408baedc6b6b4295dadd5fe6ba967, type: 2}
   childCount: 2
   maxHealth: 6

@@ -124,7 +124,7 @@ namespace HealingKnight.UI
         private void Build()
         {
             Canvas canvas = UIFactory.CreateCanvas("HUD Canvas", 10, transform);
-            Transform root = canvas.transform;
+            Transform root = MobileSafeArea.Content(canvas);
 
             // Panel del caballero (arriba a la izquierda): medallón, vida, escudo, puntos, bombas y medicamentos.
             panel = PlayerPanel.Create(root);
@@ -180,6 +180,14 @@ namespace HealingKnight.UI
             popupLayer = new GameObject("Puntos", typeof(RectTransform)).GetComponent<RectTransform>();
             popupLayer.SetParent(root, false);
             UIFactory.Stretch(popupLayer);
+            if (MobileInput.Enabled)
+            {
+                controlsText.gameObject.SetActive(false);
+                playerPanel.localScale = Vector3.one * .83f;
+                bossBar.Root.localScale = Vector3.one * .65f;
+                nodo.transform.localScale = Vector3.one * .82f;
+                MobilePad.Create(root);
+            }
         }
 
         // ---------- Puntaje y vidas ----------
@@ -191,6 +199,7 @@ namespace HealingKnight.UI
         private void OnPointsPopup(Vector2 where)
         {
             if (stats == null || popupLayer == null) return;
+            if (MobileInput.Enabled && (popupLayer.childCount > 0 || bossBar.Critical)) return;
             Camera cam = Camera.main;
             if (cam == null) return;
             Vector3 screen = cam.WorldToScreenPoint(new Vector3(where.x, where.y + 1f, 0f));
@@ -286,6 +295,8 @@ namespace HealingKnight.UI
                 }
             }
 
+            if (MobileInput.Enabled)
+                nodo.DeferAmbient = bossBar.Critical || (player != null && player.Health.Health01 < .25f);
             if (goTimer > 0f)
             {
                 goTimer -= dt;
@@ -316,7 +327,7 @@ namespace HealingKnight.UI
             else ScreenRegions.Clear(levelText);
             ScreenRegions.SetScreen(bossRoot, bossBar != null ? bossBar.Root : null, pad);
             ScreenRegions.SetScreen(goText, goText != null ? goText.rectTransform : null, pad);
-            if (controlsText != null && controlsTimer > 0.05f) ScreenRegions.SetScreen(controlsText, controlsText.rectTransform, pad);
+            if (controlsText != null && controlsText.isActiveAndEnabled && controlsTimer > 0.05f) ScreenRegions.SetScreen(controlsText, controlsText.rectTransform, pad);
             else ScreenRegions.Clear(controlsText);
         }
     }

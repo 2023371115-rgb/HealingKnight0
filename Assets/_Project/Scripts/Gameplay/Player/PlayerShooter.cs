@@ -225,6 +225,8 @@ namespace HealingKnight.Gameplay.Player
             CharacterMotor2D motor = controller.Motor;
             Vector2 shoulder = motor.Position + new Vector2(0f, controller.MuzzleHeight);
             Vector2 dir = aim.sqrMagnitude > 0.01f ? aim.normalized : new Vector2(motor.Facing, 0f);
+            if (MobileInput.Enabled && MobileInput.Driving && MobileSettings.Assist > 0 && !controller.IsFlying)
+                dir = Assist(shoulder, dir, c.capsuleRange * RangeMultiplier * Positive(Current.rangeMultiplier));
             Vector2 origin = shoulder + dir * c.muzzleForward * controller.Size;
 
             Launch(origin, dir, 1f);
@@ -278,6 +280,22 @@ namespace HealingKnight.Gameplay.Player
                 splashFactor = m.splashFactor,
                 stunTime = m.stunTime
             }, p => pool.Release(p));
+        }
+
+        private Vector2 Assist(Vector2 origin, Vector2 aim, float range)
+        {
+            float cone = MobileSettings.Assist == 1 ? 6f : 12f;
+            Vector2 chosen = aim;
+            foreach (var target in Hurtbox.All)
+            {
+                if (!target.IsAlive || !target.TryGetComponent<HealingKnight.Gameplay.Enemies.EnemyBrain>(out _)) continue;
+                Vector2 offset = target.Center - origin;
+                float angle = Vector2.Angle(aim, offset);
+                if (angle >= cone || offset.sqrMagnitude > range * range || Physics2D.Linecast(origin,target.Center,groundMask)) continue;
+                cone = angle;
+                chosen = offset.normalized;
+            }
+            return Vector2.Lerp(aim,chosen,MobileSettings.Assist == 1 ? .45f : .8f).normalized;
         }
 
         private static float Positive(float value) => value > 0f ? value : 1f;

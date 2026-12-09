@@ -67,7 +67,7 @@ MonoBehaviour:
     portrait: {fileID: 21300000, guid: 24093b7781a14764daa7320cba21f9fc, type: 3}
     portraitPath: Assets/_Project/Art/Jefes/Bezoar/Bezoar_Normal.png
   - id: Jefe_Tenia
-    name: Tenia (solitaria)
+    name: Tenia — La Devoradora de los Mil Anillos
     scientific: Taenia solium / Taenia saginata
     kind: "Par\xE1sito (gusano plano)"
     system: Digestivo
@@ -83,8 +83,8 @@ MonoBehaviour:
     treatment: "Antiparasitarios que la matan de una vez (como el praziquantel). Siempre los receta un m\xE9dico."
     prevention: "Comer carne de cerdo y de res bien cocida y lavarse las manos despu\xE9s de ir al ba\xF1o."
     gameTip: 
-    portrait: {fileID: 21300000, guid: 7201aa7059ecc1b409803fdea41b11b1, type: 3}
-    portraitPath: Assets/_Project/Art/Jefes/Tenia/Cabeza_Normal.png
+    portrait: {fileID: 21300000, guid: 036c85f5fdb65c05986fadfe197f5d11, type: 3}
+    portraitPath: Assets/_Project/Art/Retratos/Resources/Retratos/tenia_anillos_neutral.png
   - id: Parasito_Giardia
     name: Giardia
     scientific: Giardia lamblia

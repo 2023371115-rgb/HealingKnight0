@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
   displayName: "Progl\xF3tido (cuerpo de la tenia)"
   threat: 2
-  weaknesses: []
+  weaknesses:
+  - medication: {fileID: 11400000, guid: 532c5a97e15eaa24c8852d8693871a24, type: 2}
+    result: 0
   biologia: "El cuerpo de la tenia est\xE1 hecho de pedacitos llamados progl\xF3tidos. Cada uno puede vivir solo."
   behavior: 0
   jumpHeight: 3.2

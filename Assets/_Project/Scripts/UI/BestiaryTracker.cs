@@ -92,7 +92,7 @@ namespace HealingKnight.UI
         private void BuildToast()
         {
             Canvas canvas = UIFactory.CreateCanvas("Bestiario Aviso", 40, transform);
-            Image body = CartoonUI.Blob(canvas.transform, "Aviso", new Color(0.32f, 0.13f, 0.27f, 1f), new Vector2(520f, 140f), 6f, 1f, true, false);   // sin brillo: tapaba el título amarillo
+            Image body = CartoonUI.Blob(MobileSafeArea.Content(canvas), "Aviso", new Color(0.32f, 0.13f, 0.27f, 1f), new Vector2(520f, 140f), 6f, 1f, true, false);   // sin brillo: tapaba el título amarillo
             toast = (RectTransform)body.transform.parent;
             UIFactory.Place(toast, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(600f, -285f), new Vector2(520f, 140f));
 

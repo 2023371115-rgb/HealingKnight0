@@ -5,6 +5,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace HealingKnight.EditorTools
 {
@@ -15,7 +16,7 @@ namespace HealingKnight.EditorTools
     /// Para compartirlo hay que mandar la carpeta COMPLETA (el .exe solo no funciona): comprímela en .zip.
     /// La carpeta Builds/ no se sube a git (.gitignore).
     /// "Construir juego (APK para Android)": deja listo lo de Android (horizontal, IL2CPP + ARM64, .apk y no .aab) y
-    /// arma Builds/Android/HealingKnight.apk. OJO: el juego aún no tiene controles táctiles (hace falta un control).
+    /// arma Builds/Android/HealingKnight.apk. Incluye los controles táctiles.
     /// </summary>
     public static class GameBuilder
     {
@@ -35,7 +36,7 @@ namespace HealingKnight.EditorTools
             List<string> scenes = BuildScenes();
             if (scenes == null) return;
             if (!EditorUtility.DisplayDialog("Healing Knight",
-                    "Ojo: el juego todavía NO tiene controles táctiles; en el teléfono hace falta un control (Bluetooth) para jugar.\n\n" +
+                    "Se generará una APK local con controles táctiles.\n\n" +
                     "La primera vez Unity cambia el proyecto a Android y puede tardar bastante. ¿Seguimos?", "Sí, armar la APK", "Cancelar"))
                 return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -148,7 +149,7 @@ namespace HealingKnight.EditorTools
             };
             string folder = Path.GetDirectoryName(output);
             Debug.Log($"[Build] Armando el juego ({target}) con {scenes.Count} escenas en {folder} ...");
-            BuildReport report = BuildPipeline.BuildPlayer(options);
+            BuildReport report = BuildFromEmptyScene(options);
             BuildSummary summary = report.summary;
 
             if (summary.result == BuildResult.Succeeded)
@@ -167,6 +168,23 @@ namespace HealingKnight.EditorTools
                 EditorUtility.DisplayDialog("Healing Knight",
                     $"No se pudo armar el juego ({summary.totalErrors} error(es)). Mira los mensajes rojos de la consola y mándamelos.", "OK");
             }
+        }
+        internal static BuildReport BuildFromEmptyScene(BuildPlayerOptions options)
+        {
+            var setup = EditorSceneManager.GetSceneManagerSetup();
+            // Un escenario sin guardar no se puede reconstruir a partir de su ruta.
+            foreach (var entry in setup)
+            {
+                var scene = SceneManager.GetSceneByPath(entry.path);
+                if (string.IsNullOrEmpty(entry.path) || (scene.IsValid() && scene.isDirty))
+                    return BuildPipeline.BuildPlayer(options);
+            }
+            if (setup.Length == 0) return BuildPipeline.BuildPlayer(options);
+
+            // URP registra también la luz de la escena abierta mientras Unity procesa las del build.
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            try { return BuildPipeline.BuildPlayer(options); }
+            finally { EditorSceneManager.RestoreSceneManagerSetup(setup); }
         }
     }
 }

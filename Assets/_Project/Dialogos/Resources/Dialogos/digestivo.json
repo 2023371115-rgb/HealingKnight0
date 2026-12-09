@@ -99,23 +99,59 @@
       "unaVez": true,
       "alRepetir": "ultima",
       "espera": 0,
-      "maxPorPelea": 0,
+      "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "¿Quién te dejó entrar a mi apartamento?",
-          "emocion": "burlon"
+          "texto": "¡Bienvenido a mis dominios, pequeño insecto de metal!",
+          "emocion": "neutral",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Vil serpiente! ¡Has usurpado estas tierras y robado el sustento de sus habitantes!"
+        },
+        {
+          "texto": "¿Robado? Yo prefiero llamarlo impuesto territorial.",
+          "emocion": "sarcasmo",
+          "retrato": "tenia_anillos"
         },
         {
           "quien": "nodo",
-          "texto": "Esto es un intestino, no un apartamento."
+          "texto": "Técnicamente, es parasitismo."
         },
         {
-          "texto": "Tiene calefacción, comida gratis y excelentes vistas. Para mí es un apartamento.",
-          "emocion": "burlon"
+          "texto": "¡Silencio, esfera flotante!",
+          "emocion": "irritado",
+          "retrato": "tenia_anillos"
         },
         {
-          "texto": "¡Y ahora estás invadiendo mi propiedad!",
-          "emocion": "enojado"
+          "quien": "caballero",
+          "texto": "¡Por mi honor, liberarás este reino o conocerás el poder de mi espada!"
+        },
+        {
+          "quien": "nodo",
+          "texto": "No tienes espada."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Es una metáfora, NODO!"
+        }
+      ]
+    },
+    {
+      "id": "tenia_muerde",
+      "personaje": "tenia",
+      "evento": "muerde",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Fuera de mi propiedad!",
+          "emocion": "grito",
+          "retrato": "tenia_anillos"
         }
       ]
     },
@@ -126,12 +162,30 @@
       "pausa": false,
       "unaVez": false,
       "alRepetir": "ultima",
-      "espera": 10,
-      "maxPorPelea": 3,
+      "espera": 12,
+      "maxPorPelea": 2,
       "lineas": [
         {
           "texto": "¡Oye! ¡Eso era parte de mí!",
-          "emocion": "herido"
+          "emocion": "herido",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_varios",
+      "personaje": "tenia",
+      "evento": "varios",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Te voy a cobrar los daños!",
+          "emocion": "disgusto",
+          "retrato": "tenia_anillos"
         }
       ]
     },
@@ -142,12 +196,89 @@
       "pausa": false,
       "unaVez": false,
       "alRepetir": "ultima",
-      "espera": 15,
+      "espera": 12,
       "maxPorPelea": 2,
       "lineas": [
         {
-          "texto": "Bah, puedo fabricar otro.",
-          "emocion": "burlon"
+          "texto": "¡Contempla mi magnífica capacidad de renovación!",
+          "emocion": "sonriente",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "El cuello sigue produciendo segmentos. Concéntrate en esa región."
+        }
+      ]
+    },
+    {
+      "id": "tenia_absorbe",
+      "personaje": "tenia",
+      "evento": "absorbe",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Ah, las ventajas de vivir a costa de los demás!",
+          "emocion": "risa",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_interrumpe",
+      "personaje": "tenia",
+      "evento": "interrumpe",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Ni siquiera puedo comer tranquila!",
+          "emocion": "irritado",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_medicamento_incorrecto",
+      "personaje": "tenia",
+      "evento": "medicamento_incorrecto",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Eso era un ataque o una cortesía?",
+          "emocion": "burla",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Usa el antiparasitario. Toma distancia y apunta a la cabeza o al cuello."
+        }
+      ]
+    },
+    {
+      "id": "tenia_aturdida",
+      "personaje": "tenia",
+      "evento": "aturdida",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Por qué hay tres caballeros...?",
+          "emocion": "aturdido",
+          "retrato": "tenia_anillos"
         }
       ]
     },
@@ -155,15 +286,55 @@
       "id": "tenia_fase2",
       "personaje": "tenia",
       "evento": "fase2",
-      "pausa": false,
+      "pausa": true,
       "unaVez": false,
       "alRepetir": "ultima",
       "espera": 0,
       "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "¡Te voy a cobrar los daños!",
-          "emocion": "enojado"
+          "texto": "¡Has destruido parte de mi magnífico cuerpo!",
+          "emocion": "sorprendido",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "texto": "¡No importa! ¡Puedo fabricar más!",
+          "emocion": "sonriente",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "La región del cuello continúa activa. Destruir únicamente los segmentos no será suficiente."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Entonces atacaré el origen de esta maldición!"
+        }
+      ]
+    },
+    {
+      "id": "tenia_final",
+      "personaje": "tenia",
+      "evento": "final",
+      "pausa": true,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡MI CUERPO! ¡MIS ANILLOS! ¡MI PROPIEDAD!",
+          "emocion": "terror",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "texto": "¡TE ARREPENTIRÁS DE HABER ENTRADO AQUÍ!",
+          "emocion": "furia",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Tu reinado de injusticia termina hoy!"
         }
       ]
     },
@@ -171,16 +342,29 @@
       "id": "tenia_derrota",
       "personaje": "tenia",
       "evento": "derrota",
-      "pausa": false,
+      "pausa": true,
       "unaVez": false,
       "alRepetir": "ultima",
       "espera": 0,
       "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "Pésimo servicio... una estrella.",
+          "texto": "Exijo... hablar... con el propietario de este intestino...",
+          "emocion": "desesperado",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "texto": "Pésimo servicio... una estrella...",
           "emocion": "derrotado",
-          "velocidad": 22
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Escólex neutralizado. La tenia ya no puede continuar produciendo segmentos."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Otro reino liberado en nombre de la justicia!"
         }
       ]
     },

@@ -96,21 +96,21 @@ namespace HealingKnight.UI
         private void Build()
         {
             Canvas canvas = UIFactory.CreateCanvas("Dialogos Canvas", 60, transform);
-            Image bg = UIFactory.Panel(canvas.transform, "Fondo", new Color(0.1f, 0.03f, 0.08f, 0.97f));
+            Image bg = UIFactory.Panel(MobileSafeArea.Content(canvas), "Fondo", new Color(0.1f, 0.03f, 0.08f, 0.97f));
             UIFactory.Stretch(bg.rectTransform);
-            Image glow = CartoonUI.Image(canvas.transform, "Luz", CartoonUI.Glow, new Color(0.45f, 0.85f, 1f, 0.12f));
+            Image glow = CartoonUI.Image(MobileSafeArea.Content(canvas), "Luz", CartoonUI.Glow, new Color(0.45f, 0.85f, 1f, 0.12f));
             UIFactory.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(2400f, 1400f));
 
-            TextMeshProUGUI head = CartoonUI.Text(canvas.transform, "DIÁLOGOS Y VOCES", 60f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
+            TextMeshProUGUI head = CartoonUI.Text(MobileSafeArea.Content(canvas), "DIÁLOGOS Y VOCES", 60f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
             UIFactory.Place(head.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -22f), new Vector2(1000f, 80f));
-            TextMeshProUGUI sub = CartoonUI.Text(canvas.transform,
+            TextMeshProUGUI sub = CartoonUI.Text(MobileSafeArea.Content(canvas),
                 "Cada criatura tiene su propia voz: nadie dice palabras, pero todos se entienden.", 24f, Dim, false, TextAlignmentOptions.Left, 0f);
             UIFactory.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(64f, -98f), new Vector2(1300f, 34f));
 
-            Button back = CartoonUI.Button(canvas.transform, "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
+            Button back = CartoonUI.Button(MobileSafeArea.Content(canvas), "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
             UIFactory.Place((RectTransform)back.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -30f), new Vector2(220f, 76f));
 
-            Image card = CartoonUI.Blob(canvas.transform, "Opciones", Panel, new Vector2(1180f, 540f), 7f, 1f, true, false);
+            Image card = CartoonUI.Blob(MobileSafeArea.Content(canvas), "Opciones", Panel, new Vector2(1180f, 540f), 7f, 1f, true, false);
             UIFactory.Place((RectTransform)card.transform.parent, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(1180f, 540f));
             Transform t = card.transform;
 
@@ -134,7 +134,7 @@ namespace HealingKnight.UI
             testButton = Toggle(t, -470f, NextSample, CartoonUI.Mint);
 
             // Muestra.
-            previewBand = CartoonUI.Blob(canvas.transform, "Muestra", new Color(0.3f, 0.15f, 0.25f, 0.98f), new Vector2(1400f, 190f), 7f, 1f, true, false);
+            previewBand = CartoonUI.Blob(MobileSafeArea.Content(canvas), "Muestra", new Color(0.3f, 0.15f, 0.25f, 0.98f), new Vector2(1400f, 190f), 7f, 1f, true, false);
             UIFactory.Place((RectTransform)previewBand.transform.parent, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1400f, 190f));
             Image previewInner = CartoonUI.Image(previewBand.transform, "Fondo", CartoonUI.Rounded, new Color(0.08f, 0.05f, 0.1f, 0.97f), true, 0.85f);
             UIFactory.Stretch(previewInner.rectTransform, 6f);

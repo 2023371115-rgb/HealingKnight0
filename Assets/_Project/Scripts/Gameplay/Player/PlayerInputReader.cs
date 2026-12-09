@@ -103,6 +103,7 @@ namespace HealingKnight.Gameplay.Player
             // Bloqueado, o el cuadro de diálogo se acaba de cerrar con este mismo botón.
             if (Blocked || Time.frameCount <= Dialogue.DialogueEvents.QuietInputUntilFrame)
             {
+                MobileInput.Clear();
                 Move = Vector2.zero;
                 JumpHeld = LockHeld = false;
                 JumpPressed = ShootPressed = ShootHeld = BombPressed = ShieldHeld = DashPressed = false;
@@ -121,8 +122,9 @@ namespace HealingKnight.Gameplay.Player
             JumpPressed = jump.WasPressedThisFrame();
             JumpHeld = jump.IsPressed();
             LockHeld = aimLock.IsPressed();
-            ShootPressed = shoot.WasPressedThisFrame();
-            ShootHeld = shoot.IsPressed();
+            bool mousePreview = Application.isEditor && MobileInput.Enabled && shoot.activeControl?.device is Mouse;
+            ShootPressed = !mousePreview && shoot.WasPressedThisFrame();
+            ShootHeld = !mousePreview && shoot.IsPressed();
             BombPressed = bomb.WasPressedThisFrame();
             DashPressed = dash.WasPressedThisFrame();
             ShieldHeld = shield.IsPressed();
@@ -149,6 +151,26 @@ namespace HealingKnight.Gameplay.Player
                     DirectMedicationIndex = i;
                     break;
                 }
+            }
+            if (MobileInput.Enabled && MobileInput.Driving)
+            {
+                if (MobileInput.Move != Vector2.zero) Move = MobileInput.Move;
+                if (MobileInput.Move != Vector2.zero || MobileInput.Held(TouchAction.Fire)) AimSource = AimSource.Directional;
+                JumpPressed |= MobileInput.Take(TouchAction.Jump);
+                JumpHeld |= MobileInput.Held(TouchAction.Jump);
+                ShootPressed |= MobileInput.Take(TouchAction.Fire);
+                ShootHeld |= MobileInput.Held(TouchAction.Fire) || MobileSettings.AutoFire;
+                LockHeld |= MobileInput.Held(TouchAction.Lock);
+                DashPressed |= MobileInput.Take(TouchAction.Dash);
+                BombPressed |= MobileInput.Take(TouchAction.Bomb);
+                bool raisedShield = MobileInput.Take(TouchAction.Shield);
+                ShieldHeld |= MobileInput.Held(TouchAction.Shield) || (raisedShield && !MobileSettings.ToggleShield);
+                GadgetPressed |= MobileInput.Take(TouchAction.Tool);
+                GadgetHeld |= MobileInput.Held(TouchAction.Tool);
+                if (MobileInput.Next != 0) MedicationStep = MobileInput.Next;
+                if (MobileInput.Selected >= 0) DirectMedicationIndex = MobileInput.Selected;
+                MobileInput.Next = 0;
+                MobileInput.Selected = -1;
             }
         }
     }
