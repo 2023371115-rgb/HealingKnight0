@@ -61,7 +61,7 @@ namespace HealingKnight.Gameplay.Hazards
             health = GetComponent<EnemyHealth>();
             wall = GetComponent<BoxCollider2D>();
             if (visual != null) visualBaseScale = visual.localScale;
-            wobbleSeed = Random.value * 10f;
+            wobbleSeed = UnityEngine.Random.value * 10f;
             if (art != null) normalSprite = art.sprite;
             LoadTreatmentArt();
         }
