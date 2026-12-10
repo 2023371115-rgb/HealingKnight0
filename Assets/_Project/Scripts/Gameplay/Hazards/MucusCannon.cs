@@ -36,9 +36,10 @@ namespace HealingKnight.Gameplay.Hazards
         private class Ball
         {
             public Transform root, flightArt, stuckArt;
+            public SpriteRenderer flightSr, stuckSr;     // solo con el arte de las barreras (V2)
             public BoxCollider2D floor;
             public Vector2 velocity;
-            public float life;
+            public float life, animTime;
             public bool flying, stuck;
         }
 
@@ -81,9 +82,48 @@ namespace HealingKnight.Gameplay.Hazards
 
         public void SetManualFire() => manual = true;
 
+        // --- Arte y parámetros de la barrera de mucosidad (opcional; los cañones normales no lo usan) ---
+        private Sprite[] v2Flight, v2Impact, v2Puddle;
+        private Transform ignoreRoot;
+        private float hitRadius = 0.85f, hitSlowMultiplier = 0.5f, hitSlowSeconds = 1.6f, stickHalfWidth = 0.8f;
+        private ContactFilter2D groundFilter;
+        private readonly List<RaycastHit2D> hitBuffer = new List<RaycastHit2D>();
+        private bool UsesBarrierArt => v2Flight != null;
+
+        /// <summary>Daño, vuelo y ralentización de las bolas. 'owner' = la barrera: sus colliders no detienen la bola.</summary>
+        public void ConfigureSpit(float damagePerHit, float flightSeconds, float puddleSeconds, float slowMultiplier,
+            float slowSeconds, Transform owner)
+        {
+            damage = damagePerHit;
+            flightTime = Mathf.Max(0.3f, flightSeconds);
+            stickTime = Mathf.Max(0.5f, puddleSeconds);
+            hitSlowMultiplier = slowMultiplier;
+            hitSlowSeconds = slowSeconds;
+            ignoreRoot = owner;
+        }
+
+        /// <summary>Usa los dibujos nuevos (vuelo, impacto, charco). Si falta alguno se queda con el arte de siempre.</summary>
+        public bool UseBarrierArt(Sprite[] flight, Sprite[] impact, Sprite[] puddle)
+        {
+            if (flight == null || impact == null || puddle == null) return false;
+            v2Flight = flight;
+            v2Impact = impact;
+            v2Puddle = puddle;
+            hitRadius = 0.95f;
+            stickHalfWidth = 0.95f;
+            return true;
+        }
+
+        /// <summary>Quita todas las bolas (la barrera murió).</summary>
+        public void PopAll()
+        {
+            foreach (Ball b in balls) Pop(b);
+        }
+
         private void Start()
         {
             groundMask = 1 << PhysicsLayers.Ground;
+            groundFilter = new ContactFilter2D { useLayerMask = true, layerMask = groundMask, useTriggers = Physics2D.queriesHitTriggers };
             timer = interval + offset;
             flightSprite = Resources.Load<Sprite>("MocoRespiratorio/BolaMoco_Vuelo");
             stuckSprite = Resources.Load<Sprite>("MocoRespiratorio/BolaMoco_Impacto");
@@ -163,6 +203,8 @@ namespace HealingKnight.Gameplay.Hazards
             b.life = 0f;
             b.floor.enabled = false;
             b.flightArt.localRotation = Quaternion.identity;
+            b.animTime = 0f;
+            if (b.flightSr != null) { b.flightSr.flipX = false; b.flightSr.sprite = v2Flight[0]; }
             b.flightArt.gameObject.SetActive(true);
             b.stuckArt.gameObject.SetActive(false);
             b.root.gameObject.SetActive(true);
@@ -176,22 +218,35 @@ namespace HealingKnight.Gameplay.Hazards
                 Vector2 p = b.root.position;
                 b.velocity.y -= gravity * dt;
                 Vector2 next = p + b.velocity * dt;
-                b.flightArt.Rotate(0f, 0f, -b.velocity.x * 40f * dt);
+                if (b.flightSr != null)
+                {
+                    // Con el dibujo nuevo la bola apunta hacia donde vuela (la cola queda atrás) y se anima.
+                    b.animTime += dt;
+                    b.flightSr.sprite = v2Flight[Mathf.FloorToInt(b.animTime * 12f) % v2Flight.Length];
+                    bool leftward = b.velocity.x < 0f;
+                    float angle = Mathf.Atan2(b.velocity.y, Mathf.Abs(b.velocity.x)) * Mathf.Rad2Deg;
+                    b.flightSr.flipX = leftward;
+                    b.flightArt.localRotation = Quaternion.Euler(0f, 0f, leftward ? -angle : angle);
+                }
+                else
+                {
+                    b.flightArt.Rotate(0f, 0f, -b.velocity.x * 40f * dt);
+                }
 
                 // ¿Le pegó al jugador?
-                if (player != null && player.Health.IsAlive && Vector2.Distance(next, player.Position + Vector2.up * 0.9f) < 0.85f)
+                if (player != null && player.Health.IsAlive && Vector2.Distance(next, player.Position + Vector2.up * 0.9f) < hitRadius)
                 {
                     DamageInfo info = DamageInfo.Create(damage, DamageKind.Contact, Team.Enemy, next);
                     info.knockback = 3f;
                     player.Health.ApplyDamage(info);
-                    player.ApplySlow(0.5f, 1.6f);
+                    player.ApplySlow(hitSlowMultiplier, hitSlowSeconds);
                     Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, next, mucus, 8);
                     Pop(b);
                     return;
                 }
 
                 // ¿Cayó en algo sólido? Se queda pegada.
-                RaycastHit2D hit = Physics2D.Linecast(p, next, groundMask);
+                RaycastHit2D hit = LinecastGround(p, next, b);
                 if (hit.collider != null && b.velocity.y < 0f && hit.collider != b.floor)
                 {
                     b.flying = false;
@@ -200,7 +255,16 @@ namespace HealingKnight.Gameplay.Hazards
                     b.root.position = hit.point + Vector2.up * 0.02f;
                     b.floor.enabled = true;
                     b.flightArt.gameObject.SetActive(false);
-                    b.stuckArt.localScale = new Vector3(1.12f, 0.7f, 1f);
+                    b.animTime = 0f;
+                    if (b.stuckSr != null)
+                    {
+                        b.stuckSr.sprite = v2Impact[0];
+                        b.stuckArt.localScale = Vector3.one;     // el dibujo nuevo no se aplasta: escala uniforme
+                    }
+                    else
+                    {
+                        b.stuckArt.localScale = new Vector3(1.12f, 0.7f, 1f);
+                    }
                     b.stuckArt.gameObject.SetActive(true);
                     Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, hit.point, mucus, 8);
                     Sfx.EffectAt("Moco_Splat", hit.point, 0.6f);
@@ -219,11 +283,24 @@ namespace HealingKnight.Gameplay.Hazards
             {
                 Vector2 feet = player.Position;
                 Vector2 top = (Vector2)b.root.position + Vector2.up * 0.35f;
-                if (Mathf.Abs(feet.x - top.x) < 0.8f && Mathf.Abs(feet.y - top.y) < 0.2f) player.ApplySlow(0.75f, 0.2f);
+                if (Mathf.Abs(feet.x - top.x) < stickHalfWidth && Mathf.Abs(feet.y - top.y) < 0.2f) player.ApplySlow(0.75f, 0.2f);
             }
             float s = b.life < 0.6f ? Mathf.Max(0.05f, b.life / 0.6f) : 1f;
             float settle = Mathf.Clamp01((stickTime - b.life) / 0.16f);
-            b.stuckArt.localScale = new Vector3(Mathf.Lerp(1.12f, 1f, settle) * s, Mathf.Lerp(0.7f, 1f, settle) * s, 1f);
+            if (b.stuckSr != null)
+            {
+                // Impacto (12 fps) y luego charco en bucle (4 fps); al final se encoge de forma uniforme.
+                b.animTime += dt;
+                float impactTime = v2Impact.Length / 12f;
+                b.stuckSr.sprite = b.animTime < impactTime
+                    ? v2Impact[Mathf.Min(v2Impact.Length - 1, Mathf.FloorToInt(b.animTime * 12f))]
+                    : v2Puddle[Mathf.FloorToInt((b.animTime - impactTime) * 4f) % v2Puddle.Length];
+                b.stuckArt.localScale = Vector3.one * s;
+            }
+            else
+            {
+                b.stuckArt.localScale = new Vector3(Mathf.Lerp(1.12f, 1f, settle) * s, Mathf.Lerp(0.7f, 1f, settle) * s, 1f);
+            }
             if (b.life <= 0f) Pop(b);
         }
 
@@ -240,7 +317,7 @@ namespace HealingKnight.Gameplay.Hazards
             root.transform.SetParent(transform, true);
             root.layer = PhysicsLayers.Ground;
             var box = root.AddComponent<BoxCollider2D>();
-            box.size = new Vector2(1.3f, 0.25f);
+            box.size = new Vector2(UsesBarrierArt ? stickHalfWidth * 2f : 1.3f, 0.25f);
             box.offset = new Vector2(0f, 0.22f);
             box.usedByEffector = true;
             var eff = root.AddComponent<PlatformEffector2D>();
@@ -248,12 +325,45 @@ namespace HealingKnight.Gameplay.Hazards
             eff.surfaceArc = 160f;
             box.enabled = false;
 
-            Transform flightArt = BuildBallArt(root.transform, "Moco en vuelo", flightSprite, 0.8f, 0.78f, 0.2f);
-            Transform stuckArt = BuildBallArt(root.transform, "Moco pegado", stuckSprite != null ? stuckSprite : ballArt,
-                1.3f, 0.38f, 0.2f);
-            var b = new Ball { root = root.transform, flightArt = flightArt, stuckArt = stuckArt, floor = box };
+            SpriteRenderer flightSr = null, stuckSr = null;
+            Transform flightArt, stuckArt;
+            if (UsesBarrierArt)
+            {
+                flightArt = BuildClipArt(root.transform, "Moco en vuelo", v2Flight[0], out flightSr);
+                stuckArt = BuildClipArt(root.transform, "Moco pegado", v2Impact[0], out stuckSr);
+            }
+            else
+            {
+                flightArt = BuildBallArt(root.transform, "Moco en vuelo", flightSprite, 0.8f, 0.78f, 0.2f);
+                stuckArt = BuildBallArt(root.transform, "Moco pegado", stuckSprite != null ? stuckSprite : ballArt,
+                    1.3f, 0.38f, 0.2f);
+            }
+            var b = new Ball { root = root.transform, flightArt = flightArt, stuckArt = stuckArt, floor = box,
+                flightSr = flightSr, stuckSr = stuckSr };
             balls.Add(b);
             return b;
+        }
+
+        /// <summary>Dibujo animado de la barrera: tamaño original del sprite (la escala la pone la animación, siempre uniforme).</summary>
+        private static Transform BuildClipArt(Transform parent, string label, Sprite first, out SpriteRenderer renderer)
+        {
+            var art = new GameObject(label).transform;
+            art.SetParent(parent, false);
+            renderer = art.gameObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = first;
+            renderer.sortingOrder = 25;
+            return art;
+        }
+
+        /// <summary>Linecast contra el piso que ignora los colliders de la barrera que escupe (la bola nace pegada a ella).</summary>
+        private RaycastHit2D LinecastGround(Vector2 from, Vector2 to, Ball ball)
+        {
+            if (ignoreRoot == null) return Physics2D.Linecast(from, to, groundMask);
+            hitBuffer.Clear();
+            Physics2D.Linecast(from, to, groundFilter, hitBuffer);
+            foreach (RaycastHit2D h in hitBuffer)
+                if (h.collider != null && !h.collider.transform.IsChildOf(ignoreRoot)) return h;
+            return default;
         }
 
         private Transform BuildBallArt(Transform parent, string label, Sprite sprite, float width, float height, float y)

@@ -1,0 +1,134 @@
+{
+  "entries": [
+    {
+      "name": "Inflamacion_Advertencia",
+      "folder": "BarrerasRespiratoriasV2/Inflamacion/Advertencia",
+      "frames": 4,
+      "pixelsPerUnit": 80,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "Inflamacion_Pulso",
+      "folder": "BarrerasRespiratoriasV2/Inflamacion/Pulso",
+      "frames": 6,
+      "pixelsPerUnit": 57,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "Inflamacion_Tratamiento",
+      "folder": "BarrerasRespiratoriasV2/Inflamacion/Tratamiento",
+      "frames": 6,
+      "pixelsPerUnit": 63.61,
+      "pivotX": 0.5,
+      "pivotY": 0.010683760683760684,
+      "fps": 0,
+      "loop": false
+    },
+    {
+      "name": "Inflamacion_Dano",
+      "folder": "BarrerasRespiratoriasV2/Inflamacion/Dano",
+      "frames": 4,
+      "pixelsPerUnit": 76.6,
+      "pivotX": 0.5,
+      "pivotY": 0.008517887563884156,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "Inflamacion_Ataque",
+      "folder": "BarrerasRespiratoriasV2/Inflamacion/Ataque",
+      "frames": 6,
+      "pixelsPerUnit": 66.94,
+      "pivotX": 0.5,
+      "pivotY": 0.009487666034155597,
+      "fps": 7,
+      "loop": false
+    },
+    {
+      "name": "Inflamacion_Idle",
+      "folder": "BarrerasRespiratoriasV2/Inflamacion/Idle",
+      "frames": 6,
+      "pixelsPerUnit": 66.94,
+      "pivotX": 0.5,
+      "pivotY": 0.009363295880149813,
+      "fps": 6,
+      "loop": true
+    },
+    {
+      "name": "Moco_Charco",
+      "folder": "BarrerasRespiratoriasV2/Mucosidad/Charco",
+      "frames": 4,
+      "pixelsPerUnit": 220,
+      "pivotX": 0.5,
+      "pivotY": 0.023696682464454975,
+      "fps": 4,
+      "loop": true
+    },
+    {
+      "name": "Moco_Impacto",
+      "folder": "BarrerasRespiratoriasV2/Mucosidad/Impacto",
+      "frames": 6,
+      "pixelsPerUnit": 220,
+      "pivotX": 0.5,
+      "pivotY": 0.01893939393939394,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "Moco_Proyectil",
+      "folder": "BarrerasRespiratoriasV2/Mucosidad/Proyectil",
+      "frames": 6,
+      "pixelsPerUnit": 330,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "Mucosidad_Tratamiento",
+      "folder": "BarrerasRespiratoriasV2/Mucosidad/Tratamiento",
+      "frames": 6,
+      "pixelsPerUnit": 40.0,
+      "pivotX": 0.5,
+      "pivotY": 0.016835016835016835,
+      "fps": 0,
+      "loop": false
+    },
+    {
+      "name": "Mucosidad_Dano",
+      "folder": "BarrerasRespiratoriasV2/Mucosidad/Dano",
+      "frames": 4,
+      "pixelsPerUnit": 76.18,
+      "pivotX": 0.5,
+      "pivotY": 0.007104795737122558,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "Mucosidad_Ataque",
+      "folder": "BarrerasRespiratoriasV2/Mucosidad/Ataque",
+      "frames": 6,
+      "pixelsPerUnit": 72.5,
+      "pivotX": 0.5,
+      "pivotY": 0.009398496240601503,
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "name": "Mucosidad_Idle",
+      "folder": "BarrerasRespiratoriasV2/Mucosidad/Idle",
+      "frames": 6,
+      "pixelsPerUnit": 70.83,
+      "pivotX": 0.5,
+      "pivotY": 0.00929368029739777,
+      "fps": 5,
+      "loop": true
+    }
+  ]
+}
