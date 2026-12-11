@@ -135,9 +135,9 @@ MonoBehaviour:
   pushRange: 5
   contactDamage: 14
   contactRadius: 1.6
-  minionPrefab: {fileID: 8302533202645875500, guid: ea2b1eed7062d254abea637d80a646a8, type: 3}
+  minionPrefab: {fileID: 7945331423392091369, guid: ea2b1eed7062d254abea637d80a646a8, type: 3}
   minionData: {fileID: 11400000, guid: 9576d832c90d07f47a17b1c53055b3ce, type: 2}
-  projectilePrefab: {fileID: 1355931915781185179, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
+  projectilePrefab: {fileID: 6782031171056445313, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
   groundMask:
     serializedVersion: 2
     m_Bits: 64

@@ -21,12 +21,15 @@ namespace HealingKnight.EditorTools
         [Serializable] private class Settings { public Entry[] entries; }
 
         private static Settings cached;
+        private static DateTime cachedStamp;
 
         private static Settings Load()
         {
-            if (cached != null) return cached;
             if (!File.Exists(SettingsPath)) return null;
+            DateTime stamp = File.GetLastWriteTimeUtc(SettingsPath);
+            if (cached != null && stamp == cachedStamp) return cached;   // si el JSON cambió (p. ej. tras un pull) se vuelve a leer
             cached = JsonUtility.FromJson<Settings>(File.ReadAllText(SettingsPath));
+            cachedStamp = stamp;
             return cached;
         }
 

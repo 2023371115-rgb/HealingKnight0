@@ -174,7 +174,7 @@ MonoBehaviour:
   contactKnockback: 7
   phase2At: 0.6
   phase3At: 0.3
-  minionPrefab: {fileID: 5031851278992498732, guid: 0a86203ec47a7514ba111122a6dab8b9, type: 3}
+  minionPrefab: {fileID: 2400063702947407556, guid: 0a86203ec47a7514ba111122a6dab8b9, type: 3}
   minionData: {fileID: 11400000, guid: 5eb408baedc6b6b4295dadd5fe6ba967, type: 2}
   minionsPerSummon: 2
   maxMinionsAlive: 3

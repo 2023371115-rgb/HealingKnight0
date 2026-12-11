@@ -670,8 +670,8 @@ namespace HealingKnight.EditorTools
             {
                 e.displayName = "Mucosidad";
                 e.threat = ThreatType.Mucosidad;
-                e.maxHealth = 60f;
-                e.meleeDamageTakenMultiplier = 0.25f;
+                e.maxHealth = 300f;
+                e.meleeDamageTakenMultiplier = 0.15f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 0;
                 e.tint = new Color(0.78f, 0.92f, 0.3f, 0.92f); // amarillo verdoso, como gotea en el arte de referencia
             });
@@ -680,8 +680,8 @@ namespace HealingKnight.EditorTools
             {
                 e.displayName = "Inflamación";
                 e.threat = ThreatType.Inflamacion;
-                e.maxHealth = 80f;
-                e.meleeDamageTakenMultiplier = 0.25f;
+                e.maxHealth = 400f;
+                e.meleeDamageTakenMultiplier = 0.15f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 0;
                 e.tint = new Color(0.88f, 0.22f, 0.42f);
             });

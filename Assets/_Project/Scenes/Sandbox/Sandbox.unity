@@ -1861,7 +1861,7 @@ MonoBehaviour:
   rightSpawnInset: 0
   waves:
   - entries:
-    - prefab: {fileID: 3597293174370149875, guid: 40bb8f01944f6944899dfea41903315c, type: 3}
+    - prefab: {fileID: 411286479987622454, guid: 40bb8f01944f6944899dfea41903315c, type: 3}
       data: {fileID: 11400000, guid: 1141da8c8536c114d81d7b294d894c55, type: 2}
       count: 1
       side: 0

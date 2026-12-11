@@ -5,14 +5,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Inflamacion/Advertencia",
       "frames": 4,
       "canvas": [
-        932,
-        388
+        1864,
+        776
       ],
       "pivot": [
         0.5,
         0.5
       ],
-      "pixelsPerUnit": 80,
+      "pixelsPerUnit": 160,
       "fps": 8,
       "loop": true,
       "anclaje": "centro",
@@ -22,14 +22,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Inflamacion/Pulso",
       "frames": 6,
       "canvas": [
-        620,
-        684
+        1240,
+        1368
       ],
       "pivot": [
         0.5,
         0.5
       ],
-      "pixelsPerUnit": 57,
+      "pixelsPerUnit": 114,
       "fps": 12,
       "loop": false,
       "anclaje": "centro",
@@ -39,14 +39,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Inflamacion/Tratamiento",
       "frames": 6,
       "canvas": [
-        514,
-        468
+        1028,
+        936
       ],
       "pivot": [
         0.5,
         0.010683760683760684
       ],
-      "pixelsPerUnit": 63.61,
+      "pixelsPerUnit": 127.22,
       "fps": 0,
       "loop": false,
       "anclaje": "base_centro",
@@ -56,14 +56,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Inflamacion/Dano",
       "frames": 4,
       "canvas": [
-        476,
-        587
+        952,
+        1174
       ],
       "pivot": [
         0.5,
         0.008517887563884156
       ],
-      "pixelsPerUnit": 76.6,
+      "pixelsPerUnit": 153.2,
       "fps": 12,
       "loop": false,
       "anclaje": "base_centro",
@@ -73,14 +73,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Inflamacion/Ataque",
       "frames": 6,
       "canvas": [
-        400,
-        527
+        800,
+        1054
       ],
       "pivot": [
         0.5,
         0.009487666034155597
       ],
-      "pixelsPerUnit": 66.94,
+      "pixelsPerUnit": 133.88,
       "fps": 7,
       "loop": false,
       "anclaje": "base_centro",
@@ -90,14 +90,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Inflamacion/Idle",
       "frames": 6,
       "canvas": [
-        400,
-        534
+        800,
+        1068
       ],
       "pivot": [
         0.5,
         0.009363295880149813
       ],
-      "pixelsPerUnit": 66.94,
+      "pixelsPerUnit": 133.88,
       "fps": 6,
       "loop": true,
       "anclaje": "base_centro",
@@ -107,14 +107,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Mucosidad/Charco",
       "frames": 4,
       "canvas": [
-        564,
-        211
+        1128,
+        422
       ],
       "pivot": [
         0.5,
         0.023696682464454975
       ],
-      "pixelsPerUnit": 220,
+      "pixelsPerUnit": 440,
       "fps": 4,
       "loop": true,
       "anclaje": "base_centro",
@@ -124,14 +124,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Mucosidad/Impacto",
       "frames": 6,
       "canvas": [
-        480,
-        264
+        960,
+        528
       ],
       "pivot": [
         0.5,
         0.01893939393939394
       ],
-      "pixelsPerUnit": 220,
+      "pixelsPerUnit": 440,
       "fps": 12,
       "loop": false,
       "anclaje": "base_centro",
@@ -141,14 +141,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Mucosidad/Proyectil",
       "frames": 6,
       "canvas": [
-        426,
-        276
+        852,
+        552
       ],
       "pivot": [
         0.5,
         0.5
       ],
-      "pixelsPerUnit": 330,
+      "pixelsPerUnit": 660,
       "fps": 12,
       "loop": true,
       "anclaje": "centro",
@@ -158,14 +158,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Mucosidad/Tratamiento",
       "frames": 6,
       "canvas": [
-        374,
-        297
+        748,
+        594
       ],
       "pivot": [
         0.5,
         0.016835016835016835
       ],
-      "pixelsPerUnit": 40.0,
+      "pixelsPerUnit": 80.0,
       "fps": 0,
       "loop": false,
       "anclaje": "base_centro",
@@ -175,14 +175,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Mucosidad/Dano",
       "frames": 4,
       "canvas": [
-        458,
-        563
+        916,
+        1126
       ],
       "pivot": [
         0.5,
         0.007104795737122558
       ],
-      "pixelsPerUnit": 76.18,
+      "pixelsPerUnit": 152.36,
       "fps": 12,
       "loop": false,
       "anclaje": "base_centro",
@@ -192,14 +192,14 @@
       "carpeta": "BarrerasRespiratoriasV2/Mucosidad/Ataque",
       "frames": 6,
       "canvas": [
-        388,
-        532
+        776,
+        1064
       ],
       "pivot": [
         0.5,
         0.009398496240601503
       ],
-      "pixelsPerUnit": 72.5,
+      "pixelsPerUnit": 145.0,
       "fps": 8,
       "loop": false,
       "anclaje": "base_centro",
@@ -209,18 +209,19 @@
       "carpeta": "BarrerasRespiratoriasV2/Mucosidad/Idle",
       "frames": 6,
       "canvas": [
-        380,
-        538
+        760,
+        1076
       ],
       "pivot": [
         0.5,
         0.00929368029739777
       ],
-      "pixelsPerUnit": 70.83,
+      "pixelsPerUnit": 141.66,
       "fps": 5,
       "loop": true,
       "anclaje": "base_centro",
       "alturaMundoIntacta": 7.2
     }
-  }
+  },
+  "nota_calidad": "Sprites reescalados x2 con Real-ESRGAN (anime). PPU y medidas duplicados: el tamaño en el juego no cambia."
 }
