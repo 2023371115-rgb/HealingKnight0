@@ -77,6 +77,13 @@ namespace HealingKnight.Gameplay.Flight
         public bool AtEnd => distance >= total - 0.01f;
         /// <summary>Multiplica la velocidad (tramos lentos o rápidos). 1 = normal.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
+
+        [Header("Ritmo de la carrera")]
+        [Tooltip("Todo el recorrido va así de más rápido que las velocidades por zona.")]
+        [SerializeField] private float paceScale = 1.6f;
+        [Tooltip("Y va acelerando poco a poco: al final del recorrido, esta vez más rápido que al principio.")]
+        [SerializeField] private float paceRampEnd = 1.3f;
+        private float peakArea;   // la velocidad de zona más alta que llevas: ya no vuelve a bajar
         /// <summary>Velocidad de la zona donde va la pantalla (sin latido ni impulsos).</summary>
         public float AreaSpeed => AreaSpeedAt(CameraPosition.x);
         /// <summary>Multiplicador de ahora por adrenalina / betabloqueador / sangre espesa (1 = normal).</summary>
@@ -378,7 +385,11 @@ namespace HealingKnight.Gameplay.Flight
             {
                 launchKick = Mathf.MoveTowards(launchKick, 0f, dt * 0.7f);
                 float branchSpeed = branch == 1 && distance > mainTotal ? upperSpeed : 1f;
-                float area = AreaSpeedAt(CameraPosition.x);
+                // Rápido desde el principio y cada vez más: la zona ya no te frena (te quedas con la más rápida que
+                // hayas alcanzado) y encima todo acelera conforme avanzas.
+                peakArea = Mathf.Max(peakArea, AreaSpeedAt(CameraPosition.x));
+                float progress = total > 0f ? Mathf.Clamp01(distance / total) : 0f;
+                float area = peakArea * paceScale * Mathf.Lerp(1f, paceRampEnd, progress);
                 // El empujón del latido crece un poco con la zona (si no, en las zonas rápidas casi no se sentiría).
                 float surge = surgeBoost * Mathf.Lerp(1f, area / Mathf.Max(0.5f, baseSpeed), 0.5f);
                 speed = (area + Heartbeat.SurgeNow * surge) * SpeedMultiplier * branchSpeed * effectMul * zoneMul + launchKick * launchBoost;

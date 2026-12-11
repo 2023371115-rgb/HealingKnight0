@@ -106,7 +106,7 @@ namespace HealingKnight.Gameplay.Flight
             {
                 case FlightPowerKind.TripleShot:
                     powers.GiveTripleShot(ShipPowerUps.TripleSeconds);
-                    GameplayEvents.RaiseMessage($"NODO: ¡TRIPLE DISPARO! Tres cápsulas en abanico por {ShipPowerUps.TripleSeconds:0} segundos.");
+                    GameplayEvents.RaiseMessage($"NODO: ¡TRIPLE DISPARO! Tres cañones dobles en abanico (6 cápsulas) por {ShipPowerUps.TripleSeconds:0} segundos.");
                     break;
                 case FlightPowerKind.Missiles:
                     powers.GiveMissiles(3);

@@ -218,9 +218,11 @@ namespace HealingKnight.Gameplay.Player
             if (fireCooldown > 0f || pool == null || Current == null) return false;
             PlayerConfig c = controller.Config;
             int shots = 1 + Mathf.Max(0, ExtraShots);
+            // La nave dispara DOBLE (dos cápsulas paralelas por cada dirección): 2 normal, 6 con el triple disparo.
+            bool twin = controller.IsFlying;
             float fireMul = Current.fireIntervalMultiplier > 0f ? Current.fireIntervalMultiplier : 1f;
             // Las cápsulas que disparan más seguido (el chorro del mucolítico) pueden tener más en el aire.
-            if (pool.CountActive >= Mathf.CeilToInt(c.maxActiveCapsules * shots / Mathf.Clamp(fireMul, 0.3f, 1f))) return false;
+            if (pool.CountActive >= Mathf.CeilToInt(c.maxActiveCapsules * shots * (twin ? 2 : 1) / Mathf.Clamp(fireMul, 0.3f, 1f))) return false;
 
             CharacterMotor2D motor = controller.Motor;
             Vector2 shoulder = motor.Position + new Vector2(0f, controller.MuzzleHeight);
@@ -229,12 +231,12 @@ namespace HealingKnight.Gameplay.Player
                 dir = Assist(shoulder, dir, c.capsuleRange * RangeMultiplier * Positive(Current.rangeMultiplier));
             Vector2 origin = shoulder + dir * c.muzzleForward * controller.Size;
 
-            Launch(origin, dir, 1f);
+            LaunchBarrels(origin, dir, twin);
             // Abanico: una arriba y una abajo, luego otra más abierta de cada lado...
             for (int i = 1; i < shots; i++)
             {
                 float angle = SpreadDegrees * ((i + 1) / 2) * (i % 2 == 1 ? 1f : -1f);
-                Launch(origin, (Vector2)(Quaternion.Euler(0f, 0f, angle) * dir), 1f);
+                LaunchBarrels(origin, (Vector2)(Quaternion.Euler(0f, 0f, angle) * dir), twin);
             }
 
             fireCooldown = c.fireInterval * Mathf.Max(0.2f, fireMul);
@@ -244,6 +246,19 @@ namespace HealingKnight.Gameplay.Player
                 PracticeHistory.Used(Practice.Aim);
             Fired?.Invoke();
             return true;
+        }
+
+        /// <summary>Una cápsula, o dos paralelas (una arriba y otra abajo de la línea de tiro) si es la nave.</summary>
+        private void LaunchBarrels(Vector2 origin, Vector2 dir, bool twin)
+        {
+            if (!twin)
+            {
+                Launch(origin, dir, 1f);
+                return;
+            }
+            Vector2 side = new Vector2(-dir.y, dir.x) * (0.22f * controller.Size);
+            Launch(origin + side, dir, 1f);
+            Launch(origin - side, dir, 1f);
         }
 
         /// <summary>Una cápsula del medicamento actual desde cualquier lugar (los linfocitos aliados de la nave la usan).</summary>

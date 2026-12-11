@@ -7,11 +7,11 @@ namespace HealingKnight.Gameplay.Player
 {
     /// <summary>
     /// Escudo burbuja (diseño del prototipo + GDD 5.8):
-    /// - Mientras se mantiene, una burbuja rodea a Healing Knight y bloquea golpes y proyectiles
-    ///   que llegan dentro del arco configurado (por defecto 120° hacia donde miras).
+    /// - Mientras se mantiene, una burbuja rodea a Healing Knight y bloquea TODO golpe y proyectil enemigo, venga de
+    ///   donde venga (es una burbuja: antes solo cubría un arco hacia donde mirabas y a veces dejaba pasar golpes).
     /// - Cada bloqueo gasta energía; si llega a 0 la burbuja se rompe y no se puede usar un rato.
-    /// - PARRY: si el golpe llega justo después de levantar el escudo, no gasta energía
-    ///   y el siguiente disparo sale al instante. Con el ESMALTE (premio de la Boca) además regresa el disparo.
+    /// - PARRY: si el golpe llega justo después de levantar el escudo, no gasta energía, el siguiente disparo sale al
+    ///   instante y el proyectil enemigo SE REGRESA. Con el ESMALTE (premio de la Boca) regresa con el doble de daño.
     /// - No bloquea el ácido ni el daño ambiental. Con el escudo arriba no se dispara, golpea ni salta.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
@@ -39,8 +39,10 @@ namespace HealingKnight.Gameplay.Player
 
         public const string EnamelSecret = "premio_esmalte";
 
-        /// <summary>ESMALTE (premio de la Boca, al vencer al Sarro): el parry REGRESA los disparos enemigos.</summary>
-        public bool ReflectsParries => HealingKnight.Core.Flow.GameSession.Save != null && HealingKnight.Core.Flow.GameSession.Save.HasSecret(EnamelSecret);
+        /// <summary>El parry siempre REGRESA los disparos enemigos.</summary>
+        public bool ReflectsParries => true;
+        /// <summary>ESMALTE (premio de la Boca, al vencer al Sarro): lo que regresas pega el doble.</summary>
+        public bool HasEnamel => HealingKnight.Core.Flow.GameSession.Save != null && HealingKnight.Core.Flow.GameSession.Save.HasSecret(EnamelSecret);
         /// <summary>¿Hubo parry en este mismo cuadro? (lo usa el proyectil para regresarse).</summary>
         public bool JustParried => parryFrame == Time.frameCount;
 
@@ -122,7 +124,6 @@ namespace HealingKnight.Gameplay.Player
             if (!IsActive || !info.blockable || info.kind == DamageKind.Environment) return false;
 
             PlayerConfig c = controller.Config;
-            if (!IsInsideArc(info.sourcePosition, c.shieldArcDegrees)) return false;
 
             lastHitTime = Time.time;
 
@@ -151,17 +152,6 @@ namespace HealingKnight.Gameplay.Player
 
             EnergyChanged?.Invoke(Energy01);
             return true;
-        }
-
-        private bool IsInsideArc(Vector2 sourcePosition, float arcDegrees)
-        {
-            if (arcDegrees >= 359f) return true;
-
-            Vector2 toSource = sourcePosition - controller.Motor.Center;
-            if (toSource.sqrMagnitude < 0.0001f) return true;
-
-            Vector2 facing = new Vector2(controller.Motor.Facing, 0f);
-            return Vector2.Angle(facing, toSource) <= arcDegrees * 0.5f;
         }
     }
 }
