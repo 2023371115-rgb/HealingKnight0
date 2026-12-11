@@ -149,23 +149,7 @@ namespace HealingKnight.UI
         }
 
         /// <summary>El dibujo del jefe: el SpriteRenderer "Dibujo", o el más grande que sea un dibujo de verdad (no una figura).</summary>
-        private static Sprite BossArt(EnemyHealth health)
-        {
-            if (health == null) return null;
-            if (health.TryGetComponent(out IBossPortrait face) && face.Portrait != null) return face.Portrait;
-            SpriteRenderer best = null;
-            float bestArea = 0f;
-            foreach (SpriteRenderer r in health.GetComponentsInChildren<SpriteRenderer>())
-            {
-                if (r == null || r.sprite == null || !r.enabled) continue;
-                Texture2D t = r.sprite.texture;
-                if (t == null || t.width < 96 || t.height < 96) continue;   // las figuras de código son de 64 px o menos
-                if (r.gameObject.name == "Dibujo") return r.sprite;
-                float area = r.bounds.size.x * r.bounds.size.y;
-                if (area > bestArea) { bestArea = area; best = r; }
-            }
-            return best != null ? best.sprite : null;
-        }
+        private static Sprite BossArt(EnemyHealth health) => health != null ? BossFace.Of(health.transform) : null;
 
         private void Update()
         {

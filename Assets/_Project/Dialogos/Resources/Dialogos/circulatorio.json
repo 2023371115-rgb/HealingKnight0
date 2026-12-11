@@ -20,6 +20,10 @@
           "emocion": "enojado"
         },
         {
+          "quien": "caballero",
+          "texto": "¡Esos linfocitos son soldados del reino, no tus rehenes! Suéltalos."
+        },
+        {
           "texto": "¿Liberarlos? Querido amigo, estamos perfectamente a gusto.",
           "emocion": "burlon"
         }
@@ -103,6 +107,10 @@
         {
           "texto": "No necesito vencerte... solo permanecer oculto.",
           "emocion": "derrotado"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Escóndete donde quieras. El antiviral sabrá encontrarte."
         }
       ]
     },
@@ -129,6 +137,10 @@
           "texto": "¿Alterando? ¡Este corazón late al ritmo de mi poder!",
           "emocion": "enojado",
           "efecto": "pulso"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Ese corazón no es tu tambor, parásito de pacotilla. ¡Por cada latido que robaste, recibirás un golpe!"
         },
         {
           "texto": "¡Contempla la grandeza de CRUZI!",
@@ -200,6 +212,10 @@
           "emocion": "derrotado",
           "efecto": "ninguno",
           "velocidad": 16
+        },
+        {
+          "quien": "caballero",
+          "texto": "Late tranquilo, noble corazón. Tu tirano ha caído."
         }
       ]
     },
@@ -223,6 +239,10 @@
         {
           "texto": "Pues busca otra.",
           "emocion": "burlon"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¿Otra? ¡Esta arteria lleva sangre a todo el reino, montón de grasa perezoso!"
         },
         {
           "texto": "Cinco minutitos más..."
@@ -258,6 +278,10 @@
         {
           "texto": "Qué fastidio...",
           "emocion": "derrotado"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Siguiente parada: comer más verduras."
         }
       ]
     },
@@ -278,6 +302,10 @@
         {
           "quien": "nodo",
           "texto": "Está utilizando los glóbulos rojos como refugios."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Esos glóbulos son ciudadanos, no barcos de guerra! ¡Suelta la flota!"
         },
         {
           "texto": "¡Inicien la invasión!",
@@ -348,6 +376,10 @@
           "texto": "Comando central... hemos perdido la flota...",
           "emocion": "derrotado",
           "velocidad": 26
+        },
+        {
+          "quien": "caballero",
+          "texto": "Tu flota se rindió, almirante. Los glóbulos rojos vuelven a casa."
         }
       ]
     },
@@ -368,6 +400,10 @@
           "quien": "nodo",
           "texto": "¡Caballero! ¡Se dirige hacia el cerebro!",
           "emocion": "alerta"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Entonces tendrás que pasar sobre mí! ¡Anticoagulante listo!"
         },
         {
           "texto": "Nada... me detiene.",
@@ -438,6 +474,10 @@
           "texto": "Avanzar... avan...",
           "emocion": "derrotado",
           "velocidad": 10
+        },
+        {
+          "quien": "caballero",
+          "texto": "El camino al cerebro está despejado. Respira tranquilo, reino."
         }
       ]
     }

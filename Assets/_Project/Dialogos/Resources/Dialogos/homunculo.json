@@ -45,6 +45,10 @@
           "retrato": "homunculo_f1"
         },
         {
+          "quien": "caballero",
+          "texto": "No eres un invitado: eres células que olvidaron las reglas. Y vine a recordártelas."
+        },
+        {
           "texto": "¿Quieres jugar conmigo?",
           "emocion": "sonriente",
           "voz": "homunculo_1",
@@ -317,6 +321,10 @@
           "velocidad": 4,
           "voz": "homunculo_4",
           "retrato": "homunculo_f4"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Descansa. Ahora el cuerpo podrá sanar."
         }
       ]
     }

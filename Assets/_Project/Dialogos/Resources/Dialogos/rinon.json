@@ -24,6 +24,10 @@
           "efecto": "vibrar"
         },
         {
+          "quien": "caballero",
+          "texto": "¿Arte? ¡Esas piedras le duelen al riñón! Tu galería cierra hoy."
+        },
+        {
           "texto": "¡Contempla mi obra maestra!",
           "emocion": "orgulloso"
         }
@@ -77,6 +81,10 @@
           "texto": "¡MI ARQUITECTURA! ¡BÁRBARO!",
           "emocion": "herido",
           "efecto": "temblor"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Crítica final: cero estrellas."
         }
       ]
     },
@@ -94,6 +102,10 @@
           "texto": "",
           "emocion": "enojado",
           "sonidos": 5
+        },
+        {
+          "quien": "caballero",
+          "texto": "¿Hola...? ¿Hay alguien ahí dentro?"
         },
         {
           "quien": "nodo",
@@ -201,6 +213,10 @@
           "texto": "",
           "emocion": "derrotado",
           "sonidos": 4
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡A tomar agua, reino! Mucha agua."
         },
         {
           "quien": "nodo",

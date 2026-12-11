@@ -26,7 +26,7 @@ namespace HealingKnight.Gameplay.Enemies
     /// La rodada abre grietas y el azotón expone las fibras. La última fase encadena rodada y azotón.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
-    public class BezoarBoss : MonoBehaviour
+    public class BezoarBoss : MonoBehaviour, IBossPortrait
     {
         private enum State { Intro, Idle, WindRoll, Roll, Brake, Throw, WarnSlam, Jump, Slam, Exposed, Dead }
         private enum Attack { Roll, Throw, Slam }
@@ -79,6 +79,25 @@ namespace HealingKnight.Gameplay.Enemies
         private readonly List<EnemyHealth> minions = new List<EnemyHealth>();
         private State state = State.Intro;
         private float timer, stateAge, groundY, rollDir, spin, contactCooldown, jumpOriginX, jumpTargetX;
+        private float facing = 1f;   // los dibujos miran a la DERECHA: -1 = voltearlos para que mire a la izquierda
+        private Sprite portrait;
+
+        /// <summary>Su cara para la barra y los diálogos: el primer cuadro de reposo (o la pose de ataque si no hay).</summary>
+        public Sprite Portrait
+        {
+            get
+            {
+                if (portrait != null) return portrait;
+                Sprite[] idle = Resources.LoadAll<Sprite>("Bezoar/Reposo");
+                if (idle != null && idle.Length > 0)
+                {
+                    Array.Sort(idle, (a, b) => string.CompareOrdinal(a.name, b.name));
+                    portrait = idle[0];
+                }
+                else if (attackPoses != null && attackPoses.Length > 0) portrait = attackPoses[0];
+                return portrait;
+            }
+        }
         private int passesLeft;
         private Attack lastAttack = Attack.Throw;
         private bool cracked, rollIntoSlam, threwChunks;
@@ -214,6 +233,7 @@ namespace HealingKnight.Gameplay.Enemies
                 spin = Mathf.MoveTowardsAngle(spin, 0f, 540f * dt);
             if (visual != null) visual.localRotation = Quaternion.Euler(0f, 0f, spin);
             if (state != State.Exposed && state != State.Brake) TryContactDamage(player);
+            UpdateFacing(player, alive);
             UpdatePose();
         }
 
@@ -456,6 +476,14 @@ namespace HealingKnight.Gameplay.Enemies
             return frames;
         }
 
+        /// <summary>Mira hacia donde rueda; si no está rodando, hacia el caballero.</summary>
+        private void UpdateFacing(PlayerController player, bool alive)
+        {
+            if (state == State.Dead) return;
+            if (state == State.Roll || state == State.WindRoll || state == State.Brake) { if (rollDir != 0f) facing = Mathf.Sign(rollDir); }
+            else if (alive && Mathf.Abs(player.Position.x - transform.position.x) > 0.3f) facing = Mathf.Sign(player.Position.x - transform.position.x);
+        }
+
         private void UpdatePose()
         {
             int fallback = state == State.Dead ? 2 : state == State.Intro || state == State.Idle ? 0 : 1;
@@ -486,7 +514,7 @@ namespace HealingKnight.Gameplay.Enemies
             SetFace(pose != null ? -1 : fallback);
             if (pose == null) return;
             poseArt.sprite = pose;
-            poseArt.transform.localScale = new Vector3(scale, scale, 1f);
+            poseArt.transform.localScale = new Vector3(scale * facing, scale, 1f);
             float drop = state == State.Slam || state == State.Exposed ? radius * 0.34f : 0f;
             poseArt.transform.localPosition = Vector2.down * drop;
         }

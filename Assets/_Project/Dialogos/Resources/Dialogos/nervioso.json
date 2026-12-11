@@ -15,6 +15,10 @@
           "emocion": "enojado"
         },
         {
+          "quien": "caballero",
+          "texto": "¡Quieta, bestia! Este hipocampo guarda recuerdos, no es tu madriguera."
+        },
+        {
           "texto": "¡NO DEJES DE MOVERTE!",
           "emocion": "furioso",
           "efecto": "temblor"
@@ -117,6 +121,10 @@
           "emocion": "derrotado",
           "efecto": "ninguno",
           "velocidad": 12
+        },
+        {
+          "quien": "caballero",
+          "texto": "Descansa, cerebro. Tus recuerdos están a salvo."
         }
       ]
     },
@@ -133,6 +141,10 @@
         {
           "texto": "Qué curioso. Sabía que vendrías.",
           "emocion": "burlon"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Entonces también sabrás cómo termina esto."
         },
         {
           "texto": "¿Jugamos a las escondidas?",
@@ -235,6 +247,10 @@
         {
           "texto": "Quizás... tú eras quien me manipulaba.",
           "emocion": "derrotado"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Nadie me manipula. Solo sigo mi juramento."
         }
       ]
     }

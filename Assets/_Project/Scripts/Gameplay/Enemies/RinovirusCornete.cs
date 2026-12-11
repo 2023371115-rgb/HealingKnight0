@@ -31,7 +31,7 @@ namespace HealingKnight.Gameplay.Enemies
     /// se salten cuadros. La muerte tiene prioridad absoluta.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth), typeof(Hurtbox))]
-    public class RinovirusCornete : MonoBehaviour
+    public class RinovirusCornete : MonoBehaviour, IBossPortrait
     {
         private enum State
         {
@@ -346,6 +346,17 @@ namespace HealingKnight.Gameplay.Enemies
         }
 
         private Sprite CurrentSprite => clip[Mathf.Clamp(frameOffset + Frame, 0, clip.Length - 1)];
+
+        /// <summary>Su cara para la barra del jefe: su retrato de diálogo (o el cuadro que tenga puesto).</summary>
+        public Sprite Portrait
+        {
+            get
+            {
+                Sprite face = Resources.Load<Sprite>("Retratos/rinovirus_neutral");
+                if (face != null) return face;
+                return clip != null && clip.Length > 0 ? CurrentSprite : null;
+            }
+        }
 
         /// <summary>Medidas del cuerpo del sprite en unidades: ancho, del centro arriba y del centro abajo.</summary>
         private Vector3 Body(Sprite s)

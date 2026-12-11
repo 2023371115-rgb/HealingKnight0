@@ -41,6 +41,8 @@ namespace HealingKnight.Gameplay.Enemies
         private bool angryBase;
 
         public bool HasArt => normal != null;
+        /// <summary>Su cara para la barra del jefe y los diálogos: la pose Normal (o el primer cuadro de reposo).</summary>
+        public Sprite Face => normal != null ? normal : idleFrames != null && idleFrames.Length > 0 ? idleFrames[0] : null;
         public SpriteRenderer Target => target;
         public Pose Current { get; private set; }
 

@@ -15,6 +15,10 @@
           "emocion": "neutral"
         },
         {
+          "quien": "caballero",
+          "texto": "Su majestad tendrá que abdicar. ¡Este aire es de todo el reino!"
+        },
+        {
           "quien": "nodo",
           "texto": "Knight, es Bordetella pertussis. Esta bacteria afecta las vías respiratorias y provoca ataques intensos de tos."
         }
@@ -212,6 +216,10 @@
           "emocion": "triste"
         },
         {
+          "quien": "caballero",
+          "texto": "Larga vida al aire limpio."
+        },
+        {
           "quien": "nodo",
           "texto": "Amenaza controlada. La tráquea puede recuperarse."
         }
@@ -232,6 +240,10 @@
         },
         {
           "texto": "Un individuo. Una máquina. Una amenaza."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¿Una amenaza? Te equivocas: soy la cura."
         },
         {
           "texto": "Nosotros somos multitud. <alpha=#66>Multitud.<alpha=#FF>",
@@ -317,6 +329,10 @@
           "emocion": "derrotado",
           "efecto": "distorsion",
           "velocidad": 16
+        },
+        {
+          "quien": "caballero",
+          "texto": "Una colmena menos. Pulmones, ¡respiren hondo!"
         }
       ]
     },
@@ -337,6 +353,10 @@
         {
           "quien": "nodo",
           "texto": "Está completamente encapsulado."
+        },
+        {
+          "quien": "caballero",
+          "texto": "Lo siento, pequeño. Tu escondite está lastimando la garganta del reino."
         },
         {
           "texto": "¡Mi casa! ¡Mi escondite!",
@@ -408,6 +428,10 @@
           "emocion": "derrotado",
           "efecto": "ninguno",
           "velocidad": 20
+        },
+        {
+          "quien": "caballero",
+          "texto": "Listo. Ahora sí, a tragar sin dolor."
         }
       ]
     },
@@ -586,6 +610,10 @@
         {
           "texto": "Todo... por un estúpido estornudo...",
           "emocion": "triste"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Salud!"
         },
         {
           "quien": "nodo",

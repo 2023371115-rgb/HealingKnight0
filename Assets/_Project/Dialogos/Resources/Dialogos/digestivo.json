@@ -19,6 +19,10 @@
           "texto": "Caballero, creo que te acaba de confundir con un bocadillo."
         },
         {
+          "quien": "caballero",
+          "texto": "¡No soy ningún bocadillo! ¡Soy un caballero!"
+        },
+        {
           "texto": "¡VEN A MI BARRIGA!",
           "emocion": "feliz",
           "efecto": "golpe"
@@ -88,6 +92,10 @@
           "emocion": "derrotado",
           "efecto": "ninguno",
           "velocidad": 14
+        },
+        {
+          "quien": "caballero",
+          "texto": "Te lo advertí: los caballeros somos indigestos."
         }
       ]
     },
@@ -380,6 +388,10 @@
       "maxPorPelea": 0,
       "lineas": [
         {
+          "quien": "caballero",
+          "texto": "¡Huir no te salvará, gusano! ¡Te seguiré hasta el final del intestino!"
+        },
+        {
           "texto": "¡Fuera de mi camino!",
           "emocion": "furioso",
           "efecto": "golpe"
@@ -432,6 +444,10 @@
         {
           "texto": "Has perseguido mi cola durante demasiado tiempo.",
           "emocion": "enojado"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Por fin dejas de huir, gusano! Aquí termina tu viaje."
         },
         {
           "texto": "¡Ahora yo te perseguiré a ti!",
@@ -503,6 +519,10 @@
           "texto": "No... puedo... escapar...",
           "emocion": "derrotado",
           "velocidad": 14
+        },
+        {
+          "quien": "caballero",
+          "texto": "Fin del recorrido. ¡Y lávense las manos, ciudadanos!"
         }
       ]
     },
@@ -519,6 +539,10 @@
         {
           "texto": "Sarro fuerte. Sarro duro.",
           "emocion": "orgulloso"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Ningún muro resiste a un buen hilo dental. ¡En guardia, piedra!"
         },
         {
           "texto": "¡Sarro indestructible!",
@@ -590,6 +614,10 @@
           "texto": "Sarro... no tan fuerte...",
           "emocion": "derrotado",
           "efecto": "ninguno"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Recuérdenlo: cepillo dos veces al día, con pasta con flúor."
         }
       ]
     }

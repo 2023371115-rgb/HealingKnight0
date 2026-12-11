@@ -516,7 +516,13 @@ namespace HealingKnight.Gameplay.Dialogue
                 fromBoss = true;
                 return live != null ? live : bossSprite;
             }
-            if (where != null && id != "caballero")
+            if (id == "caballero")
+            {
+                // El caballero: su retrato del HUD (a color), o el de línea si no está.
+                Sprite knight = WeaponArt.Load("HUD/Retrato_Caballero_Color");
+                return knight != null ? knight : WeaponArt.Load("HUD/Retrato_Caballero");
+            }
+            if (where != null)
             {
                 Sprite there = BossSprite(where);
                 if (there != null) { fromBoss = true; return there; }
@@ -525,25 +531,7 @@ namespace HealingKnight.Gameplay.Dialogue
         }
 
         /// <summary>El dibujo actual del jefe (su "Dibujo" o el sprite más grande que tenga).</summary>
-        private static Sprite BossSprite(Transform root)
-        {
-            if (root == null) return null;
-            if (root.TryGetComponent(out Enemies.IBossPortrait face) && face.Portrait != null) return face.Portrait;
-            SpriteRenderer best = null;
-            float bestArea = 0f;
-            foreach (SpriteRenderer r in root.GetComponentsInChildren<SpriteRenderer>())
-            {
-                if (r == null || r.sprite == null || !r.enabled) continue;
-                if (r.gameObject.name == "Dibujo") return r.sprite;
-                float area = r.bounds.size.x * r.bounds.size.y;
-                if (area > bestArea) { bestArea = area; best = r; }
-            }
-            // Jefes que se esconden (Toxoplasma en su quiste, la Lombriz bajo tierra...): su "Dibujo" está apagado y lo más
-            // grande que se ve es un quiste o el escenario. Se usa su dibujo aunque esté oculto, para que el diálogo tenga su cara.
-            foreach (SpriteRenderer r in root.GetComponentsInChildren<SpriteRenderer>(true))
-                if (r != null && r.sprite != null && r.gameObject.name == "Dibujo") return r.sprite;
-            return best != null ? best.sprite : null;
-        }
+        private static Sprite BossSprite(Transform root) => BossFace.Of(root);
 
         /// <summary>Qué tan arriba de él va el globo: lo que diga su DialogueAnchor, o lo más alto de su dibujo + un poco.</summary>
         private static float TopOf(Transform t)
