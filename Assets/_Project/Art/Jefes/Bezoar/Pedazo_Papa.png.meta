@@ -105,10 +105,10 @@ TextureImporter:
       name: Pedazo_Papa_0
       rect:
         serializedVersion: 2
-        x: 6
-        y: 4
-        width: 394
-        height: 278
+        x: 0
+        y: 0
+        width: 480
+        height: 478
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

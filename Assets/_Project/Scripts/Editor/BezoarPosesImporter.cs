@@ -6,8 +6,9 @@ using UnityEngine;
 namespace HealingKnight.EditorTools
 {
     /// <summary>
-    /// Poses nuevas del Bezoar (Art/Jefes/Bezoar/Resources/Bezoar/Reposo, Rodando, Lanzando): al copiar los PNG ahí
-    /// quedan como Sprite, centrados, sin compresión ni mipmaps (para que no se vean borrosos). BezoarBoss los usa solo.
+    /// Poses del Bezoar (Art/Jefes/Bezoar/Resources/Bezoar/Atacando, Impactos, Reposo, Rodando, Lanzando): un PNG por
+    /// cuadro, todos en un lienzo de 900 × 900 con la bola centrada y del mismo tamaño. Al copiarlos ahí quedan como
+    /// Sprite, centrados, sin compresión ni mipmaps (para que no se vean borrosos). BezoarBoss los carga solo.
     /// </summary>
     public class BezoarPosesImporter : AssetPostprocessor
     {
@@ -16,7 +17,7 @@ namespace HealingKnight.EditorTools
         private void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Root, StringComparison.Ordinal) || !assetPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return;
-            // Solo las carpetas de poses sueltas; Atacando.png e Impactos.png (hojas cortadas en el .meta) no se tocan.
+            // Solo los cuadros dentro de una carpeta de poses.
             if (assetPath.Substring(Root.Length).IndexOf('/') < 0) return;
 
             var importer = (TextureImporter)assetImporter;

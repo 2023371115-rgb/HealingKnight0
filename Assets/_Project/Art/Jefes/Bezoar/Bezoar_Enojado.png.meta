@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 9
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 264.021
+  spritePixelsToUnits: 210.3175
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -105,10 +105,10 @@ TextureImporter:
       name: Bezoar_Enojado_0
       rect:
         serializedVersion: 2
-        x: 6
-        y: 4
-        width: 912
-        height: 876
+        x: 0
+        y: 0
+        width: 836
+        height: 750
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
