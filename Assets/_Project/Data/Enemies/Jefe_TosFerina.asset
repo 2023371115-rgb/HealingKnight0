@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
   m_Name: Jefe_TosFerina
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
-  displayName: Reina de la tos ferina
+  displayName: "Bordetella \u2014 La Reina de la Tosferina"
   threat: 0
   weaknesses: []
   biologia: "Bordetella pertussis paraliza los cilios con su toxina y provoca ataques de tos en r\xE1faga. Al toser manda ondas por el piso: s\xE1ltalas."

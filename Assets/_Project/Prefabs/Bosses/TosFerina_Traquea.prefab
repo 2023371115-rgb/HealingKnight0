@@ -122,34 +122,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8530bde60faf09d42b43cf3578fc951e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.PertussisQueenBoss
-  bossName: REINA DE LA TOS FERINA
-  introMessage: "NODO: Salta las ondas bajas. Si ves una franja \xE1mbar, baja de la plataforma."
-  phase2Message: "NODO: Est\xE1 llamando a m\xE1s bacterias. Antibi\xF3tico a todas."
-  phase3Message: "NODO: \xA1Ataque de tos! Ahora tambi\xE9n escupe moco."
-  defeatMessage: "NODO: Reina eliminada. Los cilios vuelven a moverse: el paso a los pulmones est\xE1 libre."
-  visual: {fileID: 9134357786683626677}
-  mouth: {fileID: 5957805066809044317}
-  walkSpeed: 1.6
-  waveSpeed: 9
-  waveDamage: 12
-  pushRange: 5
-  contactDamage: 14
-  contactRadius: 1.6
-  minionPrefab: {fileID: 7945331423392091369, guid: ea2b1eed7062d254abea637d80a646a8, type: 3}
-  minionData: {fileID: 11400000, guid: 9576d832c90d07f47a17b1c53055b3ce, type: 2}
-  projectilePrefab: {fileID: 6782031171056445313, guid: e07dd5fcaf0a3314ebee0cafcbe72545, type: 3}
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 64
-  waveColor: {r: 0.75, g: 0.92, b: 1, a: 0.85}
+  bossName: "BORDETELLA \u2014 LA REINA DE LA TOSFERINA"
+  mobileBossName: REINA DE LA TOSFERINA
   art: {fileID: 8563219004935649027}
-  idleSprite: {fileID: 21300000, guid: 97b7674a2a4699a4cbf5a743db994b81, type: 3}
-  inflateSprite: {fileID: 21300000, guid: 816d3cc73bfe4fb438f41fcb8622a664, type: 3}
-  coughSprite: {fileID: 21300000, guid: ec40913948a30b343b8e25f4a9f27f45, type: 3}
-  hurtSprite: {fileID: 21300000, guid: c85c27c2bbeff5747b64125ad6b549bf, type: 3}
-  deadSprite: {fileID: 21300000, guid: 320835b029d9d9a49b7459d0ad52acb1, type: 3}
-  highInhaleSprite: {fileID: 21300000, guid: 985a44f21c6648b2931da6e5ae44a996, type: 3}
-  recoverSprite: {fileID: 21300000, guid: a06005184ca9436ca24eef93a5487920, type: 3}
 --- !u!1 &7082131784455189600
 GameObject:
   m_ObjectHideFlags: 0

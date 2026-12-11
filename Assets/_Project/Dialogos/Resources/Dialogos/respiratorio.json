@@ -11,36 +11,101 @@
       "maxPorPelea": 0,
       "lineas": [
         {
-          "texto": "¿Quién osa interrumpir la tranquilidad de su majestad?",
-          "emocion": "orgulloso"
+          "texto": "¿Quién se atreve a respirar sin el permiso de su majestad?",
+          "emocion": "neutral"
         },
         {
           "quien": "nodo",
-          "texto": "¿Tranquilidad? Llevas horas provocando ataques de tos."
-        },
-        {
-          "texto": "¡Es el himno de mi reino! ¡Cof! ¡Cof!",
-          "emocion": "enojado"
-        },
-        {
-          "texto": "¡Inclínate ante la reina!",
-          "emocion": "orgulloso"
+          "texto": "Knight, es Bordetella pertussis. Esta bacteria afecta las vías respiratorias y provoca ataques intensos de tos."
         }
       ]
     },
     {
-      "id": "reina_invoca",
+      "id": "reina_tos",
       "personaje": "reina",
-      "evento": "invoca",
+      "evento": "tos",
       "pausa": false,
       "unaVez": false,
       "alRepetir": "ultima",
-      "espera": 15,
-      "maxPorPelea": 2,
+      "espera": 0,
+      "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "¡Guardias! ¡Expulsen al intruso!",
-          "emocion": "enojado"
+          "texto": "¡Arrodíllate ante mi poder!",
+          "emocion": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "reina_compulsiva",
+      "personaje": "reina",
+      "evento": "compulsiva",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡COF! ¡COF! ¡COF!... ¡Esto no es digno de una reina!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "reina_aliento",
+      "personaje": "reina",
+      "evento": "aliento",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Quédate quieto cuando tu reina te habla!",
+          "emocion": "enojado",
+          "retrato": "reina_criotoxica"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Sus toxinas pueden paralizar los cilios respiratorios. ¡Evita esa corriente!"
+        }
+      ]
+    },
+    {
+      "id": "reina_paralisis",
+      "personaje": "reina",
+      "evento": "paralisis",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "quien": "nodo",
+          "texto": "Knight, tus sistemas de movimiento están temporalmente bloqueados. ¡Resiste!"
+        }
+      ]
+    },
+    {
+      "id": "reina_agotada",
+      "personaje": "reina",
+      "evento": "agotada",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Un momento... su majestad necesita... respirar...",
+          "emocion": "triste"
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Está agotada! ¡Ahora puedes atacar!"
         }
       ]
     },
@@ -55,15 +120,15 @@
       "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "¡Qué criatura tan insolente!",
-          "emocion": "enojado"
+          "texto": "¡INSOLENTE! ¡HAS ARRUINADO MI CORONA!",
+          "emocion": "furioso"
         }
       ]
     },
     {
-      "id": "reina_final",
+      "id": "reina_niebla",
       "personaje": "reina",
-      "evento": "final",
+      "evento": "niebla",
       "pausa": false,
       "unaVez": false,
       "alRepetir": "ultima",
@@ -71,9 +136,64 @@
       "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "¡QUE TIEMBLEN LOS PULMONES!",
-          "emocion": "furioso",
-          "efecto": "vibrar"
+          "texto": "¡Hasta el suelo se inclinará ante mí!",
+          "emocion": "burlon"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Evita las zonas cristalizadas. Reducen tu movilidad."
+        }
+      ]
+    },
+    {
+      "id": "reina_estornudo",
+      "personaje": "reina",
+      "evento": "estornudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡AAAAAH... AAAAH...!",
+          "emocion": "asustado"
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Estornudo inminente! ¡Sal de su trayectoria!"
+        }
+      ]
+    },
+    {
+      "id": "reina_achu",
+      "personaje": "reina",
+      "evento": "achu",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡ACHÚÚÚ!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "reina_fase3",
+      "personaje": "reina",
+      "evento": "fase3",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡SI YO NO PUEDO RESPIRAR, NADIE PODRÁ HACERLO!",
+          "emocion": "furioso"
         }
       ]
     },
@@ -88,10 +208,12 @@
       "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "Mi corona... mi reino... mis súbditos... ¡cof!",
-          "emocion": "derrotado",
-          "efecto": "ninguno",
-          "velocidad": 18
+          "texto": "Mi corona... mi reino... mi aliento...",
+          "emocion": "triste"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Amenaza controlada. La tráquea puede recuperarse."
         }
       ]
     },

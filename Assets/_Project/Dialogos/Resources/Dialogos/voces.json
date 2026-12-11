@@ -283,15 +283,15 @@
     },
     {
       "id": "reina",
-      "nombre": "Reina de la tos ferina",
-      "apodo": "La monarca",
+      "nombre": "Bordetella",
+      "apodo": "La Reina de la Tosferina",
       "voz": "reina",
       "velocidad": 28,
       "efecto": "pulso",
       "color": "#B064D6",
       "enemigo": "Jefe_TosFerina",
-      "fase2": 0.6,
-      "fase3": 0.3
+      "fase2": 0,
+      "fase3": 0
     },
     {
       "id": "colmena",
