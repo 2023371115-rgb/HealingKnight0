@@ -549,11 +549,12 @@ namespace HealingKnight.EditorTools
             // Sistema Respiratorio: patógenos reales de cada zona (GDD 5.11: bacterias en grupo y virus que flotan y disparan).
             RinovirusJefe = Enemy("Jefe_RinovirusCornete", e =>
             {
-                e.displayName = "Rinovirus del Cornete";
+                e.displayName = "Rinovirus del Cornete — El Rey del Estornudo";
                 e.threat = ThreatType.Virus;
-                e.biologia = "Minijefe de la Nariz. El estornudo lo desprende de la pared y lo deja expuesto.";
+                e.biologia = "El rinovirus causa el resfriado común. Aquí exagera: acumula presión y estalla en burbujas virales. " +
+                    "El estornudo lo despega de la pared y lo deja expuesto. Se trata con antiviral.";
                 e.weaknesses.Add(new EnemyWeakness { medication = Antiviral, result = Effectiveness.Effective });
-                e.maxHealth = 120f;
+                e.maxHealth = 240f;
                 e.knockbackResistance = 1f;
                 e.hurtStunTime = 0f;
                 e.linfocitoCharge = 4;

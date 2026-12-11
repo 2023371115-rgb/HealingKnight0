@@ -288,6 +288,188 @@
           "velocidad": 20
         }
       ]
+    },
+    {
+      "id": "rinovirus_presentacion",
+      "personaje": "rinovirus",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¡Inclínate ante el mismísimo Rey del Estornudo!",
+          "emocion": "neutral"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¿El Rey del Estornudo? ¡Por el bien de este reino, acabaré contigo!"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Knight, es un rinovirus. Utiliza las corrientes de aire y la mucosidad para defenderse. Observa sus movimientos."
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_rebote",
+      "personaje": "rinovirus",
+      "evento": "rebote",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Atrápame si puedes, latita!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_moco",
+      "personaje": "rinovirus",
+      "evento": "moco",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Un regalito de mi parte!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_sobrecarga",
+      "personaje": "rinovirus",
+      "evento": "sobrecarga",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡MMMMM...! ¡NO SABES LO QUE SE VIENE!",
+          "emocion": "enojado",
+          "retrato": "rinovirus_inflado"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Está acumulando presión. Su cuerpo se vuelve resistente. ¡Prepárate para esquivar!"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_estallido",
+      "personaje": "rinovirus",
+      "evento": "estallido",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡PUUUUFFFF!",
+          "emocion": "sorprendido",
+          "retrato": "rinovirus_inflado"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_vulnerable",
+      "personaje": "rinovirus",
+      "evento": "vulnerable",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Ay... creo que me pasé...",
+          "emocion": "triste"
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Ahora está debilitado! ¡Aprovecha para atacar!"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_estornudo",
+      "personaje": "rinovirus",
+      "evento": "estornudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡NO, NO, NO! ¡OTRA VEZ NOOOO!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_fase2",
+      "personaje": "rinovirus",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡TE VOY A DAR EL PEOR RESFRIADO DE TU VIDA!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_invoca",
+      "personaje": "rinovirus",
+      "evento": "invoca",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Vamos, pequeños! ¡Muéstrenle quién manda aquí!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_derrota",
+      "personaje": "rinovirus",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Todo... por un estúpido estornudo...",
+          "emocion": "triste"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Amenaza controlada. Buen trabajo, Knight."
+        }
+      ]
     }
   ]
 }

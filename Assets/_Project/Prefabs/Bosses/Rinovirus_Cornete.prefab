@@ -75,3 +75,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f16b87f5448948c48c786cc428a47c41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.RinovirusCornete
+  minionPrefab: {fileID: 3486749062149627529, guid: 2dfef7866e50e6748ab0ad8b1b004019, type: 3}
+  minionData: {fileID: 11400000, guid: 3f523e8c9ec16564881544cd33ba097e, type: 2}

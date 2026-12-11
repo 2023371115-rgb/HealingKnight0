@@ -69,6 +69,30 @@ namespace HealingKnight.Gameplay.Hazards
             if (manualSneeze && state == State.Charging) StartWarning();
         }
 
+        /// <summary>El jefe ajusta los tiempos y textos de SU estornudo (aviso y duración del viento).</summary>
+        public void SetEncounterTiming(float warningSeconds, float blowSeconds, string warnText, string blastText)
+        {
+            warning = Mathf.Max(0.2f, warningSeconds);
+            duration = Mathf.Max(0.2f, blowSeconds);
+            warnMessage = warnText;
+            blastMessage = blastText;
+        }
+
+        /// <summary>¿Está avisando o soplando? (el jefe no empieza otro estornudo mientras tanto).</summary>
+        public bool IsBusy => state != State.Charging;
+
+        /// <summary>Dirección del viento (-1 = hacia la izquierda).</summary>
+        public int Direction => direction;
+
+        /// <summary>Corta el estornudo (el jefe murió o se reinició el encuentro).</summary>
+        public void CancelSneeze()
+        {
+            if (state == State.Blowing) Blowing = Mathf.Max(0, Blowing - 1);
+            state = State.Charging;
+            meter = 0f;
+            timer = interval;
+        }
+
         private bool Sneeze => useMeter || manualSneeze;
 
         private void Start() => timer = interval;

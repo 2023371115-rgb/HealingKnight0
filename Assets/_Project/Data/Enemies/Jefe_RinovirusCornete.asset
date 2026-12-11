@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
   m_Name: Jefe_RinovirusCornete
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
-  displayName: Rinovirus del Cornete
+  displayName: "Rinovirus del Cornete \u2014 El Rey del Estornudo"
   threat: 1
   weaknesses:
   - medication: {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}
-    result: 0
-  biologia: Minijefe de la Nariz. El estornudo lo desprende de la pared y lo deja expuesto.
+    result: 2
+  biologia: "El rinovirus causa el resfriado com\xFAn. Aqu\xED exagera: acumula presi\xF3n y estalla en burbujas virales. El estornudo lo despega de la pared y lo deja expuesto. Se trata con antiviral."
   behavior: 0
   jumpHeight: 3.2
   specialCooldown: 5
@@ -26,7 +26,7 @@ MonoBehaviour:
   childPrefab: {fileID: 0}
   childData: {fileID: 0}
   childCount: 2
-  maxHealth: 120
+  maxHealth: 240
   meleeDamageTakenMultiplier: 1
   knockbackResistance: 1
   hurtStunTime: 0

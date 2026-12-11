@@ -145,6 +145,15 @@
       "cadaLetras": 1
     },
     {
+      "id": "rinovirus",
+      "frecuencia": 520,
+      "duracion": 55,
+      "fuente": "burbuja",
+      "variacion": 0.14,
+      "volumen": 0.7,
+      "cadaLetras": 2
+    },
+    {
       "id": "homunculo_1",
       "frecuencia": 520,
       "duracion": 70,
@@ -415,6 +424,18 @@
       "enemigo": "Jefe_Calculo",
       "fase2": 0,
       "fase3": 0.2
+    },
+    {
+      "id": "rinovirus",
+      "nombre": "Rinovirus del Cornete",
+      "apodo": "El Rey del Estornudo",
+      "voz": "rinovirus",
+      "velocidad": 34,
+      "efecto": "ninguno",
+      "color": "#B65AD8",
+      "enemigo": "Jefe_RinovirusCornete",
+      "fase2": 0,
+      "fase3": 0
     },
     {
       "id": "homunculo",
