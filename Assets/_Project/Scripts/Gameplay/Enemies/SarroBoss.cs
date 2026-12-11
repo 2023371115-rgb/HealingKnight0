@@ -282,11 +282,11 @@ namespace HealingKnight.Gameplay.Enemies
             foreach (FlossHook h in plates) if (h != null) Destroy(h.gameObject);
             plates.Clear();
             GameplayEvents.RaiseBossEnded();
-            // Premio del nivel secreto: el ESMALTE (lo más duro de todo el cuerpo). Con él, lo que regresas con el parry pega el doble.
+            // Premio del nivel secreto: el ESMALTE (lo más duro de todo el cuerpo). Con él, el parry regresa disparos.
             bool isNew = HealingKnight.Core.Flow.GameSession.FindSecret(Player.PlayerShield.EnamelSecret);
             GameplayEvents.RaiseMessage((string.IsNullOrEmpty(defeatMessage) ? "NODO: Sarro eliminado." : defeatMessage) +
-                (isNew ? " PREMIO: ESMALTE, lo más duro de todo tu cuerpo. Ahora, cuando levantes el escudo JUSTO antes de un disparo (parry), " +
-                         "lo regresas con el DOBLE de fuerza. Funciona en todos los niveles." : ""));
+                (isNew ? " PREMIO: ESMALTE, lo más duro de todo tu cuerpo. Si levantas el escudo JUSTO cuando te va a pegar un disparo (parry), " +
+                         "lo REGRESAS. Funciona en todos los niveles." : ""));
         }
     }
 }

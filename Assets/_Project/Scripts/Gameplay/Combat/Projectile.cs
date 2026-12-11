@@ -299,8 +299,8 @@ namespace HealingKnight.Gameplay.Combat
         }
 
         /// <summary>
-        /// PARRY: si el jugador levantó el escudo justo a tiempo, el disparo enemigo se REGRESA convertido en una cápsula
-        /// suya (con su medicamento actual): 1.5 veces su daño, o el doble con el ESMALTE (premio de la Boca).
+        /// ESMALTE (premio de la Boca): si el jugador hizo PARRY con el escudo, el disparo enemigo se REGRESA convertido
+        /// en una cápsula suya (con su medicamento actual y el doble de daño).
         /// </summary>
         private bool TryReflect(Hurtbox target)
         {
@@ -318,8 +318,7 @@ namespace HealingKnight.Gameplay.Combat
             shot.gravity = 0f;
             shot.direction = dir;
             shot.speed = Mathf.Max(shot.speed * 1.3f, 14f);
-            bool enamel = shield.HasEnamel;
-            shot.damage = enamel ? Mathf.Max(12f, shot.damage * 2f) : Mathf.Max(10f, shot.damage * 1.5f);
+            shot.damage = Mathf.Max(12f, shot.damage * 2f);
             shot.range = 16f;
             shot.slowMultiplier = 0f;
             shot.pierce = shot.chain = 0;
@@ -335,9 +334,7 @@ namespace HealingKnight.Gameplay.Combat
             if (!toldEnamel)
             {
                 toldEnamel = true;
-                Level.GameplayEvents.RaiseMessage(enamel
-                    ? "¡ESMALTE! Tu parry REGRESÓ el disparo con el doble de fuerza."
-                    : "¡PARRY! Levantaste el escudo justo a tiempo y el disparo se REGRESÓ.");
+                Level.GameplayEvents.RaiseMessage("¡ESMALTE! Tu parry REGRESÓ el disparo. Levanta el escudo justo a tiempo.");
             }
             return true;
         }
