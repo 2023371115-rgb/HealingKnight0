@@ -303,7 +303,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Bola de comida (o pelo, o chicle) que no se digiere y se queda atorada; puede tapar la salida del " +
                     "estómago. Este está lleno de H. pylori: el antibiótico lo deshace.";
-                e.maxHealth = 420f;   // +30 % (era 320: se vencía muy rápido)
+                e.maxHealth = 1500f;   // era 420: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.tint = new Color(0.78f, 0.55f, 0.32f);
@@ -317,7 +317,7 @@ namespace HealingKnight.EditorTools
                 e.biologia = "Gusano plano que puede medir varios metros. Se agarra a la pared del intestino con la cabeza (escólex), " +
                     "que tiene ganchos y ventosas. Se contagia al comer carne de cerdo o res mal cocida. Se trata con antiparasitario.";
                 e.weaknesses.Add(new EnemyWeakness { medication = Antibiotico, result = Effectiveness.Ineffective });
-                e.maxHealth = 1100f;
+                e.maxHealth = 1600f;   // era 1100: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0f; // El cuchillo corta anillos; el escólex se trata a distancia.
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.98f, 0.93f, 0.8f);
@@ -350,7 +350,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Parasito;
                 e.biologia = "Ascaris lumbricoides: lombriz redonda que puede medir 30 cm. Vive en el intestino delgado y se mueve " +
                     "por él. Huevos en tierra o comida sucia: por eso hay que lavarse las manos y lavar la verdura.";
-                e.maxHealth = 160f;
+                e.maxHealth = 1000f;   // era 160: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 4;
                 e.tint = new Color(0.95f, 0.62f, 0.6f);
@@ -461,7 +461,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Sarro (cálculo dental): placa bacteriana que se endureció como piedra. Solo se quita raspando: " +
                     "arráncale las placas con el hilo dental y luego pégale con antibiótico.";
-                e.maxHealth = 300f;
+                e.maxHealth = 1200f;   // era 300: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.5f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.88f, 0.8f, 0.5f);
@@ -485,7 +485,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Absceso periamigdalino: una bolsa cerrada de pus junto a la amígdala. El medicamento casi no entra: " +
                     "solo cuando los anticuerpos de los linfocitos B lo MARCAN le entran tus disparos.";
-                e.maxHealth = 400f;
+                e.maxHealth = 1200f;   // era 400: con el disparo constante se vencía en segundos
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 0;
                 e.tint = new Color(1f, 0.75f, 0.7f);
             });
@@ -496,7 +496,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Parasito;
                 e.biologia = "Toxoplasma gondii: parásito con forma de media luna que se esconde en quistes de la retina y se reactiva. " +
                     "Sorpréndelo sin que te vean y usa antiparasitario.";
-                e.maxHealth = 180f;
+                e.maxHealth = 1000f;   // era 180: con el disparo constante se vencía en segundos
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.65f, 0.9f, 0.55f);
             });
@@ -505,7 +505,7 @@ namespace HealingKnight.EditorTools
             {
                 e.displayName = "Lombriz";
                 e.threat = ThreatType.Parasito;
-                e.maxHealth = 320f;
+                e.maxHealth = 1500f;   // era 320: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f;
                 e.hurtStunTime = 0f;
@@ -554,7 +554,7 @@ namespace HealingKnight.EditorTools
                 e.biologia = "El rinovirus causa el resfriado común. Aquí exagera: acumula presión y estalla en burbujas virales. " +
                     "El estornudo lo despega de la pared y lo deja expuesto. Se trata con antiviral.";
                 e.weaknesses.Add(new EnemyWeakness { medication = Antiviral, result = Effectiveness.Effective });
-                e.maxHealth = 240f;
+                e.maxHealth = 1000f;   // era 240: con el disparo constante se vencía en segundos
                 e.knockbackResistance = 1f;
                 e.hurtStunTime = 0f;
                 e.linfocitoCharge = 4;
@@ -695,7 +695,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Bordetella pertussis paraliza los cilios con su toxina y provoca ataques de tos en ráfaga. " +
                     "Al toser manda ondas por el piso: sáltalas.";
-                e.maxHealth = 420f;   // +30 % (era 320: se vencía muy rápido)
+                e.maxHealth = 1500f;   // era 420: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.55f, 0.75f, 0.95f);
@@ -707,7 +707,7 @@ namespace HealingKnight.EditorTools
                 e.displayName = "Nave de tuberculosis";
                 e.threat = ThreatType.Bacteria;
                 e.movement = EnemyMovement.Flying; e.flyHeight = 4.5f;
-                e.maxHealth = 420f;
+                e.maxHealth = 1500f;   // era 420: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.5f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.tint = new Color(0.82f, 0.68f, 0.45f);
@@ -783,7 +783,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Inflamacion;
                 e.biologia = "Una placa de ateroma grande: grasa, células espumosas y una capa dura encima. Si se rompe, las plaquetas " +
                     "forman un coágulo sobre ella y la arteria se tapa: así empiezan muchos infartos.";
-                e.maxHealth = 580f;   // +30 % (era 450: se vencía muy rápido)
+                e.maxHealth = 1300f;   // era 580: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.attackDamage = 9f;
@@ -842,7 +842,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Muchas bacterias Proteus pegadas en una BIOPELÍCULA: una capa de baba que las protege de los medicamentos y " +
                     "donde crecen cristales. Por eso las infecciones con biopelícula tardan más en curarse. Antibiótico.";
-                e.maxHealth = 390f;   // +30 % (era 300: se vencía muy rápido)
+                e.maxHealth = 1200f;   // era 390: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.5f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 4;
                 e.attackDamage = 8f;
@@ -865,7 +865,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Inflamacion;
                 e.biologia = "Una piedra de sales (casi siempre calcio) que se forma en el riñón cuando falta agua. Duele muchísimo al " +
                     "bajar por el uréter. Se rompe con LITOTRICIA (ondas de choque). Se previene tomando agua.";
-                e.maxHealth = 450f;
+                e.maxHealth = 1500f;   // era 450: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 1f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.attackDamage = 10f;
@@ -889,7 +889,7 @@ namespace HealingKnight.EditorTools
                     "al cuerpo le cuesta reconocerlo. Crece, MUTA (aprende a resistir un medicamento), se fabrica vasos para robar sangre " +
                     "(angiogénesis) y manda pedacitos a otros órganos (metástasis). En el juego todo medicamento le sirve, pero solo en el " +
                     "NÚCLEO le haces el daño completo.";
-                e.maxHealth = 2000f;
+                e.maxHealth = 4000f;   // era 2000: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 8;
                 e.attackDamage = 12f;
@@ -968,7 +968,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Coagulo;
                 e.biologia = "Un coágulo enorme que se formó en el corazón (por la arritmia) y se soltó. Si llega al cerebro tapa una " +
                     "arteria: eso es una EMBOLIA (infarto cerebral). Solo lo deshace el anticoagulante.";
-                e.maxHealth = 900f;
+                e.maxHealth = 2500f;   // era 900: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 8;
                 e.attackDamage = 9f;
@@ -1006,7 +1006,7 @@ namespace HealingKnight.EditorTools
                 e.biologia = "El parásito de la enfermedad de CHAGAS. Lo pasa la chinche besucona (triatomino), común en México y " +
                     "Latinoamérica. Se esconde en el músculo del corazón y con los años causa arritmias. En el juego es un DRAGÓN: sus llamas " +
                     "azules son la INFLAMACIÓN (miocarditis) que el parásito le provoca al corazón.";
-                e.maxHealth = 560f;
+                e.maxHealth = 2000f;   // era 560: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.attackDamage = 9f;
@@ -1036,7 +1036,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Virus;
                 e.biologia = "Causa la mononucleosis (\"la enfermedad del beso\"): fiebre, garganta inflamada, mucho cansancio y el " +
                     "bazo hinchado. Se mete a los linfocitos B. No hay medicina que lo cure: lo controlan los linfocitos T.";
-                e.maxHealth = 650f;   // +30 % (era 520: se vencía muy rápido)
+                e.maxHealth = 2000f;   // era 650: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.5f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.attackDamage = 9f;
@@ -1082,7 +1082,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Parasito;
                 e.biologia = "El parásito de la malaria. Vive dentro de los glóbulos rojos, se multiplica y los revienta; por eso da " +
                     "fiebre cada 2 o 3 días y anemia. Lo pasa el mosquito Anopheles. Antiparasitario.";
-                e.maxHealth = 650f;   // +30 % (era 520: se vencía muy rápido)
+                e.maxHealth = 1500f;   // era 650: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.attackDamage = 9f;
@@ -1167,7 +1167,7 @@ namespace HealingKnight.EditorTools
                 e.displayName = "Virión de rabia";
                 e.threat = ThreatType.Virus;
                 e.movement = EnemyMovement.Flying;
-                e.maxHealth = 35f;
+                e.maxHealth = 100f;   // 12 viriones × 100 = 1200 en la barra
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 1;
                 e.tint = new Color(0.45f, 0.4f, 0.55f);

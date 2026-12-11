@@ -40,7 +40,7 @@ MonoBehaviour:
   childPrefab: {fileID: 0}
   childData: {fileID: 0}
   childCount: 2
-  maxHealth: 650
+  maxHealth: 2000
   meleeDamageTakenMultiplier: 0.5
   knockbackResistance: 1
   hurtStunTime: 0
