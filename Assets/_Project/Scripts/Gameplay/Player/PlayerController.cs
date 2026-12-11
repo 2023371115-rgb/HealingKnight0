@@ -100,6 +100,28 @@ namespace HealingKnight.Gameplay.Player
         public bool IsSlowFalling => slowFalling;
         /// <summary>Fijado en su lugar (botón de Cuphead).</summary>
         public bool IsLocked => locked;
+
+        /// <summary>¿Paralizado (aliento criotóxico)? No lee controles; la gravedad y las colisiones siguen.</summary>
+        public bool IsParalyzed => paralyzedTimer > 0f && state != State.Dead;
+        private float paralyzedTimer;
+
+        /// <summary>
+        /// Bloquea las acciones voluntarias (moverse, saltar, dash, disparar, escudo) unos segundos. No congela el
+        /// Rigidbody: cae y choca normal. Devuelve false si no se puede (muerto, en la nave o ya paralizado).
+        /// </summary>
+        public bool Paralyze(float seconds)
+        {
+            if (state == State.Dead || IsFlying || seconds <= 0f || IsParalyzed) return false;
+            EndDash();
+            SetCrouch(false);
+            shield?.SetWantsBlock(false);
+            motor.SetHorizontalVelocity(0f);
+            paralyzedTimer = seconds;
+            return true;
+        }
+
+        /// <summary>Devuelve el control enseguida (terminó la parálisis o se fue el jefe que la causó).</summary>
+        public void ReleaseParalysis() => paralyzedTimer = 0f;
         /// <summary>Segundos de caída lenta que quedan (0..slowFallDuration).</summary>
         public float SlowFallLeft => slowFallLeft;
         public Vector2 Aim => aim;
@@ -174,6 +196,18 @@ namespace HealingKnight.Gameplay.Player
                 if (state != State.Dead) UpdateFlightAttack();
                 UpdateSize(dt);
                 return;
+            }
+
+            if (paralyzedTimer > 0f)
+            {
+                paralyzedTimer -= dt;   // con Time.deltaTime: la pausa también la detiene
+                if (state == State.Normal)
+                {
+                    motor.SetHorizontalVelocity(0f);
+                    UpdateSize(dt);
+                    CheckFall();
+                    return;
+                }
             }
 
             switch (state)
@@ -460,6 +494,7 @@ namespace HealingKnight.Gameplay.Player
 
         public void OnDied()
         {
+            paralyzedTimer = 0f;
             EndDash();
             state = State.Dead;
             SetCrouch(false);
@@ -469,6 +504,7 @@ namespace HealingKnight.Gameplay.Player
 
         public void Respawn(Vector2 position)
         {
+            paralyzedTimer = 0f;
             EndDash();
             Surfing = false;
             motor.Teleport(position);

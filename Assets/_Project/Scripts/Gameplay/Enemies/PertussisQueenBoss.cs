@@ -1,395 +1,935 @@
+using System;
 using System.Collections.Generic;
 using HealingKnight.Core.Damage;
-using HealingKnight.Core.Pooling;
 using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.CameraSystem;
 using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Dialogue;
+using HealingKnight.Gameplay.Effects;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
-using HealingKnight.Gameplay.Dialogue;
 
 namespace HealingKnight.Gameplay.Enemies
 {
     /// <summary>
-    /// JEFE de la tráquea: la REINA DE LA TOS FERINA (Bordetella pertussis gigante, con corona).
-    /// Biología: su toxina paraliza los cilios y provoca ataques de tos en ráfaga ("tos de perro" y el "gallo" al
-    /// tomar aire). Patrón:
-    ///  - Camina hacia ti despacio.
-    ///  - TOS EN RÁFAGA: se infla (aviso, 1 s) y tose 3 veces; cada tos manda una ONDA por el piso hacia los dos
-    ///    lados (sáltala) y un soplido que te empuja si estás cerca y en el suelo.
-    ///  - TOS ALTA: una franja ámbar avisa el golpe sobre la plataforma central. Tras toser, jadea.
-    ///  - Fase 2 (60 %): además llama a 2 bacterias de tos ferina.
-    ///  - Fase 3 (30 %): cada tos también escupe gotitas de moco en arco, y tose 4 veces.
-    /// Se trata con antibiótico. La vida la maneja EnemyHealth.
+    /// BORDETELLA — LA REINA DE LA TOSFERINA (V2), jefa de la Tráquea (Arena_Reina). Bacteria: se trata con antibiótico
+    /// (tabla de efectividad de siempre). Levita y ataca con fenómenos respiratorios; el hielo es la representación
+    /// fantástica de sus toxinas paralizantes (no un efecto biológico literal).
+    ///  1) TOS REAL: inhala y suelta una ráfaga de aire comprimido hacia Knight (cuadro 3).
+    ///  2) TOS COMPULSIVA: 3 / 5 / 7 ráfagas (cuadros 2, 4 y 5 de cada vuelta) a alturas distintas: bajas (salta),
+    ///     altas (quédate en el piso) y dirigidas (muévete). Un contador corta justo en la cantidad de la fase.
+    ///  3) ALIENTO CRIOTÓXICO: carga 1.2 s (corona brillando), FIJA la dirección y suelta un cono de 7 u / 35° durante 1 s.
+    ///     Daña una vez y PARALIZA 1.5 s (inmunidad 5 s); el escudo lo bloquea y una pared o plataforma lo tapa.
+    ///  4) TRÁQUEA PARALIZADA (fase 2+): 3-4 zonas de niebla con aviso que frenan 60 % durante 5 s (sin daño).
+    ///  5) GRAN ESTORNUDO (fase 2+): desde un extremo, 1.8 s de aviso, onda enorme a ras de piso (sáltala o súbete a
+    ///     una plataforma); después cae agotada.
+    /// AGOTAMIENTO: baja al piso, jadea y recibe 150 % (2.5 / 3 / 3.5 s). Fases: 60 % y 25 % (una vez cada una).
+    /// Un solo sistema (este script) dibuja a la Reina y la mueve; los ataques se disparan una vez por evento de animación
+    /// aunque se salten cuadros; todo avanza con Time.deltaTime (pausa); la muerte tiene prioridad absoluta.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
-    public class PertussisQueenBoss : MonoBehaviour
+    public class PertussisQueenBoss : MonoBehaviour, IBossPortrait
     {
-        private enum State { Intro, Walk, Inhale, Cough, HighInhale, HighCough, Recover, Summon, Dead }
+        private enum State
+        {
+            Intro, Idle, Hurt, HoverMovement,
+            Inhale, FrontalCough, CoughFit,
+            CryotoxicCharge, CryotoxicBreath, ToxicMistRelease,
+            SneezeAnticipation, GreatSneeze,
+            Descend, Exhausted, Recover,
+            Phase2Transition, Phase3Transition,
+            DeathCollapse, DeathDissolution, Defeated
+        }
 
-        private const float HighCoughHeight = 4.35f;
-        private const float HighCoughThickness = 0.85f;
+        private enum Step { Move, FrontCough, CoughFit, Exhaust, Breath, Mist, Sneeze }
+        private enum Lane { Low, High, Aimed }
 
-        [SerializeField] private string bossName = "REINA DE LA TOS FERINA";
-        [SerializeField, TextArea] private string introMessage = "NODO: ¡La reina de la tos ferina! Salta las ondas bajas. Si ves una franja ámbar, baja de la plataforma.";
-        [SerializeField, TextArea] private string phase2Message = "NODO: Está llamando a más bacterias. Antibiótico a todas.";
-        [SerializeField, TextArea] private string phase3Message = "NODO: ¡Ataque de tos! Ahora también escupe moco.";
-        [SerializeField, TextArea] private string defeatMessage = "NODO: Reina eliminada. Los cilios vuelven a moverse: el paso a los pulmones está libre.";
+        // ------------------------------------------------------------------ Inspector (balance)
+        [Header("General")]
+        [SerializeField] private string bossName = "BORDETELLA — LA REINA DE LA TOSFERINA";
+        [SerializeField] private string mobileBossName = "REINA DE LA TOSFERINA";
+        [Tooltip("Alto de la Reina (unidades). Knight mide ~1.26: 4.4 ≈ 3.5 veces su altura.")]
+        [SerializeField] private float queenHeight = 4.4f;
+        [SerializeField, Range(0.1f, 0.95f)] private float phaseTwoAt = 0.6f, phaseThreeAt = 0.25f;
+        [Tooltip("Altura de la parte de abajo del cuerpo al levitar (Knight pasa por debajo saltando).")]
+        [SerializeField] private float hoverHeight = 1.2f, highHoverHeight = 2.6f;
+        [SerializeField] private float moveSpeed = 3.2f, contactDamage = 10f;
+        [SerializeField] private float idleTimePhase1 = 0.8f, idleTimePhase2 = 0.6f, idleTimePhase3 = 0.45f;
 
-        [SerializeField] private Transform visual;
-        [SerializeField] private Transform mouth;
-        [SerializeField] private float walkSpeed = 1.6f;
-        [SerializeField] private float waveSpeed = 9f;
-        [SerializeField] private float waveDamage = 12f;
-        [SerializeField] private float pushRange = 5f;
-        [SerializeField] private float contactDamage = 14f;
-        [SerializeField] private float contactRadius = 1.6f;
-        [SerializeField] private EnemyHealth minionPrefab;
-        [SerializeField] private EnemyData minionData;
-        [SerializeField] private Projectile projectilePrefab;
-        [SerializeField] private LayerMask groundMask = 1 << 6;
-        [SerializeField] private Color waveColor = new Color(0.75f, 0.92f, 1f, 0.85f);
+        [Header("Ataque 1 — Tos real")]
+        [SerializeField] private float frontWindup = 0.8f, frontDamage = 12f, gustSpeed = 9f, gustKnockback = 6f, gustLife = 2f;
 
-        [Header("Dibujo (opcional): poses")]
+        [Header("Ataque 2 — Tos compulsiva")]
+        [SerializeField] private int fitCountPhase1 = 3, fitCountPhase2 = 5, fitCountPhase3 = 7;
+        [SerializeField] private float fitDamage = 8f;
+        [Tooltip("Cuadros por segundo de la animación (cada vuelta suelta hasta 3 ráfagas: cuadros 2, 4 y 5).")]
+        [SerializeField] private float fitFpsPhase1 = 5f, fitFpsPhase2 = 6f, fitFpsPhase3 = 7.5f;
+        [SerializeField] private float fitSpeedPhase1 = 9f, fitSpeedPhase2 = 10.5f, fitSpeedPhase3 = 12f;
+
+        [Header("Ataque 3 — Aliento criotóxico")]
+        [SerializeField] private float breathCharge = 1.2f, breathDuration = 1f, breathDamage = 8f, breathRange = 7f;
+        [SerializeField, Range(10f, 80f)] private float breathAngle = 35f;
+        [SerializeField] private float paralysisTime = 1.5f, paralysisImmunity = 5f;
+        [Tooltip("Tras paralizar a Knight, la Reina no empieza otro ataque dañino durante este tiempo extra.")]
+        [SerializeField] private float safetyAfterParalysis = 1.5f;
+
+        [Header("Ataque 4 — Tráquea paralizada (fase 2+)")]
+        [SerializeField] private int mistZonesPhase2 = 3, mistZonesPhase3 = 4;
+        [SerializeField] private float mistDuration = 5f, mistWarning = 0.75f, mistWidth = 3f;
+        [Tooltip("Multiplicador de velocidad dentro de la niebla (0.4 = 60 % más lento).")]
+        [SerializeField, Range(0.1f, 1f)] private float mistSlow = 0.4f;
+
+        [Header("Ataque 5 — Gran estornudo (fase 2+)")]
+        [SerializeField] private float sneezeWindup = 1.8f, sneezeDamage = 20f, sneezeSpeed = 13f, sneezeKnockback = 12f;
+        [Tooltip("Alto de la onda: Knight se salva arriba de las plataformas o con buen salto.")]
+        [SerializeField] private float sneezeHeight = 3.2f;
+
+        [Header("Agotamiento respiratorio")]
+        [SerializeField] private float exhaustPhase1 = 2.5f, exhaustPhase2 = 3f, exhaustPhase3 = 3.5f;
+        [SerializeField] private float exhaustedDamageTaken = 1.5f;
+
+        [Header("Dibujo (el SpriteRenderer del prefab)")]
         [SerializeField] private SpriteRenderer art;
-        [SerializeField] private Sprite idleSprite, inflateSprite, coughSprite, hurtSprite, deadSprite;
-        [SerializeField] private Sprite highInhaleSprite, recoverSprite;
-        private float hurtTimer;
-        private SpriteRenderer highCoughBand;
-        private Rect highCoughArea;
-        private bool highCoughHit;
 
-        private class CoughWave { public Transform root; public float x; public int dir; public bool hit, alive; }
+        // ------------------------------------------------------------------ arte
+        private const string Art = "TosferinaV2/";
+        private static readonly Dictionary<string, Sprite[]> cache = new Dictionary<string, Sprite[]>();
+        private Sprite[] fallback, entrada, idle, move, inhale, frontal, fit, charge, breath, mist, sneezePrep, sneezeAtk,
+            pant, recover, hurtClip, phase2Clip, phase3Clip, enragedIdle, death,
+            fxGust, fxBreath, fxSneeze, fxMist, fxCrystal, fxShatter;
 
+        // ------------------------------------------------------------------ estado
         private EnemyHealth health;
-        private ComponentPool<Projectile> pool;
-        private readonly List<CoughWave> waves = new List<CoughWave>();
-        private readonly List<EnemyHealth> minions = new List<EnemyHealth>();
-        private State state = State.Intro;
-        private float timer, contactCooldown, floorY;
-        private int coughsLeft, lastPhase = 1, facing = -1, cycles;
+        private Hurtbox hurtbox;
+        private Transform fxRoot;
+        private SpriteRenderer cone;
+        private readonly List<QueenGust> gusts = new List<QueenGust>();
+        private readonly List<QueenSneezeWave> waves = new List<QueenSneezeWave>();
+        private readonly List<QueenMistZone> zones = new List<QueenMistZone>();
+        private readonly List<Step> plan = new List<Step>();
 
-        private int Phase => health.Health01 <= 0.3f ? 3 : health.Health01 <= 0.6f ? 2 : 1;
+        private State state;
+        private float stateTime, stateDuration, floor, minX, maxX, contactCooldown, safeUntil, coneTime;
+        private int phase = 1, cycle, fitShots, fitIndex;
+        private bool pending2, pending3, done2, done3, bossBarOpen, cleanedUp, hurtPlaying, breathHit, coneOn, grounded;
+        private int facing = -1;
+        private Vector2 moveFrom, moveTo, breathDir;
+        private Action afterMove;
 
-        private void Awake() => health = GetComponent<EnemyHealth>();
-        private void OnEnable() { health.Died += OnDied; health.Hit += OnHit; }
+        // reproductor de cuadros (único dueño de 'art')
+        private Sprite[] clip;
+        private float clipFps = 6f, clipTime;
+        private bool clipLoop;
+        private int frameOffset;
+        private readonly bool[] eventFired = new bool[8];
+
+        private float Scale => queenHeight / 4.4f;
+        private float Height => queenHeight;
+        private Color PhaseTint => phase == 3 ? new Color(0.86f, 0.8f, 0.97f) : phase == 2 ? new Color(0.86f, 0.94f, 1f) : Color.white;
+
+        public Sprite Portrait => art != null ? art.sprite : null;
+
+        // ================================================================== ciclo de vida
+
+        private void Awake()
+        {
+            health = GetComponent<EnemyHealth>();
+            hurtbox = GetComponent<Hurtbox>();
+        }
+
+        private void OnEnable()
+        {
+            health.Died += OnDied;
+            health.Hit += OnHit;
+        }
+
         private void OnDisable()
         {
             health.Died -= OnDied;
             health.Hit -= OnHit;
-            if (highCoughBand != null) highCoughBand.gameObject.SetActive(false);
         }
 
-        private void OnHit(DamageInfo info, HitResult result) => hurtTimer = 0.25f;
-
-        private void UpdateArt()
-        {
-            if (art == null) return;
-            hurtTimer -= Time.deltaTime;
-            Sprite s = state == State.Dead ? deadSprite
-                : state == State.HighInhale ? highInhaleSprite
-                : state == State.HighCough ? coughSprite
-                : state == State.Recover ? recoverSprite
-                : hurtTimer > 0f ? hurtSprite
-                : state == State.Inhale || state == State.Summon ? inflateSprite
-                : state == State.Cough && (coughsLeft == 0 || timer > 0.35f) ? coughSprite
-                : idleSprite;
-            if (s == null) s = idleSprite;
-            if (s != null && art.sprite != s) art.sprite = s;
-        }
-
-        private void OnDestroy()
-        {
-            if (state != State.Dead) GameplayEvents.RaiseBossEnded();
-            if (highCoughBand != null) Destroy(highCoughBand.gameObject);
-            pool?.Clear();
-            foreach (EnemyHealth m in minions) if (m != null) Destroy(m.gameObject);
-            foreach (CoughWave w in waves) if (w.root != null) Destroy(w.root.gameObject);
-        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => cache.Clear();
 
         private void Start()
         {
-            floorY = transform.position.y;
-            if (projectilePrefab != null) pool = new ComponentPool<Projectile>(projectilePrefab, 8, 30);
-            GameplayEvents.RaiseBossStarted(bossName, health);
-            if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
-            timer = 1.4f;
+            floor = transform.position.y;
+            if (WalkableArea.IsLocked) { minX = WalkableArea.MinX; maxX = WalkableArea.MaxX; }
+            else { minX = transform.position.x - 12f; maxX = transform.position.x + 12f; }
+
+            LoadArt();
+            BuildArt();
+            health.DamageScale = _ => DamageTaken();
+            health.DeathAnimTime = 1.85f;   // 12 cuadros de muerte antes del desvanecido genérico
+
+            transform.position = new Vector2(Mathf.Clamp(transform.position.x, minX + 2f, maxX - 2f), HoverY(hoverHeight));
+            FacePlayer();
+            Play(entrada, 6f, false);
+            Enter(State.Intro);
+
+            GameplayEvents.RaiseBossStarted(Application.isMobilePlatform ? mobileBossName : bossName, health);   // abre la presentación
+            bossBarOpen = true;
+            Sfx.EffectAt("Tos_Inhala", transform.position, 0.6f);
+            Render();
         }
+
+        private void LoadArt()
+        {
+            fallback = Folder("Idle");
+            if (fallback == null)
+            {
+                fallback = art != null && art.sprite != null ? new[] { art.sprite } : new Sprite[] { CodeSprites.Circle };
+                Debug.LogWarning("[PertussisQueenBoss] Falta el arte de Resources/TosferinaV2: se usa el dibujo anterior.");
+            }
+            idle = fallback;
+            entrada = Get("Entrada");
+            move = Get("Movimiento");
+            inhale = Get("Inhalacion");
+            frontal = Get("TosFrontal");
+            fit = Get("TosCompulsiva");
+            charge = Get("CargaCriotoxica");
+            breath = Get("AlientoParalizante");
+            mist = Get("LiberarNiebla");
+            sneezePrep = Get("EstornudoPreparacion");
+            sneezeAtk = Get("EstornudoAtaque");
+            pant = Get("Jadeo");
+            recover = Get("Recuperacion");
+            hurtClip = Folder("Dano");
+            phase2Clip = Get("Fase2");
+            phase3Clip = Get("Fase3");
+            enragedIdle = Get("IdleEnfurecido");
+            death = Get("Muerte");
+            fxGust = Folder("Efectos", "EfectoTosFrontal");
+            fxBreath = Folder("Efectos", "EfectoAlientoCriotoxico");
+            fxSneeze = Folder("Efectos", "EfectoGranEstornudo");
+            fxMist = Folder("Efectos", "EfectoNieblaToxica");
+            fxCrystal = Folder("Efectos", "EfectoCristalizacion");
+            fxShatter = Folder("Efectos", "EfectoRupturaCristales");
+        }
+
+        private Sprite[] Get(string folder)
+        {
+            Sprite[] frames = Folder(folder);
+            if (frames != null) return frames;
+            Debug.LogWarning($"[PertussisQueenBoss] Falta Resources/{Art}{folder}: se usa el reposo en su lugar.");
+            return fallback;
+        }
+
+        /// <summary>Cuadros de una carpeta (ordenados: _00, _01...), cargados una sola vez.</summary>
+        private static Sprite[] Folder(string folder, string prefix = null)
+        {
+            string key = folder + "|" + prefix;
+            if (cache.TryGetValue(key, out Sprite[] found)) return found;
+            Sprite[] all = Resources.LoadAll<Sprite>(Art + folder);
+            if (prefix != null) all = Array.FindAll(all, s => s.name.StartsWith(prefix, StringComparison.Ordinal));
+            Array.Sort(all, (a, b) => string.CompareOrdinal(a.name, b.name));
+            Sprite[] result = all.Length > 0 ? all : null;
+            cache[key] = result;
+            return result;
+        }
+
+        private void BuildArt()
+        {
+            if (art == null) art = CodeSprites.Add(transform, idle[0], Color.white, 28, Vector2.zero, Vector2.one, "Dibujo");
+            // Un solo dueño del dibujo: los demás SpriteRenderer del prefab anterior se apagan.
+            foreach (SpriteRenderer r in GetComponentsInChildren<SpriteRenderer>(true)) if (r != art) r.enabled = false;
+            Transform v = art.transform.parent;
+            if (v != null && v != transform) { v.localPosition = Vector3.zero; v.localScale = Vector3.one; v.localRotation = Quaternion.identity; }
+            health.SetFlashRenderers(art);
+
+            fxRoot = new GameObject("Efectos de la Reina de la Tosferina").transform;   // fuera de la Reina: no se mueven con ella
+            for (int i = 0; i < 10; i++) gusts.Add(new QueenGust(fxRoot, fxGust, 45));
+            waves.Add(new QueenSneezeWave(fxRoot, fxSneeze, 46));
+            for (int i = 0; i < Mathf.Max(mistZonesPhase2, mistZonesPhase3); i++) zones.Add(new QueenMistZone(fxRoot, fxMist, 3));
+            if (fxBreath != null)
+            {
+                cone = CodeSprites.Add(fxRoot, fxBreath[0], Color.white, 44, Vector2.zero, Vector2.one, "Aliento criotóxico");
+                cone.enabled = false;
+            }
+        }
+
+        // ================================================================== reproductor de cuadros
+
+        private void Play(Sprite[] frames, float fps, bool loop, int startOffset = 0)
+        {
+            clip = frames;
+            clipFps = Mathf.Max(0.1f, fps);
+            clipLoop = loop;
+            clipTime = 0f;
+            frameOffset = startOffset;
+            Array.Clear(eventFired, 0, eventFired.Length);
+        }
+
+        private int ClipLength => Mathf.Max(1, clip.Length - frameOffset);
+        private int RawFrame => Mathf.FloorToInt(clipTime * clipFps);
+        private int Frame => clipLoop ? RawFrame % ClipLength : Mathf.Min(ClipLength - 1, RawFrame);
+        private bool ClipDone => !clipLoop && clipTime >= ClipLength / clipFps;
+        private int Loops => clipLoop ? RawFrame / ClipLength : 0;
+
+        /// <summary>true UNA vez cuando la animación llega o se pasa del cuadro (contado desde 1). slot = evento distinto.</summary>
+        private bool AnimEvent(int frame1Based, int slot = 0)
+        {
+            if (eventFired[slot]) return false;
+            if (Frame < frame1Based - 1 && !ClipDone) return false;
+            eventFired[slot] = true;
+            return true;
+        }
+
+        private Sprite CurrentSprite => clip[Mathf.Clamp(frameOffset + Frame, 0, clip.Length - 1)];
+
+        /// <summary>Del pivote (centro del cuerpo) a la corona y a lo más bajo, en unidades.</summary>
+        private Vector2 Body(Sprite s)
+        {
+            float ppu = Mathf.Max(1f, s.pixelsPerUnit);
+            if (TosferinaV2Metrics.Body.TryGetValue(s.name, out var m)) return new Vector2(m.top / ppu, m.bottom / ppu) * Scale;
+            return new Vector2(s.bounds.extents.y, s.bounds.extents.y) * Scale;
+        }
+
+        private void Render()
+        {
+            if (art == null || clip == null || clip.Length == 0) return;
+            Sprite s = CurrentSprite;
+            art.sprite = s;
+            art.flipX = facing < 0;
+            art.color = PhaseTint;
+            art.transform.localScale = new Vector3(Scale, Scale, 1f);
+            art.transform.localPosition = Vector3.zero;
+            // Cuando está en el piso (agotada, muerte), el cuerpo se apoya: el pivote sube lo que mide hacia abajo.
+            if (grounded) transform.position = new Vector2(transform.position.x, floor + Body(s).y);
+            if (hurtbox != null && hurtbox.enabled)
+                hurtbox.SetBox(Vector2.zero, new Vector2(Height * 0.34f, Height * 0.8f));   // cuerpo, sin manto ni corona completos
+        }
+
+        // ================================================================== máquina de estados
+
+        private void Enter(State next, float seconds = 0f)
+        {
+            state = next;
+            stateTime = 0f;
+            stateDuration = seconds;
+        }
+
+        private float Progress => stateDuration > 0f ? Mathf.Clamp01(stateTime / stateDuration) : 1f;
 
         private void Update()
         {
+            if (state == State.Defeated) return;
             float dt = Time.deltaTime;
-            UpdateWaves(dt);
-            if (state == State.Dead) return;
+            stateTime += dt;
+            clipTime += dt;
             if (contactCooldown > 0f) contactCooldown -= dt;
 
-            int phase = Phase;
-            if (phase != lastPhase)
-            {
-                lastPhase = phase;
-                string msg = phase == 2 ? phase2Message : phase == 3 ? phase3Message : null;
-                if (!string.IsNullOrEmpty(msg)) GameplayEvents.RaiseMessage(msg);
-            }
-
             PlayerController player = PlayerController.Current;
-            bool alive = player != null && player.Health.IsAlive;
-            if (alive) facing = player.Position.x < transform.position.x ? -1 : 1;
-            float inflate = 0f;
+            if (state == State.DeathCollapse || state == State.DeathDissolution) UpdateDeath();
+            else UpdateCombat(dt, player);
 
-            timer -= dt;
+            foreach (QueenGust g in gusts) g.Tick(dt, player);
+            foreach (QueenSneezeWave w in waves) w.Tick(dt, player);
+            foreach (QueenMistZone z in zones) z.Tick(dt, player);
+            UpdateCone(dt, player);
+            Render();
+        }
+
+        private void UpdateCombat(float dt, PlayerController player)
+        {
+            if (!done2 && health.Health01 <= phaseTwoAt) pending2 = true;
+            if (!done3 && health.Health01 <= phaseThreeAt) pending3 = true;
+            bool hovering = !grounded && state != State.Descend;
+            if (hovering) Bob(dt);
+            TryContact(player);
+
             switch (state)
             {
                 case State.Intro:
-                    if (timer <= 0f) BeginWalk();
+                    if (ClipDone) BeginIdle();
                     break;
 
-                case State.Walk:
-                    if (alive && Mathf.Abs(player.Position.x - transform.position.x) > 2.5f)
-                        MoveX(facing * walkSpeed * (phase == 3 ? 1.4f : 1f) * dt);
-                    if (timer <= 0f)
-                    {
-                        cycles++;
-                        minions.RemoveAll(m => m == null || !m.IsAlive);
-                        if (phase >= 2 && cycles % 3 == 0 && minions.Count < 3) { state = State.Summon; timer = 0.8f; }
-                        else if (cycles % 2 == 0) BeginHighInhale();
-                        else { state = State.Inhale; timer = 1f; Sfx.EffectAt("Tos_Inhala", transform.position); }
-                    }
+                case State.Idle:
+                    if (stateTime >= stateDuration) NextStep();
                     break;
 
+                case State.Hurt:
+                    if (ClipDone) { hurtPlaying = false; state = State.Idle; PlayIdle(); }
+                    break;
+
+                case State.HoverMovement:
+                {
+                    float k = Progress;
+                    Vector2 p = Vector2.Lerp(moveFrom, moveTo, Mathf.SmoothStep(0f, 1f, k));
+                    transform.position = new Vector2(p.x, p.y);
+                    facing = moveTo.x >= moveFrom.x ? 1 : -1;
+                    if (k >= 1f) { Action next = afterMove; afterMove = null; FacePlayer(); if (next != null) next(); else BeginIdle(); }
+                    break;
+                }
+
+                // ---------------------------------------------------------- 1) tos real
                 case State.Inhale:
-                    inflate = 1f - Mathf.Clamp01(timer);
-                    if (timer <= 0f) { state = State.Cough; coughsLeft = phase == 3 ? 4 : 3; timer = 0f; }
-                    break;
-
-                case State.Cough:
-                    inflate = 0.6f;
-                    if (timer <= 0f)
+                    if (ClipDone)
                     {
-                        if (coughsLeft <= 0) BeginRecovery();
-                        else
-                        {
-                            CoughOnce(player, phase);
-                            coughsLeft--;
-                            timer = coughsLeft > 0 ? 0.75f : 0.4f;
-                        }
+                        Play(frontal, phase == 3 ? 14f : 12f, false);
+                        Enter(State.FrontalCough);
                     }
                     break;
 
-                case State.HighInhale:
-                    inflate = 0.45f * (1f - Mathf.Clamp01(timer / 0.9f));
-                    highCoughBand.gameObject.SetActive(true);
-                    highCoughBand.color = new Color(1f, 0.64f, 0.25f, 0.26f + 0.20f * Mathf.Abs(Mathf.Sin(timer * 14f)));
-                    if (timer <= 0f)
+                case State.FrontalCough:
+                    if (AnimEvent(3))
                     {
-                        state = State.HighCough;
-                        timer = 0.24f;
-                        highCoughHit = false;
-                        highCoughBand.color = new Color(1f, 0.86f, 0.60f, 0.85f);
-                        Sfx.EffectAt("Tos_Fuerte", transform.position, 1f);
-                        TryHighCoughHit(player);
+                        Vector2 mouth = Mouth();
+                        Vector2 dir = AimAt(player, mouth, 35f);
+                        LaunchGust(mouth, dir, float.NaN, gustSpeed * (phase == 3 ? 1.15f : 1f), frontDamage, gustKnockback, 2.4f);
+                        Sfx.EffectAt("Tos_Fuerte", mouth, 0.9f);
+                        Shake(0.12f, 0.15f);
+                        transform.position += new Vector3(-facing * 0.25f, 0f, 0f);   // retrocede por el esfuerzo
+                    }
+                    if (ClipDone) StepDone();
+                    break;
+
+                // ---------------------------------------------------------- 2) tos compulsiva
+                case State.CoughFit:
+                {
+                    int target = phase == 3 ? fitCountPhase3 : phase == 2 ? fitCountPhase2 : fitCountPhase1;
+                    // Cada vuelta tiene 3 expulsiones (cuadros 2, 4 y 5); el contador corta en la cantidad exacta.
+                    int loop = Loops;
+                    if (loop != fitIndex) { fitIndex = loop; Array.Clear(eventFired, 0, eventFired.Length); }
+                    if (fitShots < target && AnimEvent(2, 0)) FitShot(player);
+                    if (fitShots < target && AnimEvent(4, 1)) FitShot(player);
+                    if (fitShots < target && AnimEvent(5, 2)) FitShot(player);
+                    if (fitShots >= target && Frame >= ClipLength - 1) StepDone();
+                    break;
+                }
+
+                // ---------------------------------------------------------- 3) aliento criotóxico
+                case State.CryotoxicCharge:
+                    if (ClipDone)
+                    {
+                        // La dirección se FIJA aquí y ya no sigue a Knight durante la emisión.
+                        breathDir = AimAt(player, Mouth(), 75f);
+                        Play(breath, 8f, false);
+                        Enter(State.CryotoxicBreath);
                     }
                     break;
 
-                case State.HighCough:
-                    if (timer <= 0f) BeginRecovery();
-                    else
+                case State.CryotoxicBreath:
+                    if (AnimEvent(3))
                     {
-                        highCoughBand.gameObject.SetActive(true);
-                        TryHighCoughHit(player);
+                        coneOn = true;
+                        coneTime = 0f;
+                        breathHit = false;
+                        Sfx.EffectAt("Tos_Rafaga", transform.position, 0.6f);
+                        Sfx.EffectAt("Aire_Impulso", transform.position, 0.5f);
+                        DialogueEvents.Raise(health, "aliento");
+                    }
+                    // La pose de expulsión se sostiene mientras dura el aliento.
+                    if (coneOn && Frame >= 3) clipTime = Mathf.Min(clipTime, 3.99f / clipFps);
+                    if (coneOn && coneTime >= breathDuration) { coneOn = false; clipTime = 4f / clipFps; }
+                    if (!coneOn && eventFired[0] && ClipDone) StepDone();
+                    break;
+
+                // ---------------------------------------------------------- 4) niebla
+                case State.ToxicMistRelease:
+                    if (AnimEvent(4)) ReleaseMist(player);
+                    if (ClipDone) StepDone();
+                    break;
+
+                // ---------------------------------------------------------- 5) gran estornudo
+                case State.SneezeAnticipation:
+                    if (ClipDone)
+                    {
+                        Play(sneezeAtk, 12f, false);
+                        Enter(State.GreatSneeze);
+                    }
+                    break;
+
+                case State.GreatSneeze:
+                    if (AnimEvent(3))
+                    {
+                        QueenSneezeWave w = waves[0];
+                        float fromX = transform.position.x + facing * Height * 0.25f;
+                        w.Launch(fromX, facing, floor, sneezeHeight, sneezeSpeed, sneezeDamage, sneezeKnockback, minX, maxX);
+                        Sfx.EffectAt("Estornudo", transform.position, 1f);
+                        Shake(0.25f, 0.25f);
+                        DialogueEvents.Raise(health, "achu");
+                        foreach (QueenGust g in gusts) g.Dissipate();
+                    }
+                    if (ClipDone) StartExhaust();   // pierde el equilibrio y cae agotada
+                    break;
+
+                // ---------------------------------------------------------- agotamiento
+                case State.Descend:
+                {
+                    float k = Progress;
+                    transform.position = Vector2.Lerp(moveFrom, moveTo, k * k);
+                    if (k >= 1f)
+                    {
+                        grounded = true;   // desde aquí Knight la alcanza: empieza el ×1.5
+                        Play(pant, 5f, true);
+                        Enter(State.Exhausted, phase == 3 ? exhaustPhase3 : phase == 2 ? exhaustPhase2 : exhaustPhase1);
+                        Sfx.EffectAt("Alveolo_Desinfla", transform.position, 0.6f);
+                        DialogueEvents.Raise(health, "agotada");
+                    }
+                    break;
+                }
+
+                case State.Exhausted:
+                    if (stateTime >= stateDuration)
+                    {
+                        Play(recover, 8f, false);
+                        Enter(State.Recover);
+                        Sfx.EffectAt("Aire_Impulso", transform.position, 0.5f);
                     }
                     break;
 
                 case State.Recover:
-                    if (timer <= 0f) BeginWalk();
+                    if (ClipDone)
+                    {
+                        grounded = false;
+                        MoveTo(new Vector2(transform.position.x, HoverY(hoverHeight)), StepDone, 0.6f);   // vuelve a levitar; aquí se revisan las fases
+                    }
                     break;
 
-                case State.Summon:
-                    inflate = Mathf.Sin(timer * 20f) * 0.2f;
-                    if (timer <= 0f) { Summon(); BeginWalk(); }
+                // ---------------------------------------------------------- fases
+                case State.Phase2Transition:
+                    if (ClipDone)
+                    {
+                        phase = 2;
+                        if (pending3 && !done3) { StartPhaseTransition(3); break; }
+                        BeginIdle();
+                    }
+                    break;
+
+                case State.Phase3Transition:
+                    if (ClipDone) { phase = 3; BeginIdle(); }
                     break;
             }
-
-            UpdateArt();
-            if (visual != null)
-            {
-                float bob = state == State.Walk ? Mathf.Abs(Mathf.Sin(Time.time * 6f)) * 0.08f : 0f;
-                float cough = state == State.Cough ? Mathf.Clamp01(timer / 0.75f) : 0f;
-                float amount = art != null ? 0.3f : 1f;
-                visual.localScale = new Vector3((1f + (inflate * 0.25f - cough * 0.12f) * amount) * -facing, 1f + (inflate * 0.3f - cough * 0.1f) * amount + bob, 1f);
-            }
-            if (mouth != null) mouth.localScale = new Vector3(1f, state == State.Cough ? 1f + Mathf.Clamp01(timer / 0.75f) * 1.5f : 0.4f + inflate * 0.4f, 1f);
-            TryContact(player);
         }
 
-        private void BeginHighInhale()
+        private void Bob(float dt)
         {
-            state = State.HighInhale;
-            timer = 0.9f;
-            float left = WalkableArea.MinX;
-            float width = WalkableArea.MaxX - left;
-            float bottom = floorY + HighCoughHeight - HighCoughThickness * 0.5f;
-            highCoughArea = new Rect(left, bottom, width, HighCoughThickness);
-            if (highCoughBand == null)
-                highCoughBand = CodeSprites.Add(transform, CodeSprites.Square, Color.clear, 42, Vector2.zero, Vector2.one, "Franja de tos alta");
-            highCoughBand.transform.position = highCoughArea.center;
-            highCoughBand.transform.localScale = new Vector3(width, HighCoughThickness, 1f);
-            // La franja se queda en la arena aunque la reina mire al otro lado.
-            highCoughBand.transform.SetParent(null, true);
-            highCoughBand.color = new Color(1f, 0.64f, 0.25f, 0.26f);
-            highCoughBand.gameObject.SetActive(true);
-            Sfx.EffectAt("Tos_Inhala", transform.position);
-        }
-
-        private void TryHighCoughHit(PlayerController player)
-        {
-            if (highCoughHit || player == null) return;
-            Hurtbox box = player.GetComponent<Hurtbox>();
-            if (box == null || !box.IsAlive || !box.OverlapsRect(highCoughArea)) return;
-            highCoughHit = true;
-            DamageInfo info = DamageInfo.Create(waveDamage, DamageKind.Contact, Team.Enemy, transform.position);
-            info.knockback = 6f;
-            box.Damageable.ApplyDamage(info);
-        }
-
-        private void BeginRecovery()
-        {
-            if (highCoughBand != null) highCoughBand.gameObject.SetActive(false);
-            state = State.Recover;
-            timer = 0.85f;
-        }
-
-        private void BeginWalk()
-        {
-            state = State.Walk;
-            timer = Random.Range(1.6f, 2.4f);
-        }
-
-        private void MoveX(float dx)
-        {
+            if (state == State.HoverMovement || grounded) return;
             Vector3 p = transform.position;
-            p.x = Mathf.Clamp(p.x + dx, WalkableArea.MinX + 1.8f, WalkableArea.MaxX - 1.8f);
+            p.y += Mathf.Cos(Time.time * 2.4f) * 0.12f * dt * 2.4f;   // levita
             transform.position = p;
         }
 
-        private void CoughOnce(PlayerController player, int phase)
-        {
-            Sfx.EffectAt("Tos_Fuerte", transform.position, 1f);
-            Camera cam = Camera.main;
-            if (cam != null && cam.TryGetComponent(out GameCamera gc)) gc.Shake(0.2f, 0.2f);
-            SpawnWave(-1);
-            SpawnWave(1);
+        // ================================================================== plan de combate
 
-            // Soplido: si estás cerca y en el suelo, te avienta.
-            if (player != null && player.Health.IsAlive && player.Motor.IsGrounded)
+        private void BeginIdle()
+        {
+            state = State.Idle;
+            stateTime = 0f;
+            stateDuration = phase == 3 ? idleTimePhase3 : phase == 2 ? idleTimePhase2 : idleTimePhase1;
+            PlayIdle();
+        }
+
+        private void PlayIdle()
+        {
+            if (phase == 3) Play(enragedIdle, 9f, true);
+            else Play(idle, 6f, true);
+        }
+
+        /// <summary>Un paso terminó. Las fases se cambian aquí: nunca a media animación ni quitando una ventana vulnerable.</summary>
+        private void StepDone()
+        {
+            if (pending2 && !done2) { StartPhaseTransition(2); return; }
+            if (pending3 && !done3) { StartPhaseTransition(3); return; }
+            BeginIdle();
+        }
+
+        private void StartPhaseTransition(int to)
+        {
+            plan.Clear();
+            if (to == 2) { done2 = true; pending2 = false; } else { done3 = true; pending3 = false; }
+            if (grounded) { grounded = false; transform.position = new Vector2(transform.position.x, HoverY(hoverHeight)); }
+            Play(to == 2 ? phase2Clip : phase3Clip, 6f, false);
+            Enter(to == 2 ? State.Phase2Transition : State.Phase3Transition);
+            DialogueEvents.Raise(health, to == 2 ? "fase2" : "fase3");
+            Sfx.EffectAt("Rabia_Chillido", transform.position, 0.6f);
+            Sfx.EffectAt("Escudo_Rompe", transform.position, 0.5f);   // la corona se agrieta
+            Shake(0.12f, 0.6f);
+        }
+
+        private void NextStep()
+        {
+            if (plan.Count == 0) BuildCycle();
+            Step step = plan[0];
+            // Intervalo de seguridad después de paralizar a Knight: espera antes de otro ataque dañino.
+            if (step != Step.Move && step != Step.Exhaust && Time.time < safeUntil)
             {
-                float dx = player.Position.x - transform.position.x;
-                if (Mathf.Abs(dx) < pushRange) player.Motor.SetVelocity(new Vector2(Mathf.Sign(dx) * 11f, 3f));
+                stateDuration = stateTime + (safeUntil - Time.time);
+                return;
             }
-
-            if (phase == 3 && pool != null && player != null)
-                for (int i = 0; i < 2; i++) Lob(player, i);
+            plan.RemoveAt(0);
+            switch (step)
+            {
+                case Step.Move: StartMove(); break;
+                case Step.FrontCough: StartFrontCough(); break;
+                case Step.CoughFit: StartCoughFit(); break;
+                case Step.Exhaust: StartExhaust(); break;
+                case Step.Breath: StartBreath(); break;
+                case Step.Mist: StartMist(); break;
+                case Step.Sneeze: StartSneeze(); break;
+            }
         }
 
-        private void Lob(PlayerController player, int i)
+        /// <summary>Patrones fijos por fase (se pueden aprender), con un poco de alternancia en la fase 2.</summary>
+        private void BuildCycle()
         {
-            Vector2 from = (Vector2)transform.position + new Vector2(facing * 1.2f, 1.8f);
-            float dist = Mathf.Clamp(player.Position.x - from.x + (i == 0 ? -1.5f : 1.5f), -10f, 10f);
-            Vector2 dir = new Vector2(dist >= 0f ? 1f : -1f, 1.2f).normalized;
-            float speed = Mathf.Sqrt(Mathf.Abs(dist) * 16f / Mathf.Max(0.1f, Mathf.Sin(2f * Mathf.Atan2(dir.y, Mathf.Abs(dir.x)))));
-            Projectile p = pool.Get();
-            p.Launch(new ProjectileShot
+            cycle++;
+            switch (phase)
             {
-                origin = from, direction = dir, speed = Mathf.Clamp(speed, 5f, 14f), range = 30f, damage = 8f, knockback = 3f,
-                radius = 0.35f, sourceTeam = Team.Enemy, targetTeam = Team.Player, color = new Color(0.75f, 0.9f, 0.45f),
-                groundMask = groundMask, gravity = 16f, slowMultiplier = 0.6f, slowDuration = 1.2f
-            }, done => pool.Release(done));
+                case 1:
+                    plan.AddRange(new[] { Step.Move, Step.FrontCough, Step.CoughFit, Step.Exhaust, Step.Breath });
+                    break;
+                case 2:
+                    plan.Add(Step.Move);
+                    plan.Add(Step.CoughFit);
+                    if (cycle % 2 == 0) { plan.Add(Step.Mist); plan.Add(Step.Breath); }
+                    else { plan.Add(Step.Breath); plan.Add(Step.Mist); }
+                    plan.Add(Step.Sneeze);   // después cae agotada 3 s
+                    break;
+                default:
+                    plan.AddRange(new[] { Step.FrontCough, Step.CoughFit, Step.Exhaust, Step.Breath, Step.Mist, Step.Sneeze });
+                    break;
+            }
         }
 
-        private void Summon()
+        // ---------------------------------------------------------- movimiento
+        private float HoverY(float bottomHeight) => floor + bottomHeight + Body(idle[0]).y;
+
+        private float ClampX(float x) => Mathf.Clamp(x, minX + Height * 0.35f, maxX - Height * 0.35f);
+
+        private void FacePlayer()
         {
-            if (minionPrefab == null) return;
-            Sfx.EffectAt("Colmena_Enjambre", transform.position);
-            DialogueEvents.Raise(health, "invoca");
-            for (int i = 0; i < 2; i++)
+            PlayerController p = PlayerController.Current;
+            if (p != null) facing = p.Position.x >= transform.position.x ? 1 : -1;
+        }
+
+        /// <summary>Se desliza levitando a un punto (transición visible; nunca se teletransporta).</summary>
+        private void MoveTo(Vector2 target, Action then, float minSeconds = 0.5f)
+        {
+            moveFrom = transform.position;
+            moveTo = new Vector2(ClampX(target.x), target.y);
+            afterMove = then;
+            Play(move, 8f, true);
+            Enter(State.HoverMovement, Mathf.Max(minSeconds, Vector2.Distance(moveFrom, moveTo) / Mathf.Max(0.5f, moveSpeed)));
+        }
+
+        private void StartMove()
+        {
+            // Reposicionamiento: a un tercio de la arena, del lado contrario a Knight (le deja espacio para reaccionar).
+            PlayerController p = PlayerController.Current;
+            float mid = (minX + maxX) * 0.5f;
+            bool playerLeft = p == null || p.Position.x < mid;
+            float x = Mathf.Lerp(minX, maxX, playerLeft ? 0.7f : 0.3f);
+            MoveTo(new Vector2(x, HoverY(phase >= 2 ? highHoverHeight : hoverHeight)), null);
+        }
+
+        // ---------------------------------------------------------- 1) tos real
+        private void StartFrontCough()
+        {
+            FacePlayer();
+            Play(inhale, inhale.Length / Mathf.Max(0.1f, frontWindup * (phase == 3 ? 0.75f : 1f)), false);   // inhala ~0.8 s
+            Enter(State.Inhale);
+            Sfx.EffectAt("Tos_Inhala", transform.position, 0.7f);
+            DialogueEvents.Raise(health, "tos");
+        }
+
+        private Vector2 Mouth()
+        {
+            Vector2 b = Body(CurrentSprite);
+            return (Vector2)transform.position + new Vector2(facing * Height * 0.08f, b.x - Height * 0.27f);
+        }
+
+        /// <summary>Hacia Knight, pero sin pasarse de 'maxAngle' grados respecto a la horizontal.</summary>
+        private Vector2 AimAt(PlayerController player, Vector2 from, float maxAngle)
+        {
+            Vector2 to = player != null ? player.Position + Vector2.up * 0.6f : from + new Vector2(facing, 0f);
+            Vector2 d = to - from;
+            if (Mathf.Abs(d.x) < 0.5f) d.x = facing * 0.5f;
+            facing = d.x >= 0f ? 1 : -1;
+            float a = Mathf.Clamp(Mathf.Atan2(d.y, Mathf.Abs(d.x)) * Mathf.Rad2Deg, -maxAngle, maxAngle) * Mathf.Deg2Rad;
+            return new Vector2(facing * Mathf.Cos(a), Mathf.Sin(a));
+        }
+
+        private void LaunchGust(Vector2 from, Vector2 dir, float laneY, float speed, float damage, float push, float width)
+        {
+            foreach (QueenGust g in gusts)
             {
-                Vector3 pos = new Vector3(transform.position.x + (i == 0 ? -2f : 2f), floorY + 3f, 0f);
-                EnemyHealth m = Instantiate(minionPrefab, pos, Quaternion.identity);
-                if (minionData != null)
+                if (g.Active) continue;
+                g.Launch(from, dir, laneY, speed, damage, push, width, gustLife, minX, maxX, floor);
+                return;
+            }
+        }
+
+        // ---------------------------------------------------------- 2) tos compulsiva
+        private void StartCoughFit()
+        {
+            FacePlayer();
+            fitShots = 0;
+            fitIndex = 0;
+            Play(fit, phase == 3 ? fitFpsPhase3 : phase == 2 ? fitFpsPhase2 : fitFpsPhase1, true);
+            Enter(State.CoughFit);
+            DialogueEvents.Raise(health, "compulsiva");
+        }
+
+        /// <summary>Alturas que se pueden leer: alta (quédate abajo), baja (salta), dirigida (muévete).</summary>
+        private static readonly Lane[] FitPattern = { Lane.High, Lane.Low, Lane.Low, Lane.Aimed, Lane.Low, Lane.Low, Lane.High };
+
+        private void FitShot(PlayerController player)
+        {
+            Lane lane = FitPattern[fitShots % FitPattern.Length];
+            fitShots++;
+            Vector2 mouth = Mouth();
+            float speed = phase == 3 ? fitSpeedPhase3 : phase == 2 ? fitSpeedPhase2 : fitSpeedPhase1;
+            if (lane == Lane.Aimed) LaunchGust(mouth, AimAt(player, mouth, 40f), float.NaN, speed, fitDamage, 4f, 1.9f);
+            else LaunchGust(mouth, new Vector2(facing, 0f), floor + (lane == Lane.Low ? 0.45f : 2.45f), speed, fitDamage, 4f, 1.9f);
+            // Un solo sonido de tos por ráfaga, alternando, para no saturar.
+            Sfx.EffectAt(fitShots % 2 == 0 ? "Tos_Fuerte" : "Tos_Rafaga", mouth, 0.45f);
+        }
+
+        // ---------------------------------------------------------- agotamiento
+        private void StartExhaust()
+        {
+            moveFrom = transform.position;
+            moveTo = new Vector2(ClampX(transform.position.x), floor + Body(pant[0]).y);
+            Play(pant, 5f, true);
+            Enter(State.Descend, 0.5f);
+        }
+
+        // ---------------------------------------------------------- 3) aliento criotóxico
+        private void StartBreath()
+        {
+            // Posición elevada válida, de frente a Knight.
+            float y = HoverY(highHoverHeight);
+            if (Mathf.Abs(transform.position.y - y) > 0.3f) { MoveTo(new Vector2(transform.position.x, y), BeginBreathCharge, 0.4f); return; }
+            BeginBreathCharge();
+        }
+
+        private void BeginBreathCharge()
+        {
+            FacePlayer();
+            Play(charge, charge.Length / Mathf.Max(0.1f, breathCharge), false);   // 1.2 s con la corona brillando
+            Enter(State.CryotoxicCharge);
+            Sfx.EffectAt("Alveolo_Infla", transform.position, 0.6f);
+            Sfx.EffectAt("Latido_Lub", transform.position, 0.4f);
+        }
+
+        private void UpdateCone(float dt, PlayerController player)
+        {
+            if (cone == null) return;
+            if (!coneOn)
+            {
+                if (cone.enabled)
                 {
-                    m.Configure(minionData, null);
-                    EnemyBrain brain = m.GetComponent<EnemyBrain>();
-                    if (brain != null) brain.Configure(minionData);
+                    Color c = cone.color;
+                    c.a = Mathf.MoveTowards(c.a, 0f, dt * 6f);
+                    cone.color = c;
+                    if (c.a <= 0f) cone.enabled = false;
                 }
-                minions.Add(m);
+                return;
+            }
+            coneTime += dt;
+            Vector2 mouth = Mouth();
+            cone.enabled = true;
+            cone.color = new Color(1f, 1f, 1f, Mathf.Clamp01(coneTime * 8f));
+            cone.sprite = fxBreath[Mathf.FloorToInt(coneTime * 10f) % fxBreath.Length];
+            Transform t = cone.transform;
+            t.position = mouth;   // pegado a la boca
+            t.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(breathDir.y, breathDir.x) * Mathf.Rad2Deg);
+            float k = breathRange / Mathf.Max(0.01f, fxBreath[0].bounds.size.x);
+            t.localScale = new Vector3(k, breathDir.x < 0f ? -k : k, 1f);
+
+            // Daño y parálisis UNA vez por emisión, si Knight está dentro del cono y no hay pared entre ambos.
+            if (breathHit || player == null || !player.TryGetComponent(out Hurtbox box) || !box.IsAlive) return;
+            Vector2 target = player.Position + Vector2.up * 0.6f;
+            Vector2 d = target - mouth;
+            float dist = d.magnitude;
+            if (dist > breathRange || dist < 0.01f) return;
+            float tolerance = Mathf.Atan2(0.55f, dist) * Mathf.Rad2Deg;   // el cuerpo de Knight tiene ancho
+            if (Vector2.Angle(breathDir, d) > breathAngle * 0.5f + tolerance) return;
+            if (Physics2D.Linecast(mouth, target, 1 << PhysicsLayers.Ground).collider != null) return;
+            breathHit = true;
+            DamageInfo info = DamageInfo.Create(breathDamage, DamageKind.Projectile, Team.Enemy, mouth);
+            info.knockback = 2f;
+            HitResult result = box.Damageable.ApplyDamage(info);
+            // El escudo o la invulnerabilidad lo detienen: sin parálisis.
+            if (result.outcome != HitOutcome.Damaged || !player.Health.IsAlive) return;
+            if (PlayerCryoParalysis.TryParalyze(player, paralysisTime, paralysisImmunity, fxCrystal, fxShatter, 1.6f, this))
+            {
+                safeUntil = Time.time + paralysisTime + safetyAfterParalysis;
+                Sfx.EffectAt("Azucar_Rompe", player.Position, 0.5f);
+                DialogueEvents.Raise(health, "paralisis");
             }
         }
 
-        // ---------- ondas de tos ----------
-
-        private void SpawnWave(int dir)
+        // ---------------------------------------------------------- 4) niebla
+        private void StartMist()
         {
-            CoughWave w = waves.Find(x => !x.alive);
-            if (w == null)
-            {
-                w = new CoughWave { root = new GameObject("OndaTos").transform };
-                Sprite c = CodeSprites.Circle;
-                CodeSprites.Add(w.root, c, new Color(0.1f, 0.15f, 0.35f, 0.9f), 40, new Vector2(0f, 0.45f), new Vector2(0.9f, 1.05f));
-                CodeSprites.Add(w.root, c, waveColor, 41, new Vector2(0f, 0.45f), new Vector2(0.7f, 0.85f));
-                CodeSprites.Add(w.root, c, new Color(1f, 1f, 1f, 0.8f), 42, new Vector2(0f, 0.6f), new Vector2(0.25f, 0.35f));
-                waves.Add(w);
-            }
-            w.alive = true;
-            w.hit = false;
-            w.dir = dir;
-            w.x = transform.position.x + dir * 1.4f;
-            w.root.position = new Vector3(w.x, floorY, 0f);
-            w.root.gameObject.SetActive(true);
+            float y = HoverY(highHoverHeight);
+            if (Mathf.Abs(transform.position.y - y) > 0.3f) { MoveTo(new Vector2(transform.position.x, y), BeginMist, 0.4f); return; }
+            BeginMist();
         }
 
-        private void UpdateWaves(float dt)
+        private void BeginMist()
         {
-            PlayerController player = PlayerController.Current;
-            foreach (CoughWave w in waves)
+            Play(mist, 8f, false);
+            Enter(State.ToxicMistRelease);
+            Sfx.EffectAt("Tos_Inhala", transform.position, 0.5f);
+        }
+
+        private void ReleaseMist(PlayerController player)
+        {
+            int n = phase == 3 ? mistZonesPhase3 : mistZonesPhase2;
+            // Casillas del ancho de una zona; nunca dos juntas, nunca la casilla de Knight (espacio seguro garantizado).
+            float lo = minX + 1.2f, hi = maxX - 1.2f;
+            int slots = Mathf.Max(1, Mathf.FloorToInt((hi - lo) / mistWidth));
+            float step = (hi - lo) / slots;
+            int playerSlot = player != null ? Mathf.Clamp(Mathf.FloorToInt((player.Position.x - lo) / step), 0, slots - 1) : -9;
+            var candidates = new List<int>();
+            for (int i = 0; i < slots; i++) if (i != playerSlot) candidates.Add(i);
+            var chosen = new List<int>();
+            int start = UnityEngine.Random.Range(0, 2);
+            for (int i = start; i < candidates.Count && chosen.Count < n; i++)
             {
-                if (!w.alive) continue;
-                w.x += w.dir * waveSpeed * dt;
-                w.root.position = new Vector3(w.x, floorY, 0f);
-                w.root.localScale = new Vector3(1f + Mathf.Sin(Time.time * 30f) * 0.08f, 1f, 1f);
-                if (w.x < WalkableArea.MinX - 1f || w.x > WalkableArea.MaxX + 1f) { w.alive = false; w.root.gameObject.SetActive(false); continue; }
-                if (w.hit || player == null || !player.Health.IsAlive) continue;
-                if (Mathf.Abs(player.Position.x - w.x) < 0.55f && player.Position.y < floorY + 0.9f)
-                {
-                    w.hit = true;
-                    DamageInfo info = DamageInfo.Create(waveDamage, DamageKind.Contact, Team.Enemy, new Vector2(w.x, floorY));
-                    info.knockback = 6f;
-                    player.Health.ApplyDamage(info);
-                }
+                int s = candidates[i];
+                if (chosen.Count > 0 && s - chosen[chosen.Count - 1] < 2) continue;
+                chosen.Add(s);
             }
+            int z = 0;
+            foreach (int s in chosen)
+            {
+                while (z < zones.Count && zones[z].Active) z++;
+                if (z >= zones.Count) break;
+                zones[z].Spawn(lo + step * (s + 0.5f), floor, Mathf.Min(mistWidth, step * 0.95f), mistWarning, mistDuration, mistSlow);
+            }
+            Sfx.EffectAt("Gas_Revienta", transform.position, 0.4f);
+            Sfx.EffectAt("Acido_Burbujeo", transform.position, 0.4f);
+            DialogueEvents.Raise(health, "niebla");
+        }
+
+        // ---------------------------------------------------------- 5) gran estornudo
+        private void StartSneeze()
+        {
+            // A un extremo válido de la arena, del lado contrario a Knight, a ras de piso para que la onda barra el suelo.
+            PlayerController p = PlayerController.Current;
+            bool goLeft = p == null || p.Position.x > (minX + maxX) * 0.5f;
+            float x = goLeft ? minX + Height * 0.35f : maxX - Height * 0.35f;
+            MoveTo(new Vector2(x, HoverY(hoverHeight * 0.5f)), BeginSneeze);
+        }
+
+        private void BeginSneeze()
+        {
+            FacePlayer();
+            facing = transform.position.x < (minX + maxX) * 0.5f ? 1 : -1;   // hacia la arena
+            Play(sneezePrep, sneezePrep.Length / Mathf.Max(0.1f, sneezeWindup), false);   // 1.8 s
+            Enter(State.SneezeAnticipation);
+            Sfx.EffectAt("Estornudo_Aviso", transform.position, 0.9f);
+            DialogueEvents.Raise(health, "estornudo");   // «¡AAAAH...!» + aviso de NODO
+        }
+
+        // ================================================================== daño recibido y contacto
+
+        /// <summary>Multiplica el resultado de la tabla de efectividad (no la reemplaza).</summary>
+        private float DamageTaken()
+        {
+            if (state == State.Exhausted && grounded) return exhaustedDamageTaken;
+            if (state == State.Recover) return Mathf.Lerp(exhaustedDamageTaken, 1f, Mathf.Clamp01(clipTime * clipFps / ClipLength));
+            return 1f;
+        }
+
+        private void OnHit(DamageInfo info, HitResult result)
+        {
+            // Reacción corta solo en reposo; nunca reinicia ataques ni se repite mientras se ve.
+            if (result.outcome != HitOutcome.Damaged || state != State.Idle || hurtPlaying || hurtClip == null) return;
+            hurtPlaying = true;
+            state = State.Hurt;
+            Play(hurtClip, 12f, false);
         }
 
         private void TryContact(PlayerController player)
         {
-            if (player == null || contactCooldown > 0f) return;
-            Hurtbox box = player.GetComponent<Hurtbox>();
-            Vector2 center = (Vector2)transform.position + Vector2.up * 1.3f;
-            if (box == null || !box.IsAlive || !box.OverlapsCircle(center, contactRadius)) return;
-            DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, center);
-            info.knockback = 7f;
+            if (player == null || contactCooldown > 0f || grounded || state == State.Intro || state == State.Descend) return;
+            if (!player.TryGetComponent(out Hurtbox box) || !box.IsAlive) return;
+            var body = new Rect((Vector2)transform.position - new Vector2(Height * 0.13f, Height * 0.33f), new Vector2(Height * 0.26f, Height * 0.66f));
+            if (!box.OverlapsRect(body)) return;
+            DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, transform.position);
+            info.knockback = 6f;
             box.Damageable.ApplyDamage(info);
             contactCooldown = 1f;
         }
 
+        private static void Shake(float strength, float time)
+        {
+            Camera cam = Camera.main;
+            if (cam != null && cam.TryGetComponent(out GameCamera gameCamera)) gameCamera.Shake(strength, time);
+        }
+
+        // ================================================================== muerte (prioridad absoluta)
+
         private void OnDied(EnemyHealth _)
         {
-            state = State.Dead;
-            if (highCoughBand != null) highCoughBand.gameObject.SetActive(false);
-            UpdateArt();
-            foreach (EnemyHealth m in minions) if (m != null) m.Kill();
-            minions.Clear();
+            plan.Clear();
+            pending2 = pending3 = false;
+            if (hurtbox != null) hurtbox.enabled = false;
+            ClearHazards();
+            PlayerCryoParalysis.ReleaseFrom(this);   // solo la parálisis que causó ella
+
+            // Pierde la capacidad de levitar: tose sin control y cae (Muerte A), luego se desintegra (Muerte B).
+            grounded = false;
+            moveFrom = transform.position;
+            moveTo = new Vector2(transform.position.x, floor + Body(death[0]).y);
+            Play(death, 6f, false);
+            Enter(State.DeathCollapse, Mathf.Min(6, death.Length) / 6f);
+            Sfx.EffectAt("Tos_Fuerte", transform.position, 0.8f);
+        }
+
+        private void ClearHazards()
+        {
+            coneOn = false;
+            foreach (QueenGust g in gusts) g.Dissipate();
+            foreach (QueenSneezeWave w in waves) w.Dissipate();
+            foreach (QueenMistZone z in zones) z.FadeOut();
+        }
+
+        private void UpdateDeath()
+        {
+            if (state == State.DeathCollapse)
+            {
+                transform.position = Vector2.Lerp(moveFrom, moveTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(stateTime / 0.8f)));
+                if (AnimEvent(4)) Sfx.EffectAt("Escudo_Rompe", transform.position, 0.7f);   // la corona se rompe
+                if (stateTime < stateDuration) return;
+                grounded = true;
+                Play(death, 8f, false, Mathf.Min(6, death.Length - 1));
+                Enter(State.DeathDissolution, Mathf.Max(1, death.Length - 6) / 8f);
+                return;
+            }
+            if (stateTime < stateDuration) return;
+            ParticleFX.Play(ParticleFX.Kind.Burst, (Vector2)transform.position, new Color(0.75f, 0.85f, 1f), 14);   // partículas sin daño
+            art.enabled = false;
+            Enter(State.Defeated);
+            EndEncounter();
+        }
+
+        private void OnDestroy()
+        {
+            PlayerCryoParalysis.ReleaseFrom(this);   // nadie se queda paralizado al reiniciar o salir
+            EndEncounter();
+        }
+
+        /// <summary>Limpieza única: efectos, barra del jefe (una sola vez) y nada dañino activo.</summary>
+        private void EndEncounter()
+        {
+            if (!cleanedUp)
+            {
+                cleanedUp = true;
+                if (fxRoot != null) Destroy(fxRoot.gameObject);
+            }
+            if (!bossBarOpen) return;
+            bossBarOpen = false;
             GameplayEvents.RaiseBossEnded();
-            if (!string.IsNullOrEmpty(defeatMessage)) GameplayEvents.RaiseMessage(defeatMessage);
         }
     }
 }

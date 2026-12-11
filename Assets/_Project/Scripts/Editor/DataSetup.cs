@@ -691,7 +691,7 @@ namespace HealingKnight.EditorTools
             // Jefe de la Tráquea: la reina de la tos ferina (camina y tose ondas por el piso).
             TosFerinaReina = Enemy("Jefe_TosFerina", e =>
             {
-                e.displayName = "Reina de la tos ferina";
+                e.displayName = "Bordetella — La Reina de la Tosferina";
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Bordetella pertussis paraliza los cilios con su toxina y provoca ataques de tos en ráfaga. " +
                     "Al toser manda ondas por el piso: sáltalas.";
