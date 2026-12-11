@@ -538,6 +538,10 @@ namespace HealingKnight.Gameplay.Dialogue
                 float area = r.bounds.size.x * r.bounds.size.y;
                 if (area > bestArea) { bestArea = area; best = r; }
             }
+            // Jefes que se esconden (Toxoplasma en su quiste, la Lombriz bajo tierra...): su "Dibujo" está apagado y lo más
+            // grande que se ve es un quiste o el escenario. Se usa su dibujo aunque esté oculto, para que el diálogo tenga su cara.
+            foreach (SpriteRenderer r in root.GetComponentsInChildren<SpriteRenderer>(true))
+                if (r != null && r.sprite != null && r.gameObject.name == "Dibujo") return r.sprite;
             return best != null ? best.sprite : null;
         }
 

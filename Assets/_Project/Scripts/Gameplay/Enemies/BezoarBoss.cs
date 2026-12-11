@@ -83,6 +83,11 @@ namespace HealingKnight.Gameplay.Enemies
         private Attack lastAttack = Attack.Throw;
         private bool cracked, rollIntoSlam, threwChunks;
         private Sprite[] attackPoses, impactPoses;
+        // Poses OPCIONALES (carpetas de PNG sueltos en Resources/Bezoar/...): si existen, se usan; si no, queda lo de siempre.
+        //  Reposo   = respiración/burbujeo en bucle (fase 1)       Rodando = rodada en bucle (además del giro)
+        //  Lanzando = secuencia al aventar pedazos de comida
+        private Sprite[] idleLoop, rollLoop, throwLoop;
+        private float sheetScale = 1f, idleScale = 1f, rollScale = 1f, throwScale = 1f;
         private SpriteRenderer poseArt, landingMark;
         private GroundPulseWave leftWave, rightWave;
 
@@ -432,7 +437,23 @@ namespace HealingKnight.Gameplay.Enemies
             Array.Sort(attackPoses, (a, b) => string.CompareOrdinal(a.name, b.name));
             Array.Sort(impactPoses, (a, b) => string.CompareOrdinal(a.name, b.name));
             poseArt = CodeSprites.AddArt(visual, attackPoses[0], radius * 2.45f, 1, Vector2.zero, "Poses del Bezoar");
+            sheetScale = poseArt.transform.localScale.x;
+            idleLoop = LoadLoop("Bezoar/Reposo", out idleScale);
+            rollLoop = LoadLoop("Bezoar/Rodando", out rollScale);
+            throwLoop = LoadLoop("Bezoar/Lanzando", out throwScale);
             health.SetFlashRenderers(visual.GetComponentsInChildren<SpriteRenderer>(true));
+        }
+
+        /// <summary>Frames sueltos de una carpeta, ordenados por nombre, escalados para medir lo mismo que las demás poses.</summary>
+        private Sprite[] LoadLoop(string folder, out float scale)
+        {
+            scale = sheetScale;
+            Sprite[] frames = Resources.LoadAll<Sprite>(folder);
+            if (frames == null || frames.Length == 0) return null;
+            Array.Sort(frames, (a, b) => string.CompareOrdinal(a.name, b.name));
+            float w = Mathf.Max(0.01f, frames[0].bounds.size.x);
+            scale = radius * 2.45f / w;
+            return frames;
         }
 
         private void UpdatePose()
@@ -444,6 +465,7 @@ namespace HealingKnight.Gameplay.Enemies
                 return;
             }
 
+            float scale = sheetScale;
             Sprite pose = state switch
             {
                 State.WindRoll => attackPoses[stateAge < RollWindup * 0.5f ? 0 : 1],
@@ -455,10 +477,16 @@ namespace HealingKnight.Gameplay.Enemies
                 State.Dead => null,
                 _ => Phase == 3 ? impactPoses[3] : (cracked || Phase == 2) ? impactPoses[2] : null
             };
+            // Poses opcionales nuevas, si las hay.
+            if (rollLoop != null && state == State.Roll) { pose = rollLoop[Mathf.FloorToInt(stateAge * 12f) % rollLoop.Length]; scale = rollScale; }
+            else if (throwLoop != null && state == State.Throw) { pose = throwLoop[Mathf.Min(throwLoop.Length - 1, Mathf.FloorToInt(stateAge * 12f))]; scale = throwScale; }
+            else if (idleLoop != null && (state == State.Idle || state == State.Intro) && Phase == 1 && !cracked)
+            { pose = idleLoop[Mathf.FloorToInt(stateAge * 7f) % idleLoop.Length]; scale = idleScale; }
             poseArt.enabled = pose != null;
             SetFace(pose != null ? -1 : fallback);
             if (pose == null) return;
             poseArt.sprite = pose;
+            poseArt.transform.localScale = new Vector3(scale, scale, 1f);
             float drop = state == State.Slam || state == State.Exposed ? radius * 0.34f : 0f;
             poseArt.transform.localPosition = Vector2.down * drop;
         }

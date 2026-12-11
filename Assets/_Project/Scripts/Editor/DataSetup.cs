@@ -317,7 +317,7 @@ namespace HealingKnight.EditorTools
                 e.biologia = "Gusano plano que puede medir varios metros. Se agarra a la pared del intestino con la cabeza (escólex), " +
                     "que tiene ganchos y ventosas. Se contagia al comer carne de cerdo o res mal cocida. Se trata con antiparasitario.";
                 e.weaknesses.Add(new EnemyWeakness { medication = Antibiotico, result = Effectiveness.Ineffective });
-                e.maxHealth = 720f;
+                e.maxHealth = 1100f;
                 e.meleeDamageTakenMultiplier = 0f; // El cuchillo corta anillos; el escólex se trata a distancia.
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.98f, 0.93f, 0.8f);
@@ -328,7 +328,8 @@ namespace HealingKnight.EditorTools
                 e.weaknesses.Add(new EnemyWeakness { medication = Antibiotico, result = Effectiveness.Ineffective });
                 e.threat = ThreatType.Parasito;
                 e.biologia = "El cuerpo de la tenia está hecho de pedacitos llamados proglótidos. Cada uno puede vivir solo.";
-                e.maxHealth = 22f;
+                e.maxHealth = 50f;
+                e.meleeDamageTakenMultiplier = 0.6f; // el cuchillo los corta, pero ya no de un par de golpes
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f;
                 e.tint = new Color(0.97f, 0.9f, 0.76f);
             });
