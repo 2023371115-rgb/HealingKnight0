@@ -391,11 +391,12 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (landingMark != null) landingMark.gameObject.SetActive(false);
             ClearWaves();
-            Vector2 floor = new Vector2(jumpTargetX, groundY);
-            float reach = Phase == 2 ? 11f : Phase == 3 ? 5.5f : 8.5f;
-            float waveDamage = projectileDamage * (Phase == 2 ? 1.4f : 1f);
-            leftWave = GroundPulseWave.Spawn(floor, -1f, reach, waveDamage, ImpactColor);
-            rightWave = GroundPulseWave.Spawn(floor, 1f, reach, waveDamage, ImpactColor);
+            // Las ondas nacen en las orillas de su cuerpo: si te cayó encima ya te pegó el aplastón,
+            // no te pegan también las dos ondas en el mismo instante.
+            float waveSpeed = Phase == 2 ? 11f : Phase == 3 ? 5.5f : 8.5f;
+            float edge = radius * 0.9f;
+            leftWave = GroundPulseWave.Spawn(new Vector2(jumpTargetX - edge, groundY), -1f, waveSpeed, projectileDamage, ImpactColor);
+            rightWave = GroundPulseWave.Spawn(new Vector2(jumpTargetX + edge, groundY), 1f, waveSpeed, projectileDamage, ImpactColor);
             cracked = true;
             // Enojado: el golpe es tan fuerte que tiembla toda la pantalla (y el celular vibra).
             if (Phase == 2) Rumble(0.7f, 0.55f);
@@ -484,7 +485,9 @@ namespace HealingKnight.Gameplay.Enemies
             if (player == null || contactCooldown > 0f) return;
             Hurtbox box = player.GetComponent<Hurtbox>();
             if (box == null || !box.IsAlive || !box.OverlapsCircle(Center, radius * 0.9f)) return;
-            DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, Center);
+            // Que te caiga encima duele, pero no tanto como para quitarte media vida de un golpe.
+            bool falling = state == State.Jump || state == State.Slam;
+            DamageInfo info = DamageInfo.Create(falling ? contactDamage * 0.6f : contactDamage, DamageKind.Contact, Team.Enemy, Center);
             info.knockback = 9f;
             box.Damageable.ApplyDamage(info);
             contactCooldown = 1f;
