@@ -126,9 +126,9 @@ MonoBehaviour:
   art: {fileID: 11400000, guid: c3d105e26f57587d90cb7db9899cf7d0, type: 2}
   headRenderer: {fileID: 1997457006391721970}
   segmentData: {fileID: 11400000, guid: 2ebf740476c282c4f872127c7cb4c7af, type: 2}
-  speeds: {x: 3.8, y: 4.7, z: 5.8}
+  speeds: {x: 4.5, y: 5.4, z: 6.5}
   phasePatternTimeout: {x: 6, y: 9, z: 5}
-  decisionTime: 0.85
+  decisionTime: 0.7
 --- !u!1 &7902541181079932113
 GameObject:
   m_ObjectHideFlags: 0

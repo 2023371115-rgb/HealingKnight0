@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HealingKnight.Core.Damage;
 using HealingKnight.Gameplay.Audio;
+using HealingKnight.Gameplay.CameraSystem;
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Dialogue;
 using HealingKnight.Gameplay.Level;
@@ -28,14 +29,14 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private Vector3 segmentHealth = new Vector3(.65f, 1f, 1.2f);
         [Header("Fases y movimiento")]
         [SerializeField, Range(0, 1)] private float phaseTwo = .70f, phaseThree = .35f;
-        [SerializeField] private Vector3 speeds = new Vector3(3.8f, 4.7f, 5.8f);
+        [SerializeField] private Vector3 speeds = new Vector3(4.5f, 5.4f, 6.5f);
         [Tooltip("Tiempo máximo para presentar los ataques de cada fase si falta espacio, tejido o segmentos.")]
         [SerializeField] private Vector3 phasePatternTimeout = new Vector3(6f, 9f, 5f);
         [SerializeField, Min(2)] private float arenaHeight = 5.1f;
         [Header("Ataques")]
         [SerializeField] private float contactDamage = 8, biteDamage = 15, whipDamage = 16, eggDamage = 8;
         [SerializeField, Min(.2f)] private float reach = 4.1f, windup = .8f, recovery = 1.05f, stunTime = 2;
-        [SerializeField, Min(.2f)] private float decisionTime = .85f, coilTime = 3.2f;
+        [SerializeField, Min(.2f)] private float decisionTime = .7f, coilTime = 3.2f;
         [SerializeField] private float biteCooldown = 2, whipCooldown = 5, anchorCooldown = 7, chargeCooldown = 5, coilCooldown = 9, shedCooldown = 8;
         [Header("Absorción y regeneración")]
         [SerializeField] private float feedTime = 2.6f, feedHeal = 16, interruptDamage = 18, feedCooldown = 13;
@@ -57,7 +58,7 @@ namespace HealingKnight.Gameplay.Enemies
             hurtSound = "Parasito_Ataca", rageSound = "Lombriz_Ruge", deathSound = "Parasito_Muere";
         [SerializeField, Min(0)] private float dialogueInterval = 5f;
 
-        private enum State { Intro, Roam, Wind, Strike, Anchor, SurfaceCrawl, Attached, Feed, Grow, Coil, Rain, Recover, Stunned, Enrage, Death }
+        private enum State { Intro, Roam, Wind, Strike, Anchor, SurfaceCrawl, Attached, Feed, Grow, Coil, Rain, Recover, Stunned, Enrage, Berserk, Death }
         private enum Attack { Bite, Whip, Anchor, Charge, Coil, Rain, Grow }
         private State state;
         private Attack attack, last;
@@ -80,6 +81,12 @@ namespace HealingKnight.Gameplay.Enemies
         private int newest, phase = 1, feeds, grows, lost, grown, combination, attacksSinceRest;
         private float floor, left, right, ceiling, elapsed, duration, damageInFeed, nextFeed, nextGrow, nextTalk, nextHit, nextShed, radius;
         private bool started, ended;
+        // Su lomo es plataforma: un tablón de un solo sentido sobre cada anillo que va más o menos plano.
+        private BoxCollider2D[] decks;
+        // BERSERK (fase 3): zigzag por toda la pantalla a máxima velocidad.
+        private Vector2[] zigzag;
+        private int zigIndex;
+        private float nextBerserk, weave;
         private const float SampleDistance = .12f;
         private struct Effect
         {
@@ -184,6 +191,20 @@ namespace HealingKnight.Gameplay.Enemies
             pieces = Pool("Anillo ", Mathf.Clamp(maxSegments, 1, 64));
             loose = Pool("Proglótido libre ", maxLoose);
             eggs = Pool("Huevo ", maxEggs);
+            decks = new BoxCollider2D[pieces.Length];
+            for (int i = 0; i < decks.Length; i++)
+            {
+                var deck = new GameObject("Lomo " + i) { layer = PhysicsLayers.Ground };
+                deck.transform.SetParent(transform, false);
+                var box = deck.AddComponent<BoxCollider2D>();
+                box.usedByEffector = true;
+                box.offset = new Vector2(0, -.125f);
+                var effector = deck.AddComponent<PlatformEffector2D>();
+                effector.useOneWay = true;
+                effector.surfaceArc = 160;
+                deck.SetActive(false);
+                decks[i] = box;
+            }
             for (int i = 0; i < effects.Length; i++)
             {
                 effects[i].view = View("Efecto", 69);
@@ -269,6 +290,7 @@ namespace HealingKnight.Gameplay.Enemies
                 Set(State.Death, 1.55f, "Death");
                 vitalBox.enabled = false;
                 foreach (TeniaPart p in chain) p.Box.enabled = false;
+                foreach (BoxCollider2D d in decks) if (d != null) d.gameObject.SetActive(false);
                 foreach (TeniaPart p in loose) p.gameObject.SetActive(false);
                 foreach (TeniaPart p in eggs) p.gameObject.SetActive(false);
                 foreach (var e in effects) e.view.enabled = false;
@@ -332,7 +354,14 @@ namespace HealingKnight.Gameplay.Enemies
             }
             TickState(dt);
             RecordTrail();
+            int ride = RiderDeck(out Vector2 rideFrom);
             Layout(dt);
+            // Si vas parado en su lomo, te lleva con él (sin tirones si el cuerpo se reacomoda de golpe).
+            if (ride >= 0 && decks[ride].gameObject.activeSelf)
+            {
+                Vector2 delta = (Vector2)decks[ride].transform.position - rideFrom;
+                if (delta.sqrMagnitude < .36f) player.Motor.Body.position += delta;
+            }
             Hazards(loose, dt);
             Hazards(eggs, dt);
             DrawEffects(dt);
@@ -343,8 +372,57 @@ namespace HealingKnight.Gameplay.Enemies
             crossPlayer = !crossPlayer;
             float side = Position.x < Target.x ? -1f : 1f;
             float flank = side * (crossPlayer ? -3.5f : 2.5f);
-            goal = Clamp(new Vector2(Target.x + flank, floor + (crossPlayer ? 1.65f : .25f)));
+            float height = crossPlayer ? Random.Range(1.4f, ceiling - floor - .3f) : Random.Range(0f, 1.2f);
+            // A veces da una vuelta larga por la arena (por arriba o por abajo) antes de volver a atacar.
+            if (Random.value < .3f)
+            {
+                flank = (Random.value < .5f ? left : right) - Target.x;
+                height = Random.Range(0f, ceiling - floor);
+            }
+            goal = Clamp(new Vector2(Target.x + flank, floor + Mathf.Max(0, height)));
+            weave = Random.Range(.8f, 1.6f) * (Random.value < .5f ? -1 : 1);
             Set(State.Roam, decisionTime / Agility, phase == 3 ? "EnragedIdle" : "Move");
+        }
+
+        private void StartBerserk()
+        {
+            bool toRight = Position.x < (left + right) * .5f;
+            float mid = (floor + ceiling) * .5f;
+            zigzag = new Vector2[7];
+            for (int k = 0; k < zigzag.Length; k++)
+            {
+                bool farSide = (k % 2 == 0) == toRight;
+                float y = k % 2 == 0 ? Random.Range(mid, ceiling - .2f) : Random.Range(floor + .1f, mid);
+                zigzag[k] = Clamp(new Vector2(farSide ? right - .3f : left + .3f, y));
+            }
+            zigIndex = 0;
+            Play(rageSound);
+            Shake(.4f, .5f);
+            Set(State.Berserk, 7f, "Move");
+            animator.speed = 2.2f;
+        }
+
+        private static void Shake(float strength, float time)
+        {
+            Camera cam = Camera.main;
+            if (cam != null && cam.TryGetComponent(out GameCamera gameCamera)) gameCamera.Shake(strength, time);
+        }
+
+        /// <summary>¿En qué anillo vas parado? (y dónde estaba su lomo antes de moverse este cuadro).</summary>
+        private int RiderDeck(out Vector2 at)
+        {
+            at = default;
+            if (player == null || player.Motor == null || player.Motor.Velocity.y > .5f) return -1;
+            Vector2 feet = player.Position;
+            for (int i = 0; i < chain.Count && i < decks.Length; i++)
+            {
+                BoxCollider2D d = decks[i];
+                if (!d.gameObject.activeSelf) continue;
+                Vector2 top = d.transform.position;
+                float dy = feet.y - top.y;
+                if (Mathf.Abs(feet.x - top.x) <= d.size.x * .5f + .1f && dy > -.3f && dy < .35f) { at = top; return i; }
+            }
+            return -1;
         }
 
         private void FinishRain()
@@ -382,6 +460,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void Choose()
         {
+            if (phase == 3 && nextBerserk > 0 && Time.time >= nextBerserk) { StartBerserk(); return; }
             float distance = Vector2.Distance(Position, Target);
             float best = -1;
             Attack choice = Attack.Bite;
@@ -494,8 +573,28 @@ namespace HealingKnight.Gameplay.Enemies
             }
             switch (state)
             {
-                case State.Intro: case State.Enrage:
+                case State.Intro:
                     if (Progress >= 1) Roam();
+                    break;
+                case State.Enrage:
+                    // Se enoja: modo BERSERK de inmediato.
+                    if (Progress >= 1) StartBerserk();
+                    break;
+                case State.Berserk:
+                    Approach(zigzag[zigIndex], Speed * 2.6f, dt);
+                    Contact(Position, .85f, biteDamage * .7f);
+                    if (Vector2.Distance(Position, zigzag[zigIndex]) < .15f)
+                    {
+                        Shake(.2f, .15f);
+                        zigIndex++;
+                    }
+                    if (zigIndex >= zigzag.Length || Progress >= 1)
+                    {
+                        // Termina agotada un momento: tu oportunidad.
+                        nextBerserk = Time.time + 11f;
+                        Talk("aturdida");
+                        Set(State.Stunned, stunTime * .7f, "Hurt");
+                    }
                     break;
                 case State.Recover:
                     Approach(recoveryPoint,Speed*.75f,dt);
@@ -506,7 +605,8 @@ namespace HealingKnight.Gameplay.Enemies
                     if (Progress >= 1) Roam();
                     break;
                 case State.Roam:
-                    Approach(goal, Speed, dt);
+                    // Avanza ondulando como serpiente, no en línea recta.
+                    Approach(goal + Vector2.up * (Mathf.Sin(elapsed * 6f) * weave * (1 - Progress)), Speed, dt);
                     Contact(Position,.5f,contactDamage);
                     if (Progress >= 1) Choose();
                     break;
@@ -710,8 +810,11 @@ namespace HealingKnight.Gameplay.Enemies
                     if (i == chain.Count-1 && Mathf.Abs(Progress-.45f)<dt/duration) Fx("Whip",pos,goal,.45f,2);
                 }
                 if (state == State.Coil && i%2 == 0) Contact(pos,.3f,contactDamage);
+                UpdateDeck(i, p, pos, !(whip && tail > .3f));
                 prev = pos;
             }
+            for (int i = chain.Count; i < decks.Length; i++)
+                if (decks[i].gameObject.activeSelf) decks[i].gameObject.SetActive(false);
             tip.enabled = chain.Count > 0;
             if (tip.enabled)
             {
@@ -722,6 +825,18 @@ namespace HealingKnight.Gameplay.Enemies
                 tip.sprite = art.Frame("Tip",0);
             }
         }
+        /// <summary>Tablón sobre el anillo si va más o menos plano (no al enredarse, en berserk ni en la cola del latigazo).</summary>
+        private void UpdateDeck(int i, TeniaPart p, Vector2 pos, bool allowed)
+        {
+            if (i >= decks.Length) return;
+            BoxCollider2D deck = decks[i];
+            bool on = allowed && state != State.Coil && state != State.Berserk && Mathf.Abs(((Vector2)p.transform.right).y) < .55f;
+            if (deck.gameObject.activeSelf != on) deck.gameObject.SetActive(on);
+            if (!on) return;
+            deck.size = new Vector2(p.size * .76f, .25f);   // no más ancho que su hurtbox: así no ataja disparos
+            deck.transform.SetPositionAndRotation(pos + Vector2.up * (p.size * .24f), Quaternion.identity);
+        }
+
         private static Quaternion Direction(Vector2 axis) => Quaternion.Euler(0,0,Mathf.Atan2(axis.y,axis.x)*Mathf.Rad2Deg);
         private void Contact(Vector2 from, float radiusHit, float damage)
         {
