@@ -373,15 +373,27 @@ namespace HealingKnight.Gameplay.Enemies
             float side = Position.x < Target.x ? -1f : 1f;
             float flank = side * (crossPlayer ? -3.5f : 2.5f);
             float height = crossPlayer ? Random.Range(1.4f, ceiling - floor - .3f) : Random.Range(0f, 1.2f);
-            // A veces da una vuelta larga por la arena (por arriba o por abajo) antes de volver a atacar.
-            if (Random.value < .3f)
+            // Casi siempre recorre la pantalla: a la orilla contraria, a una esquina o pasando por encima de ti,
+            // a cualquier altura. Solo a veces se queda cerca para atacar.
+            float roll = Random.value;
+            if (roll < .45f)
             {
-                flank = (Random.value < .5f ? left : right) - Target.x;
+                // A la otra mitad de la pantalla (cruza por donde estás).
+                float half = (left + right) * .5f;
+                flank = (Position.x < half ? Random.Range(half, right) : Random.Range(left, half)) - Target.x;
                 height = Random.Range(0f, ceiling - floor);
+            }
+            else if (roll < .7f)
+            {
+                // A una esquina (arriba o abajo).
+                flank = (Random.value < .5f ? left : right) - Target.x;
+                height = Random.value < .5f ? ceiling - floor : 0f;
             }
             goal = Clamp(new Vector2(Target.x + flank, floor + Mathf.Max(0, height)));
             weave = Random.Range(.8f, 1.6f) * (Random.value < .5f ? -1 : 1);
-            Set(State.Roam, decisionTime / Agility, phase == 3 ? "EnragedIdle" : "Move");
+            // Tiempo para llegar de verdad (antes se cortaba a medio camino y se quedaba en la misma zona).
+            float travel = Vector2.Distance(Position, goal) / Mathf.Max(.1f, Speed);
+            Set(State.Roam, Mathf.Clamp(travel + .1f, decisionTime / Agility, 2.4f), phase == 3 ? "EnragedIdle" : "Move");
         }
 
         private void StartBerserk()
@@ -608,7 +620,7 @@ namespace HealingKnight.Gameplay.Enemies
                     // Avanza ondulando como serpiente, no en línea recta.
                     Approach(goal + Vector2.up * (Mathf.Sin(elapsed * 6f) * weave * (1 - Progress)), Speed, dt);
                     Contact(Position,.5f,contactDamage);
-                    if (Progress >= 1) Choose();
+                    if (Progress >= 1 || (elapsed >= decisionTime / Agility && Vector2.Distance(Position, goal) < .25f)) Choose();
                     break;
                 case State.Wind:
                     if (Progress < 1) break;
