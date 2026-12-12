@@ -63,6 +63,9 @@ namespace HealingKnight.Gameplay.Combat
         private int pierceLeft, chainLeft;
         private readonly System.Collections.Generic.List<Hurtbox> struck = new System.Collections.Generic.List<Hurtbox>(4);
         private readonly System.Collections.Generic.List<Hurtbox> ignoredThisStep = new System.Collections.Generic.List<Hurtbox>(4);
+        // Jefes hechos de muchas piezas (la Tenia y sus anillos): una cápsula que PERFORA les pega UNA sola vez. Si no,
+        // al enrollarse (todas sus piezas encimadas) una sola cápsula le pegaba a tres piezas a la vez.
+        private readonly System.Collections.Generic.List<Component> struckBodies = new System.Collections.Generic.List<Component>(2);
         private static readonly System.Collections.Generic.List<Hurtbox> query = new System.Collections.Generic.List<Hurtbox>(16);
 
         private static readonly Color EnamelColor = new Color(0.95f, 0.98f, 1f, 1f);
@@ -109,6 +112,7 @@ namespace HealingKnight.Gameplay.Combat
             pierceLeft = Mathf.Max(0, data.pierce);
             chainLeft = Mathf.Max(0, data.chain);
             struck.Clear();
+            struckBodies.Clear();
             // Las cápsulas del jugador se ven del tamaño de su estilo (la onda del antihistamínico es más grande).
             if (!scaleRead)
             {
@@ -230,6 +234,9 @@ namespace HealingKnight.Gameplay.Combat
             info.knockback = shot.knockback;
             info.medication = shot.medication;
 
+            Component body = shot.sourceTeam == Team.Player ? target.GetComponentInParent<Enemies.TeniaBoss>() : null;
+            if (body != null && struckBodies.Contains(body)) { ignoredThisStep.Add(target); return true; }
+
             HitResult result = target.Damageable.ApplyDamage(info);
             AnyHit?.Invoke(this, result);
             if (finished) return false;
@@ -243,6 +250,7 @@ namespace HealingKnight.Gameplay.Combat
             if (result.Landed && shot.sourceTeam == Team.Player)
             {
                 struck.Add(target);
+                if (body != null) struckBodies.Add(body);
                 ApplyStyle(target, info, transform.position);
                 if (pierceLeft > 0) { pierceLeft--; return true; }
                 if (chainLeft > 0 && Retarget(transform.position)) { chainLeft--; return false; }
@@ -328,6 +336,7 @@ namespace HealingKnight.Gameplay.Combat
             travelled = 0f;
             pierceLeft = chainLeft = 0;
             struck.Clear();
+            struckBodies.Clear();
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
             if (spriteRenderer != null) spriteRenderer.color = EnamelColor;
             Effects.ParticleFX.Sparkle(transform.position, EnamelColor);
