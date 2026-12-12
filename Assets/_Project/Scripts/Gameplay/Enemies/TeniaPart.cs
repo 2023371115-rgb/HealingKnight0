@@ -76,6 +76,7 @@ namespace HealingKnight.Gameplay.Enemies
             float dealt = Mathf.Min(damage, fraction * maxHealth);
             fraction = Mathf.Max(0f, fraction - damage / maxHealth);
             bool killed = fraction <= 0f;
+            owner.BodyHit(hit, dealt);
             if (killed) owner.Cut(this);
             return new HitResult { damageDealt = dealt, effectiveness = effectiveness,
                 outcome = killed ? HitOutcome.Killed : HitOutcome.Damaged };

@@ -49,6 +49,8 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField, Min(0)] private int frenzySegments = 8;
         [Tooltip("Vida que recupera por cada anillo que le vuelve a crecer (fracción de su vida total).")]
         [SerializeField, Range(0, .1f)] private float growHeal = .025f;
+        [Tooltip("Parte del daño a un anillo que también le baja a la vida de la Tenia.")]
+        [SerializeField, Range(0, 1)] private float bodyDamageShare = .6f;
         [Header("Peligros")]
         [SerializeField, Range(0, 12)] private int maxLoose = 3, maxEggs = 8;
         [SerializeField] private float hazardLife = 5.5f, eggHealth = 5, launchTime = .95f;
@@ -250,6 +252,26 @@ namespace HealingKnight.Gameplay.Enemies
             if (Time.time >= nextTalk && DialogueEvents.Raise(health, key)) nextTalk = Time.time + dialogueInterval;
         }
         internal void Resisted() => Talk("medicamento_incorrecto");
+
+        /// <summary>
+        /// Golpe a un anillo: también le baja vida a la Tenia (una parte del daño, con los mismos multiplicadores que la
+        /// cabeza: aturdida recibe más). Cuenta para interrumpirla mientras se alimenta o se regenera.
+        /// </summary>
+        internal void BodyHit(DamageInfo hit, float dealt)
+        {
+            if (!Alive || dealt <= 0f) return;
+            float amount = dealt * bodyDamageShare * IncomingScale(hit);
+            float left01 = health.Health01 - amount / health.Data.maxHealth;
+            if (health.HealthFloor01 > 0f) left01 = Mathf.Max(left01, health.HealthFloor01);
+            if (left01 <= 0f) { health.Kill(); return; }
+            health.SetHealth01(left01);
+            if ((state == State.Feed || state == State.Grow) && (damageInFeed += amount) >= interruptDamage)
+            {
+                Play(hurtSound);
+                Talk("interrumpe");
+                Set(State.Stunned, stunTime, "Hurt");
+            }
+        }
         private void Play(string sound, float gain = .65f) { if (!string.IsNullOrEmpty(sound)) Sfx.EffectAt(sound, Position, gain); }
 
         private void OnHit(DamageInfo info, HitResult result)
