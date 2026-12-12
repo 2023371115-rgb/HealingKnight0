@@ -42,7 +42,9 @@ namespace HealingKnight.UI
             if(owner.HasValue)return;
             owner=e.pointerId; downTime=Time.unscaledTime; lastScreen=e.position;
             if(pad.editing)return;
-            if(action==TouchAction.Shield && MobileSettings.ToggleShield && MobileInput.Held(action)) MobileInput.Up(action);
+            // FIJAR se prende y se apaga con un toque: está junto a la palanca y con el mismo pulgar no se puede
+            // mantener presionado y apuntar a la vez.
+            if(((action==TouchAction.Shield && MobileSettings.ToggleShield) || action==TouchAction.Lock) && MobileInput.Held(action)) MobileInput.Up(action);
             else MobileInput.Down(action);
             if(action==TouchAction.Move) Stick(e.position);
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -82,7 +84,7 @@ namespace HealingKnight.UI
             if(!pad.editing)
             {
                 if(action==TouchAction.Medicine)pad.EndMedicine(e.position);
-                if(action!=TouchAction.Shield || !MobileSettings.ToggleShield)MobileInput.Up(action);
+                if(action!=TouchAction.Lock && (action!=TouchAction.Shield || !MobileSettings.ToggleShield))MobileInput.Up(action);
                 if(action==TouchAction.Move)MobileInput.Move=Vector2.zero;
             }
             Release();

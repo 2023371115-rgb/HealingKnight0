@@ -518,9 +518,8 @@ namespace HealingKnight.Gameplay.Dialogue
             }
             if (id == "caballero")
             {
-                // El caballero: su retrato del HUD (a color), o el de línea si no está.
-                Sprite knight = WeaponArt.Load("HUD/Retrato_Caballero_Color");
-                return knight != null ? knight : WeaponArt.Load("HUD/Retrato_Caballero");
+                // El retrato completo es "Retrato_Caballero"; el "_Color" es solo la capa blanca que tiñe el HUD.
+                return WeaponArt.Load("HUD/Retrato_Caballero");
             }
             if (where != null)
             {

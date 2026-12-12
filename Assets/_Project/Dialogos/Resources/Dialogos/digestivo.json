@@ -56,7 +56,7 @@
       "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "¡Más comida! ¡Más grande!",
+          "texto": "¡YA ME ENOJÉ! ¡Te voy a aplastar como a una uva!",
           "emocion": "enojado"
         }
       ]
@@ -72,7 +72,7 @@
       "maxPorPelea": 1,
       "lineas": [
         {
-          "texto": "¡Pelo, fibra, chicle! ¡TODO cabe en mi barriga!",
+          "texto": "Uff... uff... ya no puedo rodar... ¡pero todavía me quedan DULCES!",
           "emocion": "furioso"
         }
       ]

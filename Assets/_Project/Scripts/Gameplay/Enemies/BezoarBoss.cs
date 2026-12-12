@@ -19,11 +19,13 @@ namespace HealingKnight.Gameplay.Enemies
     /// se queda atorada y puede tapar la salida del estómago (el píloro). Este está hecho de comida chatarra
     /// y lleno de H. pylori viviendo encima.
     ///
-    /// Ataques (alterna):
-    ///  - Rodar: se lanza rodando de un lado a otro de la arena; rebota en las orillas. Brinca por encima.
-    ///  - Lanzar: se detiene y avienta pedazos de comida en arco hacia ti.
-    ///  - Azotón (fase 2+): marca el punto de caída, suelta H. pylori y manda dos ondas bajas.
-    /// La rodada abre grietas y el azotón expone las fibras. La última fase encadena rodada y azotón.
+    /// Tres fases:
+    ///  1. Normal: alterna RODAR (de orilla a orilla; brinca por encima) y LANZAR comida en arco.
+    ///     Tras unos ataques se cansa y DESCANSA un ratito (ahí recibe más daño).
+    ///  2. Enojado: más rápido y casi puro AZOTÓN (salta alto, a veces dos seguidos), la pantalla tiembla
+    ///     fuerte y en el celular vibra. Descansa poco.
+    ///  3. Agotado: casi no se mueve; jadea y avienta DULCES más seguido (dos rondas por ataque),
+    ///     con un brinquito flojo de vez en cuando. Sus últimos golpes.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
     public class BezoarBoss : MonoBehaviour, IBossPortrait
@@ -31,9 +33,7 @@ namespace HealingKnight.Gameplay.Enemies
         private enum State { Intro, Idle, WindRoll, Roll, Brake, Throw, WarnSlam, Jump, Slam, Exposed, Dead }
         private enum Attack { Roll, Throw, Slam }
 
-        private const float JumpTime = 1.28f;
         private const float RollWindup = 0.7f;
-        private const float ExposureTime = 1.35f;
         private static readonly Color ImpactColor = new Color(1f, 0.66f, 0.29f);
 
         [Header("Identidad")]
@@ -100,7 +100,7 @@ namespace HealingKnight.Gameplay.Enemies
         }
         private int passesLeft;
         private Attack lastAttack = Attack.Throw;
-        private bool cracked, rollIntoSlam, threwChunks;
+        private bool cracked, rollIntoSlam;
         private Sprite[] attackPoses, impactPoses;
         // Poses OPCIONALES (carpetas de PNG sueltos en Resources/Bezoar/...): si existen, se usan; si no, queda lo de siempre.
         //  Reposo   = respiración/burbujeo en bucle (fase 1)       Rodando = rodada en bucle (además del giro)
@@ -111,7 +111,13 @@ namespace HealingKnight.Gameplay.Enemies
         private GroundPulseWave leftWave, rightWave;
 
         private int Phase => health.Health01 <= phase3At ? 3 : health.Health01 <= phase2At ? 2 : 1;
-        private float Speed => Phase == 3 ? 1.35f : Phase == 2 ? 1.15f : 1f;
+        private float Speed => Phase == 3 ? 0.8f : Phase == 2 ? 1.45f : 1f;
+        // Ritmo de cada fase: cuántos ataques aguanta antes de descansar, cuánto descansa y la pausa entre ataques.
+        private int RestEvery => Phase == 3 ? 4 : Phase == 2 ? 5 : 3;
+        private float RestTime => Phase == 3 ? 1.3f : Phase == 2 ? 0.9f : 1.6f;
+        private float IdleTime => Phase == 3 ? 0.45f : Phase == 2 ? 0.3f : 0.6f;
+        private int attacksSinceRest, slamChain, volleysLeft, lastPhase = 1;
+        private float jumpTime = 1.28f, jumpPower = 1f;
         private Vector2 Center => (Vector2)transform.position + Vector2.up * radius;
 
         private void Awake() => health = GetComponent<EnemyHealth>();
@@ -157,12 +163,14 @@ namespace HealingKnight.Gameplay.Enemies
             if (contactCooldown > 0f) contactCooldown -= dt;
             PlayerController player = PlayerController.Current;
             bool alive = player != null && player.Health != null && player.Health.IsAlive;
+            if (Phase != lastPhase && state != State.Intro) OnPhaseChanged(Phase);
 
             switch (state)
             {
                 case State.Intro:
                 case State.Idle:
-                    Wobble(state == State.Intro ? 0.06f : 0.03f);
+                    // En la fase 3 jadea (se infla y desinfla más lento y más hondo).
+                    Wobble(state == State.Intro ? 0.06f : Phase == 3 ? 0.06f : 0.03f, Phase == 3 ? 5f : 9f);
                     if (timer <= 0f)
                     {
                         if (state == State.Intro) GoIdle();
@@ -188,7 +196,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f)
                     {
                         if (rollIntoSlam && alive) WarnSlam(player);
-                        else BeginExposure();
+                        else EndAttack();
                     }
                     break;
 
@@ -196,13 +204,13 @@ namespace HealingKnight.Gameplay.Enemies
                     Wobble(0.04f);
                     if (timer <= 0f)
                     {
-                        if (!threwChunks && alive)
+                        if (volleysLeft > 0 && alive)
                         {
                             ThrowChunks(player);
-                            threwChunks = true;
-                            timer = 0.27f;
+                            volleysLeft--;
+                            timer = volleysLeft > 0 ? 0.38f : 0.27f;
                         }
-                        else GoIdle();
+                        else EndAttack();
                     }
                     break;
 
@@ -211,7 +219,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f)
                     {
                         jumpOriginX = transform.position.x;
-                        Enter(State.Jump, JumpTime);
+                        Enter(State.Jump, jumpTime);
                     }
                     break;
 
@@ -220,7 +228,12 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
 
                 case State.Slam:
-                    if (timer <= 0f) BeginExposure();
+                    if (timer <= 0f)
+                    {
+                        // Enojado: a veces cae y vuelve a saltar en seguida.
+                        if (Phase == 2 && slamChain < 2 && alive && UnityEngine.Random.value < 0.6f) { slamChain++; WarnSlam(player); }
+                        else EndAttack();
+                    }
                     break;
 
                 case State.Exposed:
@@ -260,25 +273,55 @@ namespace HealingKnight.Gameplay.Enemies
         private void ChooseAttack(PlayerController player)
         {
             minions.RemoveAll(m => m == null || !m.IsAlive);
-            if (Phase == 3)
+            slamChain = 0;
+            switch (Phase)
             {
-                StartRoll(player, followedBySlam: true);
-                return;
+                case 3:
+                    // Agotado: casi no se mueve. Dulces y más dulces; de vez en cuando un brinquito flojo.
+                    if (lastAttack == Attack.Throw && attacksSinceRest == RestEvery - 1) WarnSlam(player);
+                    else StartThrow(2, 0.35f);
+                    return;
+                case 2:
+                    // Enojado: casi todo azotones; a veces rueda y remata con un azotón.
+                    if (lastAttack == Attack.Slam && UnityEngine.Random.value < 0.35f) StartRoll(player, followedBySlam: true);
+                    else WarnSlam(player);
+                    return;
+                default:
+                    if (lastAttack == Attack.Roll) StartThrow(1, 0.55f);
+                    else StartRoll(player, followedBySlam: false);
+                    return;
             }
+        }
 
-            if (Phase == 2 && lastAttack == Attack.Throw)
-            {
-                WarnSlam(player);
-                return;
-            }
+        private void StartThrow(int volleys, float windup)
+        {
+            lastAttack = Attack.Throw;
+            volleysLeft = volleys;
+            Enter(State.Throw, windup);
+        }
 
-            if (lastAttack == Attack.Roll)
+        /// <summary>Al terminar un ataque: si ya hizo varios seguidos, se cansa y descansa; si no, una pausa cortita.</summary>
+        private void EndAttack()
+        {
+            attacksSinceRest++;
+            if (attacksSinceRest >= RestEvery)
             {
-                lastAttack = Attack.Throw;
-                threwChunks = false;
-                Enter(State.Throw, 0.55f);
+                attacksSinceRest = 0;
+                BeginExposure();
             }
-            else StartRoll(player, followedBySlam: false);
+            else GoIdle();
+        }
+
+        private void OnPhaseChanged(int phase)
+        {
+            lastPhase = phase;
+            attacksSinceRest = 0;
+            if (phase == 2)
+            {
+                // Se enoja: rugido, temblor fuerte y vibración.
+                Sfx.Effect("Lombriz_Ruge", 1f);
+                Rumble(0.5f, 0.8f);
+            }
         }
 
         private void StartRoll(PlayerController player, bool followedBySlam)
@@ -297,6 +340,9 @@ namespace HealingKnight.Gameplay.Enemies
         private void WarnSlam(PlayerController player)
         {
             lastAttack = Attack.Slam;
+            // Fase 2: brinco alto y rápido (más fuerte). Fase 3: brinquito flojo y lento.
+            jumpPower = Phase == 2 ? 1.3f : Phase == 3 ? 0.55f : 1f;
+            jumpTime = Phase == 2 ? 1.0f : Phase == 3 ? 1.1f : 1.28f;
             float min = WalkableArea.MinX + radius, max = WalkableArea.MaxX - radius;
             jumpTargetX = Mathf.Clamp(player.Position.x, min, max);
             if (landingMark == null)
@@ -307,14 +353,14 @@ namespace HealingKnight.Gameplay.Enemies
             }
             landingMark.transform.position = new Vector2(jumpTargetX, groundY + 0.1f);
             landingMark.gameObject.SetActive(true);
-            Enter(State.WarnSlam, 0.55f);
+            Enter(State.WarnSlam, Phase == 2 ? 0.42f : 0.55f);
         }
 
         private void UpdateJump()
         {
-            float k = Mathf.Clamp01(stateAge / JumpTime);
+            float k = Mathf.Clamp01(stateAge / jumpTime);
             float lateral = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.82f));
-            float y = groundY + 4f * jumpHeight * k * (1f - k);
+            float y = groundY + 4f * jumpHeight * jumpPower * k * (1f - k);
             SetPos(Mathf.Lerp(jumpOriginX, jumpTargetX, lateral), y);
             if (timer <= 0f)
             {
@@ -326,18 +372,19 @@ namespace HealingKnight.Gameplay.Enemies
         private void RefreshLandingMark()
         {
             if (landingMark == null || !landingMark.gameObject.activeSelf) return;
-            float alpha = state == State.Jump && stateAge >= JumpTime * 0.5f
+            float alpha = state == State.Jump && stateAge >= jumpTime * 0.5f
                 ? 0.8f
                 : 0.38f + 0.32f * Mathf.Abs(Mathf.Sin(Time.time * 16f));
             landingMark.color = new Color(ImpactColor.r, ImpactColor.g, ImpactColor.b, alpha);
         }
 
-        private void GoIdle() => Enter(State.Idle, 1.1f / Speed);
+        private void GoIdle() => Enter(State.Idle, IdleTime);
 
+        /// <summary>Se cansa y descansa (recibe más daño mientras).</summary>
         private void BeginExposure()
         {
             if (visual != null) visual.localScale = Vector3.one;
-            Enter(State.Exposed, Phase == 3 ? 1.65f : ExposureTime);
+            Enter(State.Exposed, RestTime);
         }
 
         private void Landed()
@@ -345,10 +392,14 @@ namespace HealingKnight.Gameplay.Enemies
             if (landingMark != null) landingMark.gameObject.SetActive(false);
             ClearWaves();
             Vector2 floor = new Vector2(jumpTargetX, groundY);
-            leftWave = GroundPulseWave.Spawn(floor, -1f, 8.5f, projectileDamage, ImpactColor);
-            rightWave = GroundPulseWave.Spawn(floor, 1f, 8.5f, projectileDamage, ImpactColor);
+            float reach = Phase == 2 ? 11f : Phase == 3 ? 5.5f : 8.5f;
+            float waveDamage = projectileDamage * (Phase == 2 ? 1.4f : 1f);
+            leftWave = GroundPulseWave.Spawn(floor, -1f, reach, waveDamage, ImpactColor);
+            rightWave = GroundPulseWave.Spawn(floor, 1f, reach, waveDamage, ImpactColor);
             cracked = true;
-            Shake(0.35f, 0.4f);
+            // Enojado: el golpe es tan fuerte que tiembla toda la pantalla (y el celular vibra).
+            if (Phase == 2) Rumble(0.7f, 0.55f);
+            else Shake(Phase == 3 ? 0.2f : 0.35f, 0.4f);
             Sfx.EffectAt("Lombriz_Retumbo", Center, 1f);
             // Suelta H. pylori (las que lo mantienen pegado).
             if (minionPrefab != null && minions.Count < maxMinionsAlive)
@@ -385,12 +436,12 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (pool == null) return;
             Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), Center, CombatAudio.Effects);
-            int n = chunks + (Phase - 1);
+            int n = Phase == 3 ? chunks + 3 : chunks + (Phase - 1);
             float dx = player.Position.x - Center.x;
             for (int i = 0; i < n; i++)
             {
                 // Arcos de distinto largo alrededor del jugador: obliga a moverse.
-                float spread = (i - (n - 1) * 0.5f) * 1.4f;
+                float spread = (i - (n - 1) * 0.5f) * (Phase == 3 ? 1.1f : 1.4f) + (Phase == 3 && volleysLeft % 2 == 0 ? 0.7f : 0f);
                 float targetDx = dx + spread;
                 float vx = Mathf.Clamp(targetDx / 1.1f, -11f, 11f);
                 float vy = 9f + (i % 2) * 1.5f;
@@ -441,10 +492,10 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void SetPos(float x, float y) => transform.position = new Vector3(x, y, 0f);
 
-        private void Wobble(float amount)
+        private void Wobble(float amount, float rate = 9f)
         {
             if (visual == null) return;
-            float s = 1f + Mathf.Sin(Time.time * 9f) * amount;
+            float s = 1f + Mathf.Sin(Time.time * rate) * amount;
             visual.localScale = new Vector3(s, 2f - s, 1f);
         }
 
@@ -524,6 +575,15 @@ namespace HealingKnight.Gameplay.Enemies
             if (faces == null) return;
             for (int i = 0; i < faces.Length; i++)
                 if (faces[i] != null) faces[i].SetActive(i == index);
+        }
+
+        /// <summary>Temblor fuerte de pantalla + vibración del celular (si está activada en Opciones).</summary>
+        private static void Rumble(float strength, float duration)
+        {
+            Shake(strength, duration);
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+            if (MobileSettings.Vibrate) Handheld.Vibrate();
+#endif
         }
 
         private static void Shake(float strength, float duration)
