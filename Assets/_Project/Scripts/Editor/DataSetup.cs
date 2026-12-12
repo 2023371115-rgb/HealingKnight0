@@ -461,7 +461,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Sarro (cálculo dental): placa bacteriana que se endureció como piedra. Solo se quita raspando: " +
                     "arráncale las placas con el hilo dental y luego pégale con antibiótico.";
-                e.maxHealth = 1200f;   // era 300: con el disparo constante se vencía en segundos
+                e.maxHealth = 1100f;   // era 300: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.5f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
                 e.tint = new Color(0.88f, 0.8f, 0.5f);
