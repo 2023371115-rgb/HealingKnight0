@@ -30,7 +30,7 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField, Range(0, 1)] private float phaseTwo = .70f, phaseThree = .35f;
         [SerializeField] private Vector3 speeds = new Vector3(3.8f, 4.7f, 5.8f);
         [Tooltip("Tiempo máximo para presentar los ataques de cada fase si falta espacio, tejido o segmentos.")]
-        [SerializeField] private Vector3 phasePatternTimeout = new Vector3(15f, 25f, 9f);
+        [SerializeField] private Vector3 phasePatternTimeout = new Vector3(6f, 9f, 5f);
         [SerializeField, Min(2)] private float arenaHeight = 5.1f;
         [Header("Ataques")]
         [SerializeField] private float contactDamage = 8, biteDamage = 15, whipDamage = 16, eggDamage = 8;
@@ -41,6 +41,13 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float feedTime = 2.6f, feedHeal = 16, interruptDamage = 18, feedCooldown = 13;
         [SerializeField, Min(0)] private int maxFeeds = 3, maxRegenerations = 3, regrowCount = 3;
         [SerializeField, Min(.1f)] private float regrowCooldown = 10;
+        [Header("Agilidad, descansos y regeneración")]
+        [Tooltip("Qué tan ágil se vuelve sin anillos: con su cuerpo completo es 1 y con el mínimo llega a este valor.")]
+        [SerializeField, Min(1)] private float maxAgility = 1.6f;
+        [Tooltip("Anillos con los que se queda en la fase 3 (suelta el resto para ser más rápida).")]
+        [SerializeField, Min(0)] private int frenzySegments = 8;
+        [Tooltip("Vida que recupera por cada anillo que le vuelve a crecer (fracción de su vida total).")]
+        [SerializeField, Range(0, .1f)] private float growHeal = .025f;
         [Header("Peligros")]
         [SerializeField, Range(0, 12)] private int maxLoose = 3, maxEggs = 8;
         [SerializeField] private float hazardLife = 5.5f, eggHealth = 5, launchTime = .95f;
@@ -70,7 +77,7 @@ namespace HealingKnight.Gameplay.Enemies
         private Vector2[] trail;
         private Vector2 start, goal, lastPosition, center, anchorCorner, anchorEnd, recoveryPoint;
         private Vector2 facing = Vector2.left;
-        private int newest, phase = 1, feeds, grows, lost, grown, combination;
+        private int newest, phase = 1, feeds, grows, lost, grown, combination, attacksSinceRest;
         private float floor, left, right, ceiling, elapsed, duration, damageInFeed, nextFeed, nextGrow, nextTalk, nextHit, nextShed, radius;
         private bool started, ended;
         private const float SampleDistance = .12f;
@@ -89,7 +96,10 @@ namespace HealingKnight.Gameplay.Enemies
         public Sprite Portrait => headRenderer != null ? headRenderer.sprite : null;
         private Vector2 Position => transform.position;
         private Vector2 Target => playerBox != null ? playerBox.Center : Position;
-        private float Speed => speeds[phase - 1];
+        private float Speed => speeds[phase - 1] * Agility;
+        // Entre menos anillos le quedan, más ágil: se mueve, apunta y se recupera más rápido.
+        private float Agility => Mathf.Lerp(maxAgility, 1f,
+            Mathf.InverseLerp(minSegments, Mathf.Max(minSegments + 1, initialSegments), chain.Count));
         private float Progress => Mathf.Clamp01(elapsed / duration);
         private Vector2 Clamp(Vector2 p) => new Vector2(Mathf.Clamp(p.x, left, right), Mathf.Clamp(p.y, floor, ceiling));
 
@@ -224,7 +234,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void OnHit(DamageInfo info, HitResult result)
         {
             if (!started || !result.Landed || !health.IsAlive || health.Health01 <= 0) return;
-            if (state == State.Feed && (damageInFeed += result.damageDealt) >= interruptDamage)
+            if ((state == State.Feed || state == State.Grow) && (damageInFeed += result.damageDealt) >= interruptDamage)
             {
                 Play(hurtSound);
                 Talk("interrumpe");
@@ -315,7 +325,7 @@ namespace HealingKnight.Gameplay.Enemies
                 BeginPhase(2);
                 DialogueEvents.Raise(health, "fase2");
             }
-            if (phase == 3 && chain.Count > minSegments && Time.time >= nextShed)
+            if (phase == 3 && chain.Count > Mathf.Max(minSegments, frenzySegments) && Time.time >= nextShed)
             {
                 nextShed = Time.time + .14f;
                 Remove(chain[chain.Count - 1], false);
@@ -334,7 +344,7 @@ namespace HealingKnight.Gameplay.Enemies
             float side = Position.x < Target.x ? -1f : 1f;
             float flank = side * (crossPlayer ? -3.5f : 2.5f);
             goal = Clamp(new Vector2(Target.x + flank, floor + (crossPlayer ? 1.65f : .25f)));
-            Set(State.Roam, decisionTime, phase == 3 ? "EnragedIdle" : "Move");
+            Set(State.Roam, decisionTime / Agility, phase == 3 ? "EnragedIdle" : "Move");
         }
 
         private void FinishRain()
@@ -351,7 +361,23 @@ namespace HealingKnight.Gameplay.Enemies
                 Wind();
                 return;
             }
-            Set(State.Recover,recovery,"Recover");
+            AfterAttack();
+        }
+
+        /// <summary>
+        /// Al terminar un ataque: tras varios seguidos se cansa un momento (aturdida: recibe más daño), como el Bezoar;
+        /// si no, se recupera (más rápido entre más ágil).
+        /// </summary>
+        private void AfterAttack(string clip = "Recover", float scale = 1f)
+        {
+            int restEvery = phase == 1 ? 4 : phase == 2 ? 5 : 6;
+            if (++attacksSinceRest >= restEvery)
+            {
+                attacksSinceRest = 0;
+                Talk("aturdida");
+                Set(State.Stunned, stunTime * (phase == 1 ? .8f : .6f), "Hurt");
+            }
+            else Set(State.Recover, recovery * scale / Agility, clip);
         }
 
         private void Choose()
@@ -363,16 +389,18 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 Attack option = (Attack)i;
                 if (ready[i] > Time.time) continue;
-                if (option == Attack.Coil && (phase != 2 || right-left < 6 || ceiling-floor < 3 || chain.Count < 8)) continue;
-                if (option == Attack.Grow && (phase != 2 || grows >= maxRegenerations || chain.Count >= initialSegments || Time.time < nextGrow)) continue;
+                if (option == Attack.Coil && (phase == 1 || right-left < 6 || ceiling-floor < 3 || chain.Count < 6)) continue;
+                if (option == Attack.Grow && (phase == 3 || grows >= maxRegenerations || chain.Count >= initialSegments || Time.time < nextGrow)) continue;
                 if (option == Attack.Rain && (phase != 2 || !CanShed() || Free(loose) == null)) continue;
-                if (option == Attack.Whip && (chain.Count < 4 || phase == 3)) continue;
+                if (option == Attack.Whip && chain.Count < 4) continue;
                 if (option == Attack.Anchor && phase == 3) continue;
                 float score = Random.value + (option == last ? -.8f : 0);
                 if ((pendingPatterns & Flag(option)) != 0) score += 3;
                 if (option == Attack.Rain && (pendingPatterns & Flag(Attack.Rain)) != 0) score += 2;
                 if (option == Attack.Bite && distance < reach) score += .35f;
                 if (option == Attack.Charge && distance > reach) score += .35f;
+                // Desde la fase 2 prefiere los latigazos y enredarse.
+                if (phase >= 2 && (option == Attack.Whip || option == Attack.Coil)) score += .6f;
                 if (score > best) { best = score; choice = option; }
             }
             if (best < 0) { Roam(); return; }
@@ -396,6 +424,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case Attack.Grow:
                     grows++;
                     grown = 0;
+                    damageInFeed = 0;   // si le pegas fuerte mientras se regenera, la interrumpes
                     nextGrow = Time.time + regrowCooldown;
                     Set(State.Grow, 1.65f, "Regenerate");
                     Talk("regenera"); Play(growSound); Fx("Growth", neck.transform.position, Position, 1, 1.3f);
@@ -407,7 +436,7 @@ namespace HealingKnight.Gameplay.Enemies
                     cooldown = shedCooldown;
                     break;
                 case Attack.Coil:
-                    radius = Mathf.Min(2.7f, (ceiling-floor)*.48f, (right-left)*.32f);
+                    radius = Mathf.Min(2.7f, (ceiling-floor)*.48f, (right-left)*.32f) * (chain.Count < 10 ? .8f : 1f);
                     center = new Vector2(Mathf.Clamp(Target.x,left+radius,right-radius),Mathf.Clamp(Target.y,floor+radius,ceiling-radius));
                     Set(State.Coil, coilTime, "Move");
                     cooldown = coilCooldown;
@@ -418,7 +447,7 @@ namespace HealingKnight.Gameplay.Enemies
                     cooldown = attack == Attack.Bite ? biteCooldown : attack == Attack.Charge ? chargeCooldown : whipCooldown;
                     break;
             }
-            ready[(int)choice] = Time.time + Mathf.Max(.2f,cooldown);
+            ready[(int)choice] = Time.time + Mathf.Max(.2f,cooldown / Agility);
         }
 
         private void Wind()
@@ -432,7 +461,7 @@ namespace HealingKnight.Gameplay.Enemies
                 goal = Clamp(Vector2.MoveTowards(start, Target + Vector2.right * (side * 2.8f), range));
             }
             if (attack == Attack.Whip) goal = Clamp(Vector2.MoveTowards(chain[chain.Count-1].transform.position, Target, reach));
-            Set(State.Wind, windup * (phase == 3 ? .65f : 1f), "BiteWindup");
+            Set(State.Wind, windup * (phase == 3 ? .65f : 1f) * (combination > 0 ? .6f : 1f) / Agility, "BiteWindup");
             if (attack == Attack.Bite) Talk("muerde");
         }
 
@@ -495,6 +524,13 @@ namespace HealingKnight.Gameplay.Enemies
                         if (Progress >= .24f && Progress <= .82f) Contact(Position,.82f,biteDamage);
                     }
                     if (Progress < 1) break;
+                    // Latigazos encadenados: uno en la fase 1, dos en la 2, tres en la 3.
+                    if (attack == Attack.Whip && chain.Count >= 4 && combination < phase - 1)
+                    {
+                        combination++;
+                        Wind();
+                        break;
+                    }
                     if (phase == 3 && attack == Attack.Bite && combination++ == 0 && Random.value < .55f) Wind();
                     else if (phase == 3 && attack == Attack.Bite && combination > 1 &&
                         Vector2.Distance(Position, Target) > 1.8f)
@@ -502,7 +538,7 @@ namespace HealingKnight.Gameplay.Enemies
                         Talk("aturdida");
                         Set(State.Stunned, stunTime, "Hurt");
                     }
-                    else Set(State.Recover, recovery, "Recover");
+                    else AfterAttack();
                     break;
                 case State.Anchor:
                     Approach(goal,Speed,dt);
@@ -535,20 +571,37 @@ namespace HealingKnight.Gameplay.Enemies
                         Fx("Nutrients", Clamp(Position+Random.insideUnitCircle*2.5f),Position,.65f,.9f);
                     if (Progress < 1) break;
                     health.Heal(Mathf.Clamp((phaseTwo-health.Health01)*health.Data.maxHealth,0,feedHeal));
-                    Set(State.Recover,recovery,"Detach");
+                    AfterAttack("Detach");
                     break;
                 case State.Grow:
                     int due = Mathf.FloorToInt(Progress * regrowCount);
                     while (grown < due && chain.Count < Mathf.Min(initialSegments,pieces.Length))
-                    { AddPiece(true); grown++; }
-                    if (Progress >= 1) Set(State.Recover,recovery,"Recover");
+                    {
+                        AddPiece(true);
+                        grown++;
+                        // Cada anillo nuevo le regresa vida (sin pasarse de la fase en la que va).
+                        float cap = phase == 1 ? 1f : phaseTwo;
+                        float heal = Mathf.Min(health.Data.maxHealth * growHeal, (cap - health.Health01) * health.Data.maxHealth);
+                        if (heal > 0) { health.Heal(heal); Fx("Nutrients", Position, Position, .55f, 1.1f); }
+                    }
+                    if (Progress >= 1) AfterAttack();
                     break;
                 case State.Coil:
                     float angle = Mathf.Lerp(-48,225,Progress) * Mathf.Deg2Rad;
-                    Vector2 point = center + new Vector2(Mathf.Cos(angle),Mathf.Sin(angle)) * Mathf.Lerp(radius,radius*.7f,Progress);
+                    Vector2 point = center + new Vector2(Mathf.Cos(angle),Mathf.Sin(angle)) * Mathf.Lerp(radius,radius*.55f,Progress);
                     Approach(point,Speed*2.4f,dt);
                     if (Progress >= 1 || (Progress > .4f && Vector2.Distance(Target,center) > radius+.5f))
-                        Set(State.Recover,recovery*1.4f,"Recover");
+                    {
+                        // Te enredó: si sigues adentro, aprieta y te muerde (en la fase 3, mordidas dobles).
+                        if (Vector2.Distance(Target, center) <= radius + .3f)
+                        {
+                            Talk("muerde");
+                            last = attack = Attack.Bite;
+                            combination = phase == 3 ? 0 : 1;
+                            Wind();
+                        }
+                        else AfterAttack("Recover", 1.4f);
+                    }
                     break;
                 case State.Rain:
                     if (Progress >= 1) FinishRain();
