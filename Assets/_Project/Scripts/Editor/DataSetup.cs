@@ -303,7 +303,7 @@ namespace HealingKnight.EditorTools
                 e.threat = ThreatType.Bacteria;
                 e.biologia = "Bola de comida (o pelo, o chicle) que no se digiere y se queda atorada; puede tapar la salida del " +
                     "estómago. Este está lleno de H. pylori: el antibiótico lo deshace.";
-                e.maxHealth = 1200f;   // era 420: con el disparo constante se vencía en segundos
+                e.maxHealth = 960f;    // era 420: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.6f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 6;
                 e.tint = new Color(0.78f, 0.55f, 0.32f);
