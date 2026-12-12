@@ -28,6 +28,20 @@ namespace HealingKnight.Gameplay.Player
         private float cooldown;
 
         public int Count => count;
+
+        /// <summary>Cuántas bombas caben: pocas en los primeros sistemas y van subiendo hasta el máximo en el final.</summary>
+        public int Max
+        {
+            get
+            {
+                PlayerConfig c = controller.Config;
+                var catalog = HealingKnight.Core.Flow.GameSession.Catalog;
+                var system = HealingKnight.Core.Flow.GameSession.CurrentSystem;
+                int index = catalog != null && system != null ? catalog.systems.IndexOf(system) : -1;
+                if (index < 0 || c.maxBombsBySystem == null || c.maxBombsBySystem.Length == 0) return c.maxBombs;
+                return Mathf.Clamp(c.maxBombsBySystem[Mathf.Min(index, c.maxBombsBySystem.Length - 1)], 1, c.maxBombs);
+            }
+        }
         public bool Ready => cooldown <= 0f && (count > 0 || (PracticeGate.Active != null && PracticeGate.Active.SuppliesBombs));
         /// <summary>Barra de la siguiente bomba (0..1).</summary>
         public float Charge01 => charge;
@@ -68,8 +82,7 @@ namespace HealingKnight.Gameplay.Player
         public void AddCharge(float amount)
         {
             if (amount <= 0f) return;
-            PlayerConfig c = controller.Config;
-            if (count >= c.maxBombs)
+            if (count >= Max)
             {
                 charge = 1f; // barra llena esperando a que gastes una
                 ChargeChanged?.Invoke(charge);
@@ -77,12 +90,12 @@ namespace HealingKnight.Gameplay.Player
             }
 
             charge += amount;
-            while (charge >= 1f && count < c.maxBombs)
+            while (charge >= 1f && count < Max)
             {
                 charge -= 1f;
                 Add(1);
             }
-            if (count >= c.maxBombs) charge = Mathf.Min(charge, 1f);
+            if (count >= Max) charge = Mathf.Min(charge, 1f);
             ChargeChanged?.Invoke(charge);
         }
 
@@ -102,14 +115,14 @@ namespace HealingKnight.Gameplay.Player
         /// <summary>Al empezar o reaparecer: al menos las bombas iniciales (no te quita las que ganaste).</summary>
         public void Refill()
         {
-            count = Mathf.Max(count, controller.Config.bombsPerLevel);
+            count = Mathf.Max(count, Mathf.Min(controller.Config.bombsPerLevel, Max));
             CountChanged?.Invoke(count);
             ChargeChanged?.Invoke(charge);
         }
 
         public void Add(int amount)
         {
-            count = Mathf.Min(count + amount, controller.Config.maxBombs);
+            count = Mathf.Min(count + amount, Max);
             CountChanged?.Invoke(count);
         }
 
@@ -158,7 +171,7 @@ namespace HealingKnight.Gameplay.Player
             count--;
             CountChanged?.Invoke(count);
             // Si la barra estaba llena esperando lugar, ahora sí se convierte en bomba.
-            if (charge >= 1f && count < controller.Config.maxBombs) { charge = 0f; Add(1); ChargeChanged?.Invoke(charge); }
+            if (charge >= 1f && count < Max) { charge = 0f; Add(1); ChargeChanged?.Invoke(charge); }
         }
     }
 }

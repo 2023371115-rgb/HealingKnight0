@@ -88,7 +88,10 @@ namespace HealingKnight.Gameplay.Player
         [Header("Bomba de medicamento (granada)")]
         [Tooltip("Bombas al empezar el nivel o al reaparecer.")]
         public int bombsPerLevel = 5;
+        [Tooltip("Máximo de bombas en el nivel final (y si el nivel no pertenece a ningún sistema).")]
         public int maxBombs = 10;
+        [Tooltip("Máximo de bombas en cada sistema, en el orden del catálogo (Digestivo, Respiratorio, Nervioso, Circulatorio). Va subiendo hasta llegar a maxBombs en el final.")]
+        public int[] maxBombsBySystem = { 5, 6, 7, 8 };
         [Tooltip("Carga de bomba por punto de daño EFECTIVO hecho (como las cartas de Cuphead). 1/150 = una bomba cada 150 de daño.")]
         public float bombChargePerDamage = 1f / 150f;
         [Tooltip("Carga extra por cada parry con el escudo.")]
