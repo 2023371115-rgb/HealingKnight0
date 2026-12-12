@@ -116,7 +116,7 @@ namespace HealingKnight.Gameplay.Enemies
         private int RestEvery => Phase == 3 ? 4 : Phase == 2 ? 5 : 3;
         private float RestTime => Phase == 3 ? 1.3f : Phase == 2 ? 0.9f : 1.6f;
         private float IdleTime => Phase == 3 ? 0.45f : Phase == 2 ? 0.3f : 0.6f;
-        private int attacksSinceRest, slamChain, volleysLeft, lastPhase = 1;
+        private int attacksSinceRest, slamChain, volleysLeft, lastPhase = 1, landings;
         private float jumpTime = 1.28f, jumpPower = 1f;
         private Vector2 Center => (Vector2)transform.position + Vector2.up * radius;
 
@@ -402,8 +402,10 @@ namespace HealingKnight.Gameplay.Enemies
             if (Phase == 2) Rumble(0.7f, 0.55f);
             else Shake(Phase == 3 ? 0.2f : 0.35f, 0.4f);
             Sfx.EffectAt("Lombriz_Retumbo", Center, 1f);
-            // Suelta H. pylori (las que lo mantienen pegado).
-            if (minionPrefab != null && minions.Count < maxMinionsAlive)
+            // Suelta H. pylori (las que lo mantienen pegado), pero solo cada DOS caídas: si no, se llena la pantalla.
+            minions.RemoveAll(m => m == null || !m.IsAlive);
+            landings++;
+            if (minionPrefab != null && landings % 2 == 0 && minions.Count < maxMinionsAlive)
             {
                 for (int i = 0; i < 2 && minions.Count < maxMinionsAlive; i++)
                 {
