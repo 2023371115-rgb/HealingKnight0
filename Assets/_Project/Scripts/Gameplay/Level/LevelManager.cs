@@ -191,6 +191,30 @@ namespace HealingKnight.Gameplay.Level
         /// <summary>Punto de reaparición nuevo (por ejemplo, la placa de Peyer). Solo avanza, nunca regresa.</summary>
         public void SetCheckpoint(float x) => checkpointX = Mathf.Max(checkpointX, x);
 
+        /// <summary>Lista de arenas del nivel (para la Sala de jefes).</summary>
+        public IReadOnlyList<ArenaZone> Arenas => arenas;
+
+        /// <summary>
+        /// Solo para pruebas (Sala de jefes): lleva al jugador a esa X, saltándose las arenas anteriores, y deja ahí el
+        /// punto de regreso. 'floorY' es la altura de referencia para buscar piso (NaN = en el aire: la nave).
+        /// </summary>
+        public void DebugJumpTo(float x, float floorY, ArenaZone keep = null)
+        {
+            PlayerController player = PlayerController.Current;
+            if (player == null) return;
+            foreach (ArenaZone a in arenas)
+                if (a != null && a != keep && a.triggerX < x + 1f) a.DebugSkip();
+            checkpointX = x;
+            Vector2 at;
+            if (float.IsNaN(floorY)) at = new Vector2(x, player.Position.y);
+            else
+            {
+                lastSafeY = floorY;
+                at = RespawnPoint(x);
+            }
+            player.Respawn(at);
+        }
+
         private void OnArenaCleared(ArenaZone arena)
         {
             checkpointX = Mathf.Max(checkpointX, arena.rightBound - 2f);

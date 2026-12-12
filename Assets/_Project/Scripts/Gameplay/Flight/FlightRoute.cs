@@ -462,6 +462,28 @@ namespace HealingKnight.Gameplay.Flight
         /// Reaparecer: la pantalla regresa a donde quedó el jugador (el punto de guardado), se borran los enemigos y
         /// balas que había y se rearman las oleadas de adelante. Antes de la bifurcación se puede volver a escoger.
         /// </summary>
+        /// <summary>
+        /// Solo para pruebas (Sala de jefes): deja la ruta lista para saltar hasta 'target' (ya despegada y, si el
+        /// punto está pasando la bifurcación, en la rama que lo contiene). Luego hay que reaparecer al jugador ahí.
+        /// </summary>
+        public void DebugPrepareSkip(Vector2 target)
+        {
+            launched = true;
+            clock = Mathf.Max(clock, launchDelay);
+            if (!HasFork || target.x <= forkTip.x) { if (branch != 0) Build(0); return; }
+            int best = 1;
+            float bestGap = float.MaxValue;
+            for (int b = 1; b <= 2; b++)
+            {
+                Vector2[] extra = b == 1 ? upperPath : lowerPath;
+                if (extra == null || extra.Length == 0 || target.x > extra[extra.Length - 1].x) continue;
+                Build(b);
+                float gap = Mathf.Abs(CenterYAt(target.x) - target.y);
+                if (gap < bestGap) { bestGap = gap; best = b; }
+            }
+            Build(best);
+        }
+
         private void OnRespawned(Vector2 at)
         {
             if (HasFork && branch != 0 && at.x < forkTip.x - 4f) Build(0);

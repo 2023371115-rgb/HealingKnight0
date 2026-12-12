@@ -205,6 +205,12 @@ namespace HealingKnight.Gameplay.Level
         }
 
         /// <summary>Al morir el jugador: se borran los enemigos y la arena vuelve a empezar.</summary>
+        /// <summary>Solo para pruebas (Sala de jefes): la da por superada sin pelearla.</summary>
+        public void DebugSkip()
+        {
+            if (status == Status.Waiting) status = Status.Cleared;
+        }
+
         public void ResetArena()
         {
             foreach (EnemyHealth e in alive)
