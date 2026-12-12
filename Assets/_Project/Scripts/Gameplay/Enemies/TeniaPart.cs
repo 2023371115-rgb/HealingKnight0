@@ -56,6 +56,7 @@ namespace HealingKnight.Gameplay.Enemies
         public HitResult ApplyDamage(DamageInfo hit)
         {
             if (!IsAlive || hit.sourceTeam == Team.Enemy) return HitResult.Ignored;
+            if (!owner.FirstHitOfAttack(hit)) return HitResult.Ignored;
             EnemyData data = owner.SegmentData;
             var table = owner.Vital.Table;
             var effectiveness = Effectiveness.Effective;

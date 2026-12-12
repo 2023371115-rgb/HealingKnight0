@@ -31,6 +31,9 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>Si es true, ignora todo el daño (jefe bajo tierra, por ejemplo). Las cápsulas lo atraviesan.</summary>
         public bool Invulnerable { get; set; }
 
+        /// <summary>Filtro opcional: si devuelve false, el golpe se ignora (la Tenia lo usa para no recibir el mismo golpe dos veces).</summary>
+        public Func<DamageInfo, bool> Accepts { get; set; }
+
         /// <summary>Encerrado (espora, granuloma): todo rebota en gris como si fuera ineficaz.</summary>
         public bool Shelled { get; set; }
 
@@ -130,6 +133,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (info.sourceTeam == Team.Player) Deflected?.Invoke(info);
                 return HitResult.Ignored;
             }
+            if (Accepts != null && !Accepts(info)) return HitResult.Ignored;
 
             Effectiveness effectiveness = Effectiveness.Effective;
             float amount = info.amount;

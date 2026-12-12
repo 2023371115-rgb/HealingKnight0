@@ -164,6 +164,7 @@ namespace HealingKnight.Gameplay.Enemies
             animator.runtimeAnimatorController = art.controller;
             health.SetFlashRenderers(headRenderer);
             health.DamageScale = IncomingScale;
+            health.Accepts = FirstHitOfAttack;
             health.DeathAnimTime = 2;
             neck = View("Cuello vital", 64);
             tip = View("Extremo posterior", 0);
@@ -229,6 +230,21 @@ namespace HealingKnight.Gameplay.Enemies
                 Talk("interrumpe");
                 Set(State.Stunned, stunTime, "Hurt");
             }
+        }
+
+        // Un mismo ataque (un cuchillazo, una explosión, una cápsula) le pega a la Tenia UNA sola vez en todo el cuerpo.
+        // Si no, al enrollarse o al alimentarse (cabeza y anillos encimados) cada golpe contaba por cada pieza.
+        private int gateFrame = -1;
+        private readonly List<Vector3> gateHits = new List<Vector3>(8);
+        internal bool FirstHitOfAttack(DamageInfo hit)
+        {
+            if (hit.sourceTeam != Team.Player) return true;
+            if (gateFrame != Time.frameCount) { gateFrame = Time.frameCount; gateHits.Clear(); }
+            var key = new Vector3(hit.sourcePosition.x, hit.sourcePosition.y, (int)hit.kind + (hit.fromBomb ? 100 : 0));
+            for (int i = 0; i < gateHits.Count; i++)
+                if ((gateHits[i] - key).sqrMagnitude < .000001f) return false;
+            gateHits.Add(key);
+            return true;
         }
 
         private float IncomingScale(DamageInfo hit) => state == State.Stunned ? 1.35f : 1f;
