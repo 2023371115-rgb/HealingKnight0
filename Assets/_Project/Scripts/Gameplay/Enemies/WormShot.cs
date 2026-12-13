@@ -29,8 +29,10 @@ namespace HealingKnight.Gameplay.Enemies
             s.acid = true;
             s.gravity = 16f;
             s.floorY = floorY;
+            Sprite[] flying = WormArt.Frames("Acido_Vuelo");
             Sprite drawing = CodeSprites.ResourceArt("LombrizFinal/Acido");
-            if (drawing != null) CodeSprites.AddArt(s.art, drawing, 0.75f, 40, Vector2.zero, "Ácido");
+            if (flying != null) WormArt.Animate(CodeSprites.AddArt(s.art, flying[0], 0.85f, 40, Vector2.zero, "Ácido"), "Acido_Vuelo", 12f);
+            else if (drawing != null) CodeSprites.AddArt(s.art, drawing, 0.75f, 40, Vector2.zero, "Ácido");
             else
             {
                 CodeSprites.Add(s.art, CodeSprites.Circle, new Color(0.18f, 0.35f, 0.08f, 1f), 39, Vector2.zero, new Vector2(0.62f, 0.62f), "Contorno");
@@ -45,8 +47,15 @@ namespace HealingKnight.Gameplay.Enemies
             WormShot s = Make("Taladro de la cola", from, velocity, damage, 0.28f);
             s.gravity = 3f;
             s.spin = 900f;
+            Sprite[] spinning = WormArt.Frames("Taladro");
             Sprite drawing = CodeSprites.ResourceArt("LombrizFinal/Taladro");
-            if (drawing != null) CodeSprites.AddArt(s.art, drawing, 0.95f, 40, Vector2.zero, "Taladro");
+            if (spinning != null)
+            {
+                // Taladro animado: gira con sus propios cuadros (sin aplastarlo por código).
+                WormArt.Animate(CodeSprites.AddArt(s.art, spinning[0], 0.95f, 40, Vector2.zero, "Taladro"), "Taladro", 18f);
+                s.spin = 0f;
+            }
+            else if (drawing != null) CodeSprites.AddArt(s.art, drawing, 0.95f, 40, Vector2.zero, "Taladro");
             else
             {
                 CodeSprites.Add(s.art, CodeSprites.Capsule, new Color(0.35f, 0.15f, 0.12f, 1f), 39, Vector2.zero, new Vector2(1.0f, 0.42f), "Contorno");
@@ -80,6 +89,8 @@ namespace HealingKnight.Gameplay.Enemies
 
             private void Start()
             {
+                // La grieta se abre en el piso durante el aviso (si hay cuadros).
+                WormArt.Play("Grieta", transform.position, 1.9f, warn, 21, life: warn + 0.9f);
                 Sprite moundArt = WormArt.One("Monticulo_Agrietado");
                 tailFrames = WormArt.Frames("Cola");
                 if (moundArt != null)
@@ -205,7 +216,10 @@ namespace HealingKnight.Gameplay.Enemies
             if (acid && landed)
             {
                 FirePatch.Spawn(at, 1.5f, 2.6f, damage * 0.35f, AcidColor);
-                WormArt.Pop("Charco", at + Vector2.down * 0.05f, 1.7f, 2.6f, 44);
+                // Salpica al caer y queda el charco burbujeando (animados si hay cuadros; si no, el dibujo fijo).
+                WormArt.Play("Acido_Impacto", at, 1.6f, 0.35f, 45);
+                if (!WormArt.Play("Charco", at + Vector2.down * 0.05f, 1.7f, 2.6f, 44, loop: true, life: 2.6f, fps: 8f))
+                    WormArt.Pop("Charco", at + Vector2.down * 0.05f, 1.7f, 2.6f, 44);
             }
             Effects.ParticleFX.Hit(at, acid ? AcidColor : new Color(0.95f, 0.62f, 0.52f));
             Destroy(gameObject);

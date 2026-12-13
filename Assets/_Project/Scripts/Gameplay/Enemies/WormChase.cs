@@ -371,6 +371,8 @@ namespace HealingKnight.Gameplay.Enemies
             lastEmergence = pointIndex == Points - 1;
             state = State.Warn;
             timer = warnTime;
+            // El piso se agrieta donde va a salir (si hay cuadros de la grieta).
+            WormArt.Play("Grieta", new Vector2(centerX - emergeLength * 0.5f + 0.6f, floorY), 2.1f * sizeScale, warnTime, 21, life: warnTime + 1.2f);
             Sfx.EffectAt("Lombriz_Retumbo", new Vector2(centerX, floorY), 0.7f);
         }
 

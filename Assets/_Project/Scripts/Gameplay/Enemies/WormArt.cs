@@ -63,6 +63,69 @@ namespace HealingKnight.Gameplay.Enemies
             go.AddComponent<Fader>().Setup(sr, life, rise);
         }
 
+        /// <summary>
+        /// Efecto ANIMADO que aparece, corre sus cuadros 'prefix_01..' y se va solo. Con loop = false los cuadros se
+        /// reparten en 'duration' (por ejemplo, la grieta se abre justo en el tiempo del aviso) y se queda en el último
+        /// hasta 'life'; con loop = true los repite a 'fps'. Devuelve false si no hay dibujos (para usar otro aviso).
+        /// </summary>
+        public static bool Play(string prefix, Vector2 at, float width, float duration, int order = 25,
+                                bool loop = false, float life = -1f, float fps = 12f, bool bottom = true)
+        {
+            Sprite[] frames = Frames(prefix);
+            if (frames == null) return false;
+            var go = new GameObject(prefix);
+            go.transform.position = at;
+            SpriteRenderer sr = CodeSprites.AddArt(go.transform, frames[0], width, order, Vector2.zero, prefix);
+            if (bottom) sr.transform.localPosition = new Vector3(0f, sr.bounds.size.y * 0.5f, 0f);
+            go.AddComponent<EffectPlayer>().Setup(sr, frames, duration, loop, life < 0f ? duration : life, fps);
+            return true;
+        }
+
+        /// <summary>Hace que un dibujo ya puesto (un disparo) repita sus cuadros. False si no hay cuadros.</summary>
+        public static bool Animate(SpriteRenderer target, string prefix, float fps)
+        {
+            Sprite[] frames = Frames(prefix);
+            if (target == null || frames == null) return false;
+            target.sprite = frames[0];
+            target.gameObject.AddComponent<Looper>().Setup(target, frames, fps);
+            return true;
+        }
+
+        private class Looper : MonoBehaviour
+        {
+            private SpriteRenderer sr;
+            private Sprite[] frames;
+            private float fps, t;
+            public void Setup(SpriteRenderer r, Sprite[] f, float speed) { sr = r; frames = f; fps = speed; }
+            private void Update()
+            {
+                t += Time.deltaTime;
+                if (sr != null) sr.sprite = frames[Mathf.FloorToInt(t * fps) % frames.Length];
+            }
+        }
+
+        private class EffectPlayer : MonoBehaviour
+        {
+            private SpriteRenderer sr;
+            private Sprite[] frames;
+            private float duration, life, fps, age;
+            private bool loop;
+
+            public void Setup(SpriteRenderer r, Sprite[] f, float d, bool l, float lifetime, float speed)
+            {
+                sr = r; frames = f; duration = Mathf.Max(0.01f, d); loop = l; life = Mathf.Max(lifetime, 0.05f); fps = speed;
+            }
+
+            private void Update()
+            {
+                age += Time.deltaTime;
+                if (age >= life) { Destroy(gameObject); return; }
+                if (sr == null) return;
+                sr.sprite = loop ? frames[Mathf.FloorToInt(age * fps) % frames.Length] : At(frames, age / duration);
+                Color c = sr.color; c.a = Mathf.Clamp01((life - age) / 0.3f); sr.color = c;
+            }
+        }
+
         private class Fader : MonoBehaviour
         {
             private SpriteRenderer sr;

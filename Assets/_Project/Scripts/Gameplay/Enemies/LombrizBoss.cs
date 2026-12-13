@@ -346,6 +346,10 @@ namespace HealingKnight.Gameplay.Enemies
                 ? attack == Attack.Bite ? 1.05f : attack == Attack.TailSweep ? 0.95f : 0.85f
                 : telegraphTime / Mathf.Lerp(1f, SpeedMultiplier, 0.5f);
 
+            // El piso se agrieta donde va a salir (la mordida, la embestida y el salto; si hay cuadros de la grieta).
+            if (attack != Attack.TailSweep)
+                WormArt.Play("Grieta", new Vector2(startX, floorY), 2.2f * sizeScale, timer, 21, life: timer + 1f);
+
             if (!redesignedEncounter) return;
             if (attack == Attack.TailSweep)
             {
