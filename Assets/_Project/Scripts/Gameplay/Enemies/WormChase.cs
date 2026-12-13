@@ -22,8 +22,10 @@ namespace HealingKnight.Gameplay.Enemies
     /// Este objeto es la CABEZA (tiene la vida y el Hurtbox); el cuerpo y el montículo se sueltan al empezar.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
-    public class WormChase : MonoBehaviour
+    public class WormChase : MonoBehaviour, IBossPortrait
     {
+        /// <summary>Cara para la barra de vida y los diálogos (con el arte nuevo).</summary>
+        public Sprite Portrait => v2 ? WormArt.One("Retrato") : null;
         [SerializeField] private string bossName = "Lombriz";
         [SerializeField] private float startX = 160f;
         [Tooltip("Lugares (X) donde puede salir; el último es la válvula ileocecal, por donde se escapa.")]
@@ -47,6 +49,13 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField, Range(0f, 1f)] private float drillChance = 0.55f;
         [SerializeField] private int drills = 3;
         [SerializeField] private float drillDamage = 10f;
+
+        [Header("Arte nuevo (LombrizFinalV2)")]
+        [Tooltip("Giro fijo de la cabeza nueva: el dibujo trae el cuello hacia abajo-atrás.")]
+        [SerializeField] private float headTilt = -30f;
+        private bool v2;
+        private Sprite[] v2Idle, v2Acid, v2Tired;
+        private float acidAnim;
         [SerializeField, TextArea] private string startMessage = "¡La lombriz huye hacia el intestino grueso! Pégale cada vez que salga del piso.";
         [SerializeField, TextArea] private string escapeMessage = "Se escapó por la válvula ileocecal... Te espera en el intestino grueso.";
 
@@ -145,6 +154,7 @@ namespace HealingKnight.Gameplay.Enemies
                 }
             }
             if (mound != null) mound.transform.SetParent(transform.parent, true);
+            LoadV2();
             Hide();
         }
 
@@ -183,9 +193,11 @@ namespace HealingKnight.Gameplay.Enemies
                         state = State.Emerge;
                         timer = 0f;
                         spat = false;
+                        acidAnim = 0f;
                         trail.Clear();
                         Sfx.EffectAt("Lombriz_Sale", new Vector2(centerX, floorY), 0.9f);
                         Shake(0.15f, 0.3f);
+                        WormArt.Pop("Impacto", new Vector2(centerX - emergeLength * 0.5f, floorY), 2f * sizeScale, 0.45f, 26, 0.6f);
                     }
                     break;
 
@@ -208,15 +220,29 @@ namespace HealingKnight.Gameplay.Enemies
                     if (headArt != null)
                     {
                         hurtTimer -= dt;
-                        Sprite face = hurtTimer > 0f && headHurt != null ? headHurt : (u < 0.45f && headRoar != null ? headRoar : headOut);
+                        Sprite face;
+                        if (v2)
+                        {
+                            // Herida: entrecierra los ojos. Escupiendo: su animación de ácido. Saliendo: ruge con la boca abierta.
+                            if (hurtTimer > 0f) face = WormArt.At(v2Tired, 0.55f);
+                            else if (acidAnim > 0f) face = WormArt.At(v2Acid, 1f - acidAnim / 0.9f);
+                            else if (u < 0.5f) face = WormArt.Loop(v2Idle, 0.34f, 0.84f, 10f * v2Idle.Length / 6f, Time.time);
+                            else face = WormArt.At(v2Idle, 0.95f);
+                        }
+                        else face = hurtTimer > 0f && headHurt != null ? headHurt : (u < 0.45f && headRoar != null ? headRoar : headOut);
                         if (face != null && headArt.sprite != face) headArt.sprite = face;
                     }
                     if (mound != null && u > 0.15f) mound.enabled = false;
-                    // En lo alto del brinco te escupe ácido.
-                    if (!spat && u >= 0.45f && alive && acidDrops > 0)
+                    // Subiendo, se le inflan los cachetes; en lo alto del brinco te escupe ácido (cuando abre la boca).
+                    if (!spat && acidAnim <= 0f && u >= 0.25f && alive && acidDrops > 0) acidAnim = 0.9f;
+                    if (acidAnim > 0f)
                     {
-                        spat = true;
-                        WormShot.SpitAt(transform.position, acidDrops, acidDamage, floorY);
+                        acidAnim -= dt;
+                        if (!spat && acidAnim <= 0.45f)
+                        {
+                            spat = true;
+                            if (alive) WormShot.SpitAt(transform.position, acidDrops, acidDamage, floorY);
+                        }
                     }
                     trail.Insert(0, transform.position);
                     if (trail.Count > 240) trail.RemoveAt(trail.Count - 1);
@@ -227,6 +253,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (u >= 1f && BodyUnderground())
                     {
                         Sfx.EffectAt("Lombriz_Entra", transform.position, 0.8f);
+                        WormArt.Pop("Hoyo", new Vector2(centerX + emergeLength * 0.5f, floorY - 0.15f), 2f * sizeScale, 2f, 15);
                         if (lastEmergence && ReachedTarget()) Escape();
                         else
                         {
@@ -251,6 +278,50 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f && alive) NextEmergence();
                     break;
             }
+        }
+
+        /// <summary>Si está el arte nuevo de la Gran Lombriz, lo usa: cabeza animada, anillos y cola (mismo tamaño que antes).</summary>
+        private void LoadV2()
+        {
+            v2Idle = WormArt.Frames("Cabeza_Idle");
+            v2Acid = WormArt.Frames("Cabeza_Acido");
+            v2Tired = WormArt.Frames("Cabeza_Agotada");
+            Sprite[] tail = WormArt.Frames("Cola");
+            Sprite ring = WormArt.One("Cuerpo_Normal");
+            Sprite crackedMound = WormArt.One("Monticulo_Agrietado");
+            if (headArt == null || headArt.sprite == null || v2Idle == null || v2Acid == null || v2Tired == null || tail == null || ring == null) return;
+
+            // Cabeza: el dibujo nuevo trae cuello, así que se hace un poco más grande que la bola de antes.
+            float oldWidth = headArt.sprite.bounds.size.x;
+            headArt.sprite = v2Idle[0];
+            float k = oldWidth * 1.45f / v2Idle[0].bounds.size.x;
+            headArt.transform.localScale = new Vector3(k, k, 1f);
+            Quaternion tilt = Quaternion.Euler(0f, 0f, headTilt);
+            headArt.transform.localRotation = tilt;
+            float w = v2Idle[0].bounds.size.x * k;
+            headArt.transform.localPosition = tilt * new Vector3(w * 0.22f, w * 0.16f, 0f);
+            headArt.color = Color.white;
+
+            if (segRenderers != null)
+                for (int i = 0; i < segRenderers.Length; i++)
+                {
+                    SpriteRenderer sr = segRenderers[i];
+                    if (sr == null || sr.sprite == null) continue;
+                    bool isTail = i == segRenderers.Length - 1;
+                    Sprite art = isTail ? tail[0] : ring;
+                    float oldHeight = sr.sprite.bounds.size.y * sr.transform.localScale.y;
+                    sr.sprite = art;
+                    sr.color = Color.white;
+                    float s = oldHeight * (isTail ? 1.4f : 1.15f) / art.bounds.size.y;
+                    sr.transform.localScale = new Vector3(s, s, 1f);
+                }
+            if (mound != null && mound.sprite != null && crackedMound != null)
+            {
+                float m = mound.sprite.bounds.size.x * mound.transform.localScale.x / crackedMound.bounds.size.x;
+                mound.sprite = crackedMound;
+                mound.transform.localScale = new Vector3(m, m, 1f);
+            }
+            v2 = true;
         }
 
         private int Points => emergePoints != null ? emergePoints.Length : 0;
@@ -320,7 +391,12 @@ namespace HealingKnight.Gameplay.Enemies
                 Vector2 ahead = i == 0 ? (Vector2)transform.position : (Vector2)segs[i - 1].position;
                 Vector2 d = ahead - p;
                 segs[i].position = p;
-                if (d.sqrMagnitude > 1e-5f) segs[i].rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                if (d.sqrMagnitude > 1e-5f)
+                {
+                    float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                    segs[i].rotation = Quaternion.Euler(0f, 0f, angle);
+                    if (v2 && segRenderers[i] != null) segRenderers[i].flipY = Mathf.Abs(angle) > 90f;   // panza abajo
+                }
                 if (segRenderers[i] != null) segRenderers[i].enabled = p.y > floorY - 0.15f;
             }
         }

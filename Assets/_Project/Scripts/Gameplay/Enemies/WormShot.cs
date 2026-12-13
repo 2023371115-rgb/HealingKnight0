@@ -76,11 +76,25 @@ namespace HealingKnight.Gameplay.Enemies
             private float age;
             private bool fired;
             private SpriteRenderer mound, tail;
+            private Sprite[] tailFrames;
 
             private void Start()
             {
-                mound = CodeSprites.Add(transform, CodeSprites.Circle, new Color(0.62f, 0.32f, 0.28f, 1f), 20, new Vector2(0f, 0.05f), new Vector2(1.4f, 0.45f), "Montículo");
-                tail = CodeSprites.Add(transform, CodeSprites.Capsule, new Color(0.95f, 0.6f, 0.6f, 1f), 19, Vector2.zero, new Vector2(0.5f, 1.4f), "Cola");
+                Sprite moundArt = WormArt.One("Monticulo_Agrietado");
+                tailFrames = WormArt.Frames("Cola");
+                if (moundArt != null)
+                {
+                    mound = CodeSprites.AddArt(transform, moundArt, 1.6f, 20, Vector2.zero, "Montículo");
+                    mound.transform.localPosition = new Vector3(0f, mound.bounds.size.y * 0.35f, 0f);
+                }
+                else mound = CodeSprites.Add(transform, CodeSprites.Circle, new Color(0.62f, 0.32f, 0.28f, 1f), 20, new Vector2(0f, 0.05f), new Vector2(1.4f, 0.45f), "Montículo");
+                if (tailFrames != null)
+                {
+                    // La cola del dibujo apunta a la IZQUIERDA: girada -90° apunta hacia arriba, saliendo del piso.
+                    tail = CodeSprites.AddArt(transform, tailFrames[0], 2.3f, 19, Vector2.zero, "Cola");
+                    tail.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+                }
+                else tail = CodeSprites.Add(transform, CodeSprites.Capsule, new Color(0.95f, 0.6f, 0.6f, 1f), 19, Vector2.zero, new Vector2(0.5f, 1.4f), "Cola");
                 tail.enabled = false;
                 Audio.Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.6f);
             }
@@ -90,16 +104,22 @@ namespace HealingKnight.Gameplay.Enemies
                 age += Time.deltaTime;
                 if (!fired)
                 {
-                    mound.transform.localPosition = new Vector3(Mathf.Sin(Time.time * 45f) * 0.07f, 0.05f, 0f);
+                    Vector3 m = mound.transform.localPosition;
+                    mound.transform.localPosition = new Vector3(Mathf.Sin(Time.time * 45f) * 0.07f, m.y, 0f);
+                    // La cola asoma un poquito antes de disparar.
+                    if (age >= warn * 0.5f && tailFrames != null) { tail.enabled = true; tail.sprite = tailFrames[0]; }
+                    float pre = Mathf.Clamp01((age - warn * 0.5f) / (warn * 0.5f));
+                    tail.transform.localPosition = new Vector3(0f, -0.6f + pre * 0.8f, 0f);
                     if (age < warn) return;
                     fired = true;
                     tail.enabled = true;
                     Fire();
                 }
-                // La cola sale, dispara y se vuelve a meter.
+                // La cola se abre (taladro), dispara y se vuelve a meter.
                 float k = Mathf.Clamp01((age - warn) / 0.7f);
-                float up = Mathf.Sin(k * Mathf.PI);
-                tail.transform.localPosition = new Vector3(0f, -0.3f + up * 0.9f, 0f);
+                float up = Mathf.Sin(Mathf.Lerp(0.5f, 1f, k) * Mathf.PI);
+                tail.transform.localPosition = new Vector3(0f, -0.6f + 0.8f + up * 0.4f - k * 0.6f, 0f);
+                if (tailFrames != null) tail.sprite = WormArt.At(tailFrames, 0.67f + k * 0.33f);   // cuadros de "abre la punta" y "dispara"
                 if (k >= 1f) Destroy(gameObject);
             }
 
@@ -182,7 +202,11 @@ namespace HealingKnight.Gameplay.Enemies
         {
             done = true;
             // El ácido deja un charco que quema mientras estés encima.
-            if (acid && landed) FirePatch.Spawn(at, 1.5f, 2.6f, damage * 0.35f, AcidColor);
+            if (acid && landed)
+            {
+                FirePatch.Spawn(at, 1.5f, 2.6f, damage * 0.35f, AcidColor);
+                WormArt.Pop("Charco", at + Vector2.down * 0.05f, 1.7f, 2.6f, 44);
+            }
             Effects.ParticleFX.Hit(at, acid ? AcidColor : new Color(0.95f, 0.62f, 0.52f));
             Destroy(gameObject);
         }

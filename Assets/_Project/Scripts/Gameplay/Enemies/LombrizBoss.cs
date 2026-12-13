@@ -368,6 +368,8 @@ namespace HealingKnight.Gameplay.Enemies
             arcLanded = false;
             // El salto del leviatán: retumba al salir.
             if (attack == Attack.Arc) Shake(0.25f * sizeScale, 0.3f);
+            // Revienta el piso al salir.
+            if (attack != Attack.TailSweep) WormArt.Pop("Impacto", new Vector2(startX, floorY), 2.2f * sizeScale, 0.45f, 26, 0.6f);
         }
 
         private static void Shake(float strength, float duration)
@@ -413,6 +415,7 @@ namespace HealingKnight.Gameplay.Enemies
                 arcLanded = true;
                 Shake(0.4f * sizeScale, 0.4f);
                 Effects.ParticleFX.Hit(new Vector2(x, floorY), new Color(0.85f, 0.55f, 0.45f));
+                WormArt.Pop("Impacto", new Vector2(x, floorY), 2.4f * sizeScale, 0.5f, 26, 0.6f);
             }
 
             SetExposed(h > -0.2f && state == State.Moving);
@@ -601,6 +604,8 @@ namespace HealingKnight.Gameplay.Enemies
         private void Burrow()
         {
             acidAnim = 0f;
+            // Donde se mete queda un hoyo un rato.
+            if (v2) WormArt.Pop("Hoyo", new Vector2(transform.position.x, floorY - 0.15f), 2.2f * sizeScale, 2.2f, 15);
             SetExposed(false);
             Sfx.EffectAt("Lombriz_Entra", transform.position, 0.8f);
             SetHeadPosition(transform.position.x, Below);
@@ -842,32 +847,21 @@ namespace HealingKnight.Gameplay.Enemies
             return false;
         }
 
-        private static Sprite[] V2Frames(string prefix, int count)
-        {
-            var frames = new Sprite[count];
-            for (int i = 0; i < count; i++)
-            {
-                frames[i] = Resources.Load<Sprite>($"LombrizFinalV2/{prefix}_{i + 1:00}");
-                if (frames[i] == null) return null;
-            }
-            return frames;
-        }
-
         private bool LoadV2()
         {
             if (visual == null) return false;
-            v2Idle = V2Frames("Cabeza_Idle", 6);
-            v2Bite = V2Frames("Cabeza_Mordida", 6);
-            v2Acid = V2Frames("Cabeza_Acido", 6);
-            v2Tired = V2Frames("Cabeza_Agotada", 6);
-            v2Death = V2Frames("Cabeza_Muerte", 6);
-            v2Tail = V2Frames("Cola", 6);
-            v2Ring = Resources.Load<Sprite>("LombrizFinalV2/Cuerpo_Normal");
-            v2Scar = Resources.Load<Sprite>("LombrizFinalV2/Cuerpo_Danado");
-            v2Weak = Resources.Load<Sprite>("LombrizFinalV2/Cuerpo_Debil");
-            v2Gone = Resources.Load<Sprite>("LombrizFinalV2/Cuerpo_Deshecho");
-            Sprite mound = Resources.Load<Sprite>("LombrizFinalV2/Monticulo");
-            Sprite cracked = Resources.Load<Sprite>("LombrizFinalV2/Monticulo_Agrietado");
+            v2Idle = WormArt.Frames("Cabeza_Idle");
+            v2Bite = WormArt.Frames("Cabeza_Mordida");
+            v2Acid = WormArt.Frames("Cabeza_Acido");
+            v2Tired = WormArt.Frames("Cabeza_Agotada");
+            v2Death = WormArt.Frames("Cabeza_Muerte");
+            v2Tail = WormArt.Frames("Cola");
+            v2Ring = WormArt.One("Cuerpo_Normal");
+            v2Scar = WormArt.One("Cuerpo_Danado");
+            v2Weak = WormArt.One("Cuerpo_Debil");
+            v2Gone = WormArt.One("Cuerpo_Deshecho");
+            Sprite mound = WormArt.One("Monticulo");
+            Sprite cracked = WormArt.One("Monticulo_Agrietado");
             if (v2Idle == null || v2Bite == null || v2Acid == null || v2Tired == null || v2Death == null || v2Tail == null ||
                 v2Ring == null || v2Scar == null || v2Weak == null || v2Gone == null || mound == null || cracked == null) return false;
 
@@ -970,13 +964,15 @@ namespace HealingKnight.Gameplay.Enemies
             newHead.enabled = visible;
             float t = Time.time;
             Sprite face;
-            if (dead) face = v2Death[Mathf.Clamp((int)(deathAge * 2.5f), 0, 5)];
-            else if (acidAnim > 0f) face = v2Acid[Mathf.Clamp((int)((0.9f - acidAnim) / 0.15f), 0, 5)];
-            else if (state == State.Exposed) face = v2Tired[(int)(t * 5f) % 3];                    // agotada (jadea)
-            else if (inSweep) face = v2Idle[3];                                                     // rugido
-            else if (state == State.Moving && attack == Attack.Bite) face = v2Bite[Mathf.Clamp((int)(progress * 6f), 0, 5)];
-            else if (state == State.Moving) face = v2Idle[2 + (int)(t * 10f) % 3];                 // embestida: boca abierta
-            else face = v2Idle[(int)(t * 4f) % 2 == 0 ? 0 : 5];
+            // Todas avanzan por fracción: sirven igual con 6 que con 12 cuadros.
+            if (dead) face = WormArt.At(v2Death, deathAge / 2.4f);
+            else if (acidAnim > 0f) face = WormArt.At(v2Acid, 1f - acidAnim / 0.9f);
+            else if (state == State.Exposed)                                                        // agotada: jadea y se recupera al final
+                face = timer > 0.6f ? WormArt.Loop(v2Tired, 0f, 0.5f, 5f * v2Tired.Length / 6f, t) : WormArt.At(v2Tired, 1f - timer / 0.6f * 0.5f);
+            else if (inSweep) face = WormArt.Loop(v2Idle, 0.5f, 0.67f, 6f, t);                     // rugido al azotar
+            else if (state == State.Moving && attack == Attack.Bite) face = WormArt.At(v2Bite, progress);
+            else if (state == State.Moving) face = WormArt.Loop(v2Idle, 0.34f, 0.84f, 10f * v2Idle.Length / 6f, t);   // embestida: boca abierta
+            else face = WormArt.Loop(v2Idle, 0f, 1f, 4f * v2Idle.Length / 6f, t);
             newHead.sprite = face;
 
             int last = segments.Length - 1;
@@ -993,7 +989,9 @@ namespace HealingKnight.Gameplay.Enemies
                     if (fromTail < gone - 1) segment.enabled = false;
                 }
                 else if (i == last)
-                    segment.sprite = v2Tail[inSweep ? (state == State.Telegraph ? 1 : 2) : 0];
+                    segment.sprite = inSweep
+                        ? (state == State.Telegraph ? WormArt.At(v2Tail, 0.17f + Mathf.Clamp01(1f - timer) * 0.16f) : WormArt.At(v2Tail, 0.34f + progress * 0.32f))
+                        : v2Tail[0];
                 else if (Phase >= 2 && i % 4 == 2) segment.sprite = v2Weak;                         // nódulos (fase 2+)
                 else segment.sprite = i < scratched ? v2Scar : v2Ring;
 
