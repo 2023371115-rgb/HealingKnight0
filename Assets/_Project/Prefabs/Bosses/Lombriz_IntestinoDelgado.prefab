@@ -134,9 +134,9 @@ MonoBehaviour:
   lungeSpeed: 9
   lungeHeight: 0.5
   lungeHarmfulSegments: 4
-  arcWidth: 7
-  arcHeight: 4
-  arcDuration: 1.3
+  arcWidth: 9.5
+  arcHeight: 6
+  arcDuration: 1.65
   contactDamage: 20
   contactKnockback: 7
   phase2At: 0.6

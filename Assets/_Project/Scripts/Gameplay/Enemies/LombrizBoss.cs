@@ -71,9 +71,19 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private int lungeHarmfulSegments = 4;
 
         [Header("Arco (se esquiva corriendo)")]
-        [SerializeField] private float arcWidth = 7f;
-        [SerializeField] private float arcHeight = 4f;
-        [SerializeField] private float arcDuration = 1.3f;
+        [SerializeField] private float arcWidth = 9.5f;
+        [SerializeField] private float arcHeight = 6f;
+        [SerializeField] private float arcDuration = 1.65f;
+
+        [Header("Tamaño, ácido y taladros")]
+        [Tooltip("Qué tan grande es (cabeza, anillos, montículos y golpes).")]
+        [SerializeField] private float sizeScale = 1.3f;
+        [Tooltip("Gotas de ácido que escupe al quedar asomada (más en cada fase).")]
+        [SerializeField] private int acidDrops = 2;
+        [SerializeField] private float acidDamage = 12f;
+        [Tooltip("Bajo tierra, la cola asoma y dispara taladros (probabilidad por fase 1/2/3).")]
+        [SerializeField] private Vector3 drillChance = new Vector3(0.3f, 0.6f, 0.85f);
+        [SerializeField] private float drillDamage = 10f;
 
         [Header("Daño")]
         [SerializeField] private float contactDamage = 20f;
@@ -89,7 +99,8 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private int minionsPerSummon = 2;
         [SerializeField] private int maxMinionsAlive = 3;
 
-        private const float BelowGround = -1.4f;
+        // Qué tan abajo se esconde (más grande = más hondo, para que no se asome).
+        private float Below => -1.4f * sizeScale;
 
         private EnemyHealth health;
         private Hurtbox hurtbox;
@@ -103,7 +114,7 @@ namespace HealingKnight.Gameplay.Enemies
         private int direction = 1;
         private float progress;          // 0..1 del recorrido; sigue un poco más para enterrar la cola
         private float pathDuration;
-        private bool hitThisAttack;
+        private bool hitThisAttack, arcLanded;
         private int chainedLunges;
         private Vector2 lastHeadPosition;
         private int patternPhase, patternIndex;
@@ -145,9 +156,11 @@ namespace HealingKnight.Gameplay.Enemies
             if (visual != null)
             {
                 headRenderers = visual.GetComponentsInChildren<SpriteRenderer>(true);
-                visualBaseScale = new Vector3(Mathf.Abs(visual.localScale.x), visual.localScale.y, visual.localScale.z);
+                visualBaseScale = new Vector3(Mathf.Abs(visual.localScale.x), visual.localScale.y, visual.localScale.z) * sizeScale;
+                visual.localScale = visualBaseScale;
             }
             else headRenderers = new SpriteRenderer[0];
+            segmentSpacing *= sizeScale;
             BuildSegments();
         }
 
@@ -170,8 +183,14 @@ namespace HealingKnight.Gameplay.Enemies
                 massWave = FindAnyObjectByType<MassWave>();
             }
             health.HealthFloor01 = fleeAtHealth01;
+            if (moundRenderer != null) moundRenderer.transform.localScale *= sizeScale;
+            if (hurtbox != null && newHead == null)
+            {
+                Rect box = hurtbox.WorldRect;
+                hurtbox.SetBox((box.center - (Vector2)transform.position) * sizeScale, box.size * sizeScale);
+            }
             SetExposed(false);
-            SetHeadPosition(transform.position.x, BelowGround);
+            SetHeadPosition(transform.position.x, Below);
             if (moundRenderer != null) moundRenderer.enabled = false;
 
             GameplayEvents.RaiseBossStarted(bossName, health);
@@ -214,7 +233,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case State.Exposed:
                     timer -= dt;
                     // Asomada y "aturdida": se balancea, momento para castigarla.
-                    SetHeadPosition(transform.position.x, 0.9f + Mathf.Sin(Time.time * 6f) * 0.12f);
+                    SetHeadPosition(transform.position.x, 0.9f * sizeScale + Mathf.Sin(Time.time * 6f) * 0.12f);
                     RecordTrail();
                     if (timer <= 0f) Burrow();
                     break;
@@ -291,7 +310,7 @@ namespace HealingKnight.Gameplay.Enemies
             }
 
             direction = endX >= startX ? 1 : -1;
-            SetHeadPosition(startX, BelowGround);
+            SetHeadPosition(startX, Below);
             Face(direction);
             trail.Clear();
 
@@ -321,6 +340,15 @@ namespace HealingKnight.Gameplay.Enemies
             Sfx.EffectAt("Lombriz_Sale", new Vector2(startX, transform.position.y));
             progress = 0f;
             hitThisAttack = false;
+            arcLanded = false;
+            // El salto del leviatán: retumba al salir.
+            if (attack == Attack.Arc) Shake(0.25f * sizeScale, 0.3f);
+        }
+
+        private static void Shake(float strength, float duration)
+        {
+            Camera cam = Camera.main;
+            if (cam != null && cam.TryGetComponent(out HealingKnight.Gameplay.CameraSystem.GameCamera gameCamera)) gameCamera.Shake(strength, duration);
         }
 
         private void UpdateMove(float dt)
@@ -341,19 +369,26 @@ namespace HealingKnight.Gameplay.Enemies
             float x = Mathf.LerpUnclamped(startX, endX, t);
             float peak = flat ? lungeHeight : arcHeight;
             float h;
-            if (t > 1f) h = BelowGround - (t - 1f) * 3f;
+            if (t > 1f) h = Below - (t - 1f) * 3f;
             else if (flat)
             {
                 // Sale rápido, cruza a ras de piso y se vuelve a meter al final.
                 float rise = Mathf.Clamp01(Mathf.Min(t, 1f - t) / 0.1f);
-                h = Mathf.Lerp(BelowGround, peak, Mathf.Sin(rise * Mathf.PI * 0.5f)) + Mathf.Sin(Time.time * 10f) * 0.06f;
+                h = Mathf.Lerp(Below, peak, Mathf.Sin(rise * Mathf.PI * 0.5f)) + Mathf.Sin(Time.time * 10f) * 0.06f;
             }
-            else h = (peak - BelowGround) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t)) + BelowGround;
+            else h = (peak - Below) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t)) + Below;
 
             if (state != State.Fleeing) x = Mathf.Clamp(x, WalkableArea.MinX - 3f, WalkableArea.MaxX + 3f);
 
             SetHeadPosition(x, h);
             RecordTrail();
+            // ...y al volver a clavarse en el piso, otro golpe fuerte.
+            if (!arcLanded && attack == Attack.Arc && state == State.Moving && t >= 1f)
+            {
+                arcLanded = true;
+                Shake(0.4f * sizeScale, 0.4f);
+                Effects.ParticleFX.Hit(new Vector2(x, floorY), new Color(0.85f, 0.55f, 0.45f));
+            }
 
             SetExposed(h > -0.2f && state == State.Moving);
             if (state == State.Moving && !hitThisAttack) TryHitPlayer(flat);
@@ -467,14 +502,14 @@ namespace HealingKnight.Gameplay.Enemies
             float k = Mathf.Clamp01(progress);
             float rise = Mathf.Clamp01(k / 0.52f);
             float press = Mathf.InverseLerp(0.67f, 1f, k);
-            float h = Mathf.Lerp(Mathf.Lerp(BelowGround, 3.7f, rise), 0.72f, press);
+            float h = Mathf.Lerp(Mathf.Lerp(Below, 3.7f, rise), 0.72f, press);
             SetHeadPosition(startX, h);
             RecordTrail();
             if (!hitThisAttack && h > -0.2f)
             {
                 PlayerController player = PlayerController.Current;
                 Hurtbox target = player != null && player.Health.IsAlive ? player.GetComponent<Hurtbox>() : null;
-                if (target != null) CheckHit(target, Head, headSize * 0.6f);
+                if (target != null) CheckHit(target, Head, headSize * sizeScale * 0.6f);
             }
             if (k >= 1f) CompleteFinalAttack();
         }
@@ -490,7 +525,7 @@ namespace HealingKnight.Gameplay.Enemies
                 for (int i = 0; i < 9; i++)
                 {
                     float k = (i + 0.5f) / 9f;
-                    float y = floorY + Mathf.Max(0.18f, (arcHeight - BelowGround) * Mathf.Sin(k * Mathf.PI) + BelowGround);
+                    float y = floorY + Mathf.Max(0.18f, (arcHeight - Below) * Mathf.Sin(k * Mathf.PI) + Below);
                     CodeSprites.Add(attackMarkers, CodeSprites.Circle, new Color(1f, 0.62f, 0.28f, 0.64f), 24,
                         new Vector2(Mathf.Lerp(startX, endX, k), y), new Vector2(0.29f, 0.29f));
                 }
@@ -521,20 +556,33 @@ namespace HealingKnight.Gameplay.Enemies
             state = State.Exposed;
             timer = redesignedEncounter && (attack == Attack.Bite || attack == Attack.TailSweep) ? exposedTime + 0.35f : exposedTime;
             Sfx.Effect("Lombriz_Ruge", 0.8f);
-            SetHeadPosition(Mathf.Clamp(endX, WalkableArea.MinX + 0.6f, WalkableArea.MaxX - 0.6f), 0.9f);
+            SetHeadPosition(Mathf.Clamp(endX, WalkableArea.MinX + 0.6f, WalkableArea.MaxX - 0.6f), 0.9f * sizeScale);
             Face(-direction);
             if (visual != null) visual.localRotation = Quaternion.identity;
             trail.Clear();
             SetExposed(true);
+            // Asomada, te escupe ácido (más gotas en cada fase): castigarla tiene su riesgo.
+            if (acidDrops > 0 && PlayerController.Current != null)
+                WormShot.SpitAt(Head + Vector2.up * (headSize * sizeScale * 0.3f), acidDrops + Phase - 1, acidDamage, floorY);
         }
 
         private void Burrow()
         {
             SetExposed(false);
             Sfx.EffectAt("Lombriz_Entra", transform.position, 0.8f);
-            SetHeadPosition(transform.position.x, BelowGround);
+            SetHeadPosition(transform.position.x, Below);
             state = State.Underground;
             timer = undergroundTime / SpeedMultiplier;
+            // Bajo tierra, la cola asoma cerca de ti y dispara taladros (más seguido en cada fase).
+            PlayerController player = PlayerController.Current;
+            float chance = Phase == 3 ? drillChance.z : Phase == 2 ? drillChance.y : drillChance.x;
+            if (player != null && player.Health.IsAlive && Random.value < chance)
+            {
+                float side = Random.value < 0.5f ? -1f : 1f;
+                float x = Mathf.Clamp(player.Position.x + side * Random.Range(2.5f, 4.5f), WalkableArea.MinX + 1f, WalkableArea.MaxX - 1f);
+                WormShot.TailVolley(x, floorY, Phase + 2, drillDamage);
+                timer += 1.1f;
+            }
         }
 
         private void SetHeadPosition(float x, float h)
@@ -573,7 +621,7 @@ namespace HealingKnight.Gameplay.Enemies
             Hurtbox target = player.GetComponent<Hurtbox>();
             if (target == null) return;
 
-            if (height > -0.3f && CheckHit(target, Head, headSize * 0.45f)) return;
+            if (height > -0.3f && CheckHit(target, Head, headSize * sizeScale * 0.45f)) return;
 
             int harmful = flat ? Mathf.Min(lungeHarmfulSegments, segments.Length) : segments.Length;
             for (int i = 0; i < harmful; i++)
@@ -685,7 +733,7 @@ namespace HealingKnight.Gameplay.Enemies
                 var go = new GameObject("Segment_" + i);
                 go.transform.SetParent(segmentsRoot, false);
                 float k = segmentCount > 1 ? (float)i / (segmentCount - 1) : 0f;
-                float size = Mathf.Lerp(headSize * 0.85f, tailSize, k);
+                float size = Mathf.Lerp(headSize * 0.85f, tailSize, k) * sizeScale;
                 go.transform.localScale = new Vector3(size, size, 1f);
 
                 var sr = go.AddComponent<SpriteRenderer>();
@@ -770,7 +818,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (sr != null) sr.enabled = false;
             newHead = CodeSprites.AddArt(visual, headPoses[0], headSize * 1.65f, 0, Vector2.zero, "Cabeza del combate final");
             health.SetFlashRenderers(newHead);
-            if (hurtbox != null) hurtbox.SetBox(Vector2.zero, new Vector2(headSize * 1.2f, headSize * 1.05f));
+            if (hurtbox != null) hurtbox.SetBox(Vector2.zero, new Vector2(headSize * 1.2f, headSize * 1.05f) * sizeScale);
             if (moundRenderer != null && moundRenderer.sprite != null)
             {
                 float scale = moundRenderer.sprite.bounds.size.x / moundPoses[0].bounds.size.x;
@@ -812,8 +860,8 @@ namespace HealingKnight.Gameplay.Enemies
                 if (tail)
                 {
                     segment.flipX = inSweep ? direction < 0 : direction > 0;
-                    float length = tailSize * (inSweep ? (state == State.Telegraph ? 1.65f : 2.4f) : 1.25f);
-                    segments[i].localScale = new Vector3(length, tailSize * 1.35f, 1f);
+                    float length = tailSize * sizeScale * (inSweep ? (state == State.Telegraph ? 1.65f : 2.4f) : 1.25f);
+                    segments[i].localScale = new Vector3(length, tailSize * sizeScale * 1.35f, 1f);
                 }
             }
         }
@@ -837,7 +885,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 Sprite sprite = newHead != null ? moundPoses[0] : moundRenderer.sprite;
                 if (sprite == null) sprite = CodeSprites.Circle;
-                decoyMound = CodeSprites.AddArt(transform, sprite, 1.75f, moundRenderer.sortingOrder, Vector2.zero, "Montículo señuelo");
+                decoyMound = CodeSprites.AddArt(transform, sprite, 1.75f * sizeScale, moundRenderer.sortingOrder, Vector2.zero, "Montículo señuelo");
             }
             decoyMound.enabled = true;
             decoyMound.transform.position = new Vector2(decoyX, floorY);

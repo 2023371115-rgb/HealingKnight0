@@ -1,0 +1,190 @@
+using HealingKnight.Core.Damage;
+using HealingKnight.Gameplay.Combat;
+using HealingKnight.Gameplay.Hazards;
+using HealingKnight.Gameplay.Level;
+using HealingKnight.Gameplay.Movement;
+using HealingKnight.Gameplay.Player;
+using UnityEngine;
+
+namespace HealingKnight.Gameplay.Enemies
+{
+    /// <summary>
+    /// Disparos de la lombriz (Ascaris), hechos por código (no necesitan prefab):
+    ///  - ÁCIDO: escupitajo verde en arco que, al caer, deja un charco que quema unos segundos.
+    ///  - TALADRO: púa de la cola que sale girando en línea recta.
+    /// Si existen Resources/LombrizFinal/Acido y Resources/LombrizFinal/Taladro, usa esos dibujos.
+    /// </summary>
+    public class WormShot : MonoBehaviour
+    {
+        private static readonly Color AcidColor = new Color(0.55f, 0.95f, 0.25f, 1f);
+
+        private Vector2 velocity;
+        private float gravity, damage, radius, life, floorY, spin;
+        private bool acid, done;
+        private Transform art;
+
+        public static void Acid(Vector2 from, Vector2 velocity, float damage, float floorY)
+        {
+            WormShot s = Make("Ácido de la lombriz", from, velocity, damage, 0.32f);
+            s.acid = true;
+            s.gravity = 16f;
+            s.floorY = floorY;
+            Sprite drawing = CodeSprites.ResourceArt("LombrizFinal/Acido");
+            if (drawing != null) CodeSprites.AddArt(s.art, drawing, 0.75f, 40, Vector2.zero, "Ácido");
+            else
+            {
+                CodeSprites.Add(s.art, CodeSprites.Circle, new Color(0.18f, 0.35f, 0.08f, 1f), 39, Vector2.zero, new Vector2(0.62f, 0.62f), "Contorno");
+                CodeSprites.Add(s.art, CodeSprites.Circle, AcidColor, 40, Vector2.zero, new Vector2(0.5f, 0.5f), "Gota");
+                CodeSprites.Add(s.art, CodeSprites.Circle, new Color(1f, 1f, 0.8f, 0.9f), 41, new Vector2(-0.1f, 0.1f), new Vector2(0.14f, 0.14f), "Brillo");
+            }
+        }
+
+        /// <summary>Taladro de la cola: va recto (con un poquito de caída si se lanza hacia arriba).</summary>
+        public static void Drill(Vector2 from, Vector2 velocity, float damage)
+        {
+            WormShot s = Make("Taladro de la cola", from, velocity, damage, 0.28f);
+            s.gravity = 3f;
+            s.spin = 900f;
+            Sprite drawing = CodeSprites.ResourceArt("LombrizFinal/Taladro");
+            if (drawing != null) CodeSprites.AddArt(s.art, drawing, 0.95f, 40, Vector2.zero, "Taladro");
+            else
+            {
+                CodeSprites.Add(s.art, CodeSprites.Capsule, new Color(0.35f, 0.15f, 0.12f, 1f), 39, Vector2.zero, new Vector2(1.0f, 0.42f), "Contorno");
+                CodeSprites.Add(s.art, CodeSprites.Capsule, new Color(0.95f, 0.62f, 0.52f, 1f), 40, Vector2.zero, new Vector2(0.88f, 0.32f), "Púa");
+                for (int i = 0; i < 3; i++)
+                    CodeSprites.Add(s.art, CodeSprites.Square, new Color(0.6f, 0.28f, 0.22f, 1f), 41,
+                        new Vector2(-0.24f + i * 0.2f, 0f), new Vector2(0.05f, 0.3f), "Rosca");
+            }
+        }
+
+        /// <summary>
+        /// La COLA asoma del piso en 'x' (con aviso: un montículo que tiembla) y dispara 'count' taladros en abanico
+        /// hacia donde estés en ese momento.
+        /// </summary>
+        public static void TailVolley(float x, float floorY, int count, float damage, float warn = 0.6f)
+        {
+            var go = new GameObject("Cola con taladros");
+            go.transform.position = new Vector3(x, floorY, 0f);
+            Volley v = go.AddComponent<Volley>();
+            v.count = count; v.damage = damage; v.warn = warn;
+        }
+
+        private class Volley : MonoBehaviour
+        {
+            public int count;
+            public float damage, warn;
+            private float age;
+            private bool fired;
+            private SpriteRenderer mound, tail;
+
+            private void Start()
+            {
+                mound = CodeSprites.Add(transform, CodeSprites.Circle, new Color(0.62f, 0.32f, 0.28f, 1f), 20, new Vector2(0f, 0.05f), new Vector2(1.4f, 0.45f), "Montículo");
+                tail = CodeSprites.Add(transform, CodeSprites.Capsule, new Color(0.95f, 0.6f, 0.6f, 1f), 19, Vector2.zero, new Vector2(0.5f, 1.4f), "Cola");
+                tail.enabled = false;
+                Audio.Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.6f);
+            }
+
+            private void Update()
+            {
+                age += Time.deltaTime;
+                if (!fired)
+                {
+                    mound.transform.localPosition = new Vector3(Mathf.Sin(Time.time * 45f) * 0.07f, 0.05f, 0f);
+                    if (age < warn) return;
+                    fired = true;
+                    tail.enabled = true;
+                    Fire();
+                }
+                // La cola sale, dispara y se vuelve a meter.
+                float k = Mathf.Clamp01((age - warn) / 0.7f);
+                float up = Mathf.Sin(k * Mathf.PI);
+                tail.transform.localPosition = new Vector3(0f, -0.3f + up * 0.9f, 0f);
+                if (k >= 1f) Destroy(gameObject);
+            }
+
+            private void Fire()
+            {
+                Audio.Sfx.EffectAt("Lombriz_Sale", transform.position, 0.6f);
+                PlayerController player = PlayerController.Current;
+                Vector2 from = (Vector2)transform.position + Vector2.up * 0.9f;
+                Vector2 aim = player != null ? (player.Position + Vector2.up * 0.6f - from) : Vector2.up;
+                if (aim.y < 0.4f) aim.y = 0.4f;   // siempre sale hacia arriba
+                float baseAngle = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg;
+                for (int i = 0; i < count; i++)
+                {
+                    float angle = (baseAngle + (i - (count - 1) * 0.5f) * 14f) * Mathf.Deg2Rad;
+                    Drill(from, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 11f, damage);
+                }
+            }
+        }
+
+        /// <summary>Escupe 'count' gotas de ácido en arco hacia el jugador (repartidas alrededor de él).</summary>
+        public static void SpitAt(Vector2 mouth, int count, float damage, float floorY, float spread = 1.3f)
+        {
+            PlayerController player = PlayerController.Current;
+            if (player == null) return;
+            Audio.Sfx.EffectAt("Lombriz_Ruge", mouth, 0.5f);
+            const float flight = 0.85f, g = 16f;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 target = player.Position + Vector2.right * ((i - (count - 1) * 0.5f) * spread);
+                float vx = (target.x - mouth.x) / flight;
+                float vy = (target.y - mouth.y + 0.5f * g * flight * flight) / flight;
+                Acid(mouth, new Vector2(vx, vy), damage, floorY);
+            }
+        }
+
+        private static WormShot Make(string name, Vector2 from, Vector2 velocity, float damage, float radius)
+        {
+            var go = new GameObject(name);
+            go.transform.position = from;
+            WormShot s = go.AddComponent<WormShot>();
+            s.velocity = velocity;
+            s.damage = damage;
+            s.radius = radius;
+            s.life = 5f;
+            s.art = new GameObject("Dibujo").transform;
+            s.art.SetParent(go.transform, false);
+            return s;
+        }
+
+        private void Update()
+        {
+            if (done) return;
+            float dt = Time.deltaTime;
+            life -= dt;
+            velocity += Vector2.down * gravity * dt;
+            Vector2 p = (Vector2)transform.position + velocity * dt;
+            transform.position = p;
+            if (velocity.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
+            // El taladro gira sobre su eje (se ve como las roscas que se mueven).
+            if (spin != 0f && art != null) art.localScale = new Vector3(1f, Mathf.Cos(Time.time * spin * Mathf.Deg2Rad) * 0.25f + 0.85f, 1f);
+
+            PlayerController player = PlayerController.Current;
+            Hurtbox box = player != null ? player.GetComponent<Hurtbox>() : null;
+            if (box != null && box.IsAlive && box.OverlapsCircle(p, radius))
+            {
+                DamageInfo info = DamageInfo.Create(damage, DamageKind.Contact, Team.Enemy, p);
+                info.knockback = 5f;
+                box.Damageable.ApplyDamage(info);
+                Finish(p, landed: false);
+                return;
+            }
+
+            if (acid && p.y <= floorY + 0.05f && velocity.y < 0f) { Finish(new Vector2(p.x, floorY), landed: true); return; }
+            Rect b = WalkableArea.LevelBounds;
+            if (life <= 0f || p.y < b.yMin - 3f || p.x < b.xMin - 3f || p.x > b.xMax + 3f) Finish(p, landed: false);
+        }
+
+        private void Finish(Vector2 at, bool landed)
+        {
+            done = true;
+            // El ácido deja un charco que quema mientras estés encima.
+            if (acid && landed) FirePatch.Spawn(at, 1.5f, 2.6f, damage * 0.35f, AcidColor);
+            Effects.ParticleFX.Hit(at, acid ? AcidColor : new Color(0.95f, 0.62f, 0.52f));
+            Destroy(gameObject);
+        }
+    }
+}

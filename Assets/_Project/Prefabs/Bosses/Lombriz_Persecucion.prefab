@@ -316,13 +316,13 @@ MonoBehaviour:
   - 169
   - 174
   - 179
-  emergeHeight: 3.4
-  emergeLength: 3.6
-  emergeTime: 1.9
+  emergeHeight: 4.8
+  emergeLength: 5.4
+  emergeTime: 2.1
   warnTime: 0.85
   buriedTime: 0.7
   contactDamage: 14
-  healthFloor: 0.45
+  healthFloor: 0.7
   startMessage: "\xA1La lombriz huye hacia el intestino grueso! P\xE9gale cada vez que salga del piso."
   escapeMessage: "Se escap\xF3 por la v\xE1lvula ileocecal... Te espera en el intestino grueso."
   bodyRoot: {fileID: 185986998157782817}

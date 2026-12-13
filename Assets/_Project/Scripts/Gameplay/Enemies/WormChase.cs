@@ -28,14 +28,25 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float startX = 160f;
         [Tooltip("Lugares (X) donde puede salir; el último es la válvula ileocecal, por donde se escapa.")]
         [SerializeField] private float[] emergePoints = { 164f, 169f, 174f, 179f };
-        [SerializeField] private float emergeHeight = 3.4f;
-        [SerializeField] private float emergeLength = 3.6f;
-        [SerializeField] private float emergeTime = 1.9f;
+        [SerializeField] private float emergeHeight = 4.8f;
+        [SerializeField] private float emergeLength = 5.4f;
+        [SerializeField] private float emergeTime = 2.1f;
         [SerializeField] private float warnTime = 0.85f;
         [SerializeField] private float buriedTime = 0.7f;
         [SerializeField] private float contactDamage = 14f;
         [Tooltip("No baja de esta vida aquí (0.4 = 40 %): la pelea final es en el intestino grueso.")]
-        [SerializeField, Range(0f, 1f)] private float healthFloor = 0.45f;
+        [SerializeField, Range(0f, 1f)] private float healthFloor = 0.7f;
+
+        [Header("Tamaño y ataques")]
+        [Tooltip("Qué tan grande es (cabeza, cuerpo, montículo y golpe).")]
+        [SerializeField] private float sizeScale = 1.35f;
+        [Tooltip("En lo alto del brinco escupe ácido hacia ti (gotas).")]
+        [SerializeField] private int acidDrops = 3;
+        [SerializeField] private float acidDamage = 12f;
+        [Tooltip("Probabilidad de que, bajo tierra, asome la cola y te dispare taladros.")]
+        [SerializeField, Range(0f, 1f)] private float drillChance = 0.55f;
+        [SerializeField] private int drills = 3;
+        [SerializeField] private float drillDamage = 10f;
         [SerializeField, TextArea] private string startMessage = "¡La lombriz huye hacia el intestino grueso! Pégale cada vez que salga del piso.";
         [SerializeField, TextArea] private string escapeMessage = "Se escapó por la válvula ileocecal... Te espera en el intestino grueso.";
 
@@ -67,7 +78,7 @@ namespace HealingKnight.Gameplay.Enemies
         private SpriteRenderer[] segRenderers;
         private readonly List<Vector2> trail = new List<Vector2>();
         private float floorY, timer, centerX, contactCooldown;
-        private bool lastEmergence, started;
+        private bool lastEmergence, started, spat;
         private int pointIndex;
         private float hurtTimer;
 
@@ -111,6 +122,15 @@ namespace HealingKnight.Gameplay.Enemies
         {
             floorY = transform.position.y;
             health.HealthFloor01 = healthFloor;
+            // Más grande: el cuerpo y el montículo son hijos, así que crecen con ella.
+            transform.localScale *= sizeScale;
+            bodyStart *= sizeScale;
+            ringGap *= sizeScale;
+            if (hurtbox != null)
+            {
+                Rect box = hurtbox.WorldRect;
+                hurtbox.SetBox((box.center - (Vector2)transform.position) * sizeScale, box.size * sizeScale);
+            }
             // El nivel no se termina hasta que la lombriz huya (aunque llegues a la salida).
             LevelManager.Block(this);
             if (bodyRoot != null)
@@ -162,6 +182,7 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         state = State.Emerge;
                         timer = 0f;
+                        spat = false;
                         trail.Clear();
                         Sfx.EffectAt("Lombriz_Sale", new Vector2(centerX, floorY), 0.9f);
                         Shake(0.15f, 0.3f);
@@ -191,6 +212,12 @@ namespace HealingKnight.Gameplay.Enemies
                         if (face != null && headArt.sprite != face) headArt.sprite = face;
                     }
                     if (mound != null && u > 0.15f) mound.enabled = false;
+                    // En lo alto del brinco te escupe ácido.
+                    if (!spat && u >= 0.45f && alive && acidDrops > 0)
+                    {
+                        spat = true;
+                        WormShot.SpitAt(transform.position, acidDrops, acidDamage, floorY);
+                    }
                     trail.Insert(0, transform.position);
                     if (trail.Count > 240) trail.RemoveAt(trail.Count - 1);
                     LayoutBody();
@@ -201,7 +228,20 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         Sfx.EffectAt("Lombriz_Entra", transform.position, 0.8f);
                         if (lastEmergence && ReachedTarget()) Escape();
-                        else { state = State.Buried; timer = buriedTime; Hide(); }
+                        else
+                        {
+                            state = State.Buried;
+                            timer = buriedTime;
+                            Hide();
+                            // Bajo tierra: a veces asoma la cola cerca de ti y te dispara taladros.
+                            if (alive && drills > 0 && Random.value < drillChance)
+                            {
+                                float side = Random.value < 0.5f ? -1f : 1f;
+                                float x = Mathf.Clamp(player.Position.x + side * Random.Range(2.5f, 4f), WalkableArea.MinX + 1f, WalkableArea.MaxX - 1f);
+                                WormShot.TailVolley(x, floorY, drills, drillDamage);
+                                timer += 1.1f;
+                            }
+                        }
                     }
                     break;
                 }
@@ -295,7 +335,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (contactCooldown > 0f) return;
             Hurtbox box = player.GetComponent<Hurtbox>();
-            if (box == null || !box.IsAlive || !box.OverlapsCircle(transform.position, 0.65f)) return;
+            if (box == null || !box.IsAlive || !box.OverlapsCircle(transform.position, 0.65f * sizeScale)) return;
             DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, transform.position);
             info.knockback = 8f;
             box.Damageable.ApplyDamage(info);
@@ -319,7 +359,7 @@ namespace HealingKnight.Gameplay.Enemies
             SetHeadVisible(false);
             if (segRenderers != null) foreach (SpriteRenderer r in segRenderers) if (r != null) r.enabled = false;
             if (mound != null) mound.enabled = false;
-            transform.position = new Vector3(transform.position.x, floorY - 2f, 0f);
+            transform.position = new Vector3(transform.position.x, floorY - 2f * sizeScale, 0f);
         }
 
         private void SetHeadVisible(bool visible)
