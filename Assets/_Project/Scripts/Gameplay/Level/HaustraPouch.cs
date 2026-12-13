@@ -81,6 +81,7 @@ namespace HealingKnight.Gameplay.Level
             var effector = gameObject.AddComponent<PlatformEffector2D>();
             effector.useOneWay = true;
             effector.surfaceArc = 160f;
+            gameObject.AddComponent<Combat.ShotPassThrough>();   // rebotas en ella, pero los disparos la atraviesan
 
             visual = new GameObject("Bolsa").transform;
             visual.SetParent(transform, false);

@@ -204,6 +204,7 @@ namespace HealingKnight.Gameplay.Enemies
                 var effector = deck.AddComponent<PlatformEffector2D>();
                 effector.useOneWay = true;
                 effector.surfaceArc = 160;
+                deck.AddComponent<ShotPassThrough>();   // te paras en su lomo, pero los disparos lo atraviesan
                 deck.SetActive(false);
                 decks[i] = box;
             }

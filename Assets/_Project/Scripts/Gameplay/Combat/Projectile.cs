@@ -62,6 +62,26 @@ namespace HealingKnight.Gameplay.Combat
         private Sprite defaultSprite;
         private int pierceLeft, chainLeft;
         private readonly System.Collections.Generic.List<Hurtbox> struck = new System.Collections.Generic.List<Hurtbox>(4);
+        private static readonly System.Collections.Generic.List<RaycastHit2D> wallHits = new System.Collections.Generic.List<RaycastHit2D>(8);
+
+        /// <summary>La primera pared que de verdad tapa el disparo (se salta las marcadas con ShotPassThrough).</summary>
+        private static RaycastHit2D FirstWall(Vector2 from, float radius, Vector2 direction, float distance, LayerMask mask)
+        {
+            var filter = new ContactFilter2D { useLayerMask = true, layerMask = mask, useTriggers = false };
+            int n = Physics2D.CircleCast(from, radius, direction, filter, wallHits, distance);
+            RaycastHit2D best = default;
+            float bestDistance = float.PositiveInfinity;
+            for (int i = 0; i < n; i++)
+            {
+                RaycastHit2D hit = wallHits[i];
+                if (hit.collider == null || hit.distance >= bestDistance) continue;
+                if (hit.collider.GetComponent<ShotPassThrough>() != null) continue;
+                best = hit;
+                bestDistance = hit.distance;
+            }
+            return best;
+        }
+
         private readonly System.Collections.Generic.List<Hurtbox> ignoredThisStep = new System.Collections.Generic.List<Hurtbox>(4);
         // Jefes hechos de muchas piezas (la Tenia y sus anillos): una cápsula que PERFORA les pega UNA sola vez. Si no,
         // al enrollarse (todas sus piezas encimadas) una sola cápsula le pegaba a tres piezas a la vez.
@@ -178,7 +198,7 @@ namespace HealingKnight.Gameplay.Combat
                 Vector2 from = transform.position;
                 Vector2 delta = shot.direction * remaining;
                 RaycastHit2D wall = shot.groundMask.value != 0
-                    ? Physics2D.CircleCast(from, shot.radius * 0.6f, shot.direction, remaining, shot.groundMask)
+                    ? FirstWall(from, shot.radius * 0.6f, shot.direction, remaining, shot.groundMask)
                     : default(RaycastHit2D);
                 float wallFraction = wall.collider != null ? wall.distance / remaining : float.PositiveInfinity;
                 Hurtbox target = FirstTarget(from, delta, wallFraction, out float fraction);
