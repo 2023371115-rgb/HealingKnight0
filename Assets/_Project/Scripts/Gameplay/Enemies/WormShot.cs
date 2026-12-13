@@ -90,7 +90,7 @@ namespace HealingKnight.Gameplay.Enemies
             private void Start()
             {
                 // La grieta se abre en el piso durante el aviso (si hay cuadros).
-                WormArt.Play("Grieta", transform.position, 1.9f, warn, 21, life: warn + 0.9f);
+                bool cracked = WormArt.Crack(transform.position, 1.9f, warn, warn + 0.9f);
                 Sprite moundArt = WormArt.One("Monticulo_Agrietado");
                 tailFrames = WormArt.Frames("Cola");
                 if (moundArt != null)
@@ -107,6 +107,7 @@ namespace HealingKnight.Gameplay.Enemies
                 }
                 else tail = CodeSprites.Add(transform, CodeSprites.Capsule, new Color(0.95f, 0.6f, 0.6f, 1f), 19, Vector2.zero, new Vector2(0.5f, 1.4f), "Cola");
                 tail.enabled = false;
+                if (cracked) mound.enabled = false;   // con la grieta animada ya no hace falta el montículo
                 Audio.Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.6f);
             }
 

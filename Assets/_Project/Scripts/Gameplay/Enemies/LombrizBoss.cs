@@ -141,6 +141,7 @@ namespace HealingKnight.Gameplay.Enemies
         private float[] segSize;
         private float acidAnim, deathAge;
         private bool spatThisExposure;
+        private bool cracking;   // la grieta animada hace el aviso: el montículo real ya no se dibuja (el señuelo sí)
 
         private readonly List<Vector2> trail = new List<Vector2>();
         private SpriteRenderer[] headRenderers;
@@ -347,8 +348,7 @@ namespace HealingKnight.Gameplay.Enemies
                 : telegraphTime / Mathf.Lerp(1f, SpeedMultiplier, 0.5f);
 
             // El piso se agrieta donde va a salir (la mordida, la embestida y el salto; si hay cuadros de la grieta).
-            if (attack != Attack.TailSweep)
-                WormArt.Play("Grieta", new Vector2(startX, floorY), 2.2f * sizeScale, timer, 21, life: timer + 1f);
+            cracking = attack != Attack.TailSweep && WormArt.Crack(new Vector2(startX, floorY), 2.2f * sizeScale, timer, timer + 1f);
 
             if (!redesignedEncounter) return;
             if (attack == Attack.TailSweep)
@@ -373,7 +373,7 @@ namespace HealingKnight.Gameplay.Enemies
             // El salto del leviatán: retumba al salir.
             if (attack == Attack.Arc) Shake(0.25f * sizeScale, 0.3f);
             // Revienta el piso al salir.
-            if (attack != Attack.TailSweep) WormArt.Pop("Impacto", new Vector2(startX, floorY), 2.2f * sizeScale, 0.45f, 26, 0.6f);
+            if (attack != Attack.TailSweep) WormArt.Burst(new Vector2(startX, floorY), 2.4f * sizeScale);
         }
 
         private static void Shake(float strength, float duration)
@@ -1020,7 +1020,7 @@ namespace HealingKnight.Gameplay.Enemies
             bool bite = redesignedEncounter && attack == Attack.Bite;
             if (decoyMound != null) decoyMound.enabled = false;
             if (moundRenderer == null) return;
-            moundRenderer.enabled = show && !sweep;
+            moundRenderer.enabled = show && !sweep && !cracking;
             if (!show || sweep) return;
 
             // Se agrieta el montículo real antes de que la cabeza salga. El señuelo se aplana.

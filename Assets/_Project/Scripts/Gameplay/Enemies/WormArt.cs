@@ -81,6 +81,20 @@ namespace HealingKnight.Gameplay.Enemies
             return true;
         }
 
+        /// <summary>
+        /// La GRIETA que abre la lombriz en el piso: el dibujo trae una franja de piso, así que se hunde para que la
+        /// parte de arriba de esa franja quede justo en el piso. False si no hay cuadros.
+        /// </summary>
+        public static bool Crack(Vector2 floorPoint, float width, float duration, float life) =>
+            Play("Grieta", floorPoint + Vector2.down * (width * 0.24f), width, duration, 21, life: life);
+
+        /// <summary>El piso revienta donde sale (animado si hay cuadros de "Erupcion"; si no, el impacto fijo).</summary>
+        public static void Burst(Vector2 floorPoint, float width)
+        {
+            if (!Play("Erupcion", floorPoint + Vector2.down * (width * 0.08f), width, 0.55f, 26, life: 0.9f))
+                Pop("Impacto", floorPoint, width, 0.45f, 26, 0.6f);
+        }
+
         /// <summary>Hace que un dibujo ya puesto (un disparo) repita sus cuadros. False si no hay cuadros.</summary>
         public static bool Animate(SpriteRenderer target, string prefix, float fps)
         {

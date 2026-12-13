@@ -56,6 +56,7 @@ namespace HealingKnight.Gameplay.Enemies
         private bool v2;
         private Sprite[] v2Idle, v2Acid, v2Tired, v2Charge;
         private float acidAnim;
+        private bool cracking;   // la grieta animada hace el aviso (sin montículo)
         [SerializeField, TextArea] private string startMessage = "¡La lombriz huye hacia el intestino grueso! Pégale cada vez que salga del piso.";
         [SerializeField, TextArea] private string escapeMessage = "Se escapó por la válvula ileocecal... Te espera en el intestino grueso.";
 
@@ -183,7 +184,7 @@ namespace HealingKnight.Gameplay.Enemies
 
                 case State.Warn:
                     timer -= dt;
-                    if (mound != null)
+                    if (mound != null && !cracking)
                     {
                         mound.enabled = true;
                         mound.transform.position = new Vector3(centerX + Mathf.Sin(Time.time * 45f) * 0.08f, floorY, 0f);
@@ -197,7 +198,7 @@ namespace HealingKnight.Gameplay.Enemies
                         trail.Clear();
                         Sfx.EffectAt("Lombriz_Sale", new Vector2(centerX, floorY), 0.9f);
                         Shake(0.15f, 0.3f);
-                        WormArt.Pop("Impacto", new Vector2(centerX - emergeLength * 0.5f, floorY), 2f * sizeScale, 0.45f, 26, 0.6f);
+                        WormArt.Burst(new Vector2(centerX - emergeLength * 0.5f, floorY), 2.2f * sizeScale);
                     }
                     break;
 
@@ -372,7 +373,7 @@ namespace HealingKnight.Gameplay.Enemies
             state = State.Warn;
             timer = warnTime;
             // El piso se agrieta donde va a salir (si hay cuadros de la grieta).
-            WormArt.Play("Grieta", new Vector2(centerX - emergeLength * 0.5f + 0.6f, floorY), 2.1f * sizeScale, warnTime, 21, life: warnTime + 1.2f);
+            cracking = WormArt.Crack(new Vector2(centerX - emergeLength * 0.5f + 0.6f, floorY), 2.1f * sizeScale, warnTime, warnTime + 1.2f);
             Sfx.EffectAt("Lombriz_Retumbo", new Vector2(centerX, floorY), 0.7f);
         }
 
