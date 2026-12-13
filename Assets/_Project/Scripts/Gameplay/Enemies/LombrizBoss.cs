@@ -136,7 +136,7 @@ namespace HealingKnight.Gameplay.Enemies
         [Tooltip("Giro fijo de la cabeza: el dibujo trae el cuello hacia abajo-atrás; así se une con el cuerpo.")]
         [SerializeField] private float headTilt = -30f;
         private bool v2;
-        private Sprite[] v2Idle, v2Bite, v2Acid, v2Tired, v2Death, v2Tail;
+        private Sprite[] v2Idle, v2Bite, v2Acid, v2Tired, v2Death, v2Tail, v2Charge;
         private Sprite v2Ring, v2Scar, v2Weak, v2Gone;
         private float[] segSize;
         private float acidAnim, deathAge;
@@ -856,6 +856,7 @@ namespace HealingKnight.Gameplay.Enemies
             v2Tired = WormArt.Frames("Cabeza_Agotada");
             v2Death = WormArt.Frames("Cabeza_Muerte");
             v2Tail = WormArt.Frames("Cola");
+            v2Charge = WormArt.Frames("Cabeza_Embestida");   // opcional: si no está, usa el rugido
             v2Ring = WormArt.One("Cuerpo_Normal");
             v2Scar = WormArt.One("Cuerpo_Danado");
             v2Weak = WormArt.One("Cuerpo_Debil");
@@ -971,7 +972,9 @@ namespace HealingKnight.Gameplay.Enemies
                 face = timer > 0.6f ? WormArt.Loop(v2Tired, 0f, 0.5f, 5f * v2Tired.Length / 6f, t) : WormArt.At(v2Tired, 1f - timer / 0.6f * 0.5f);
             else if (inSweep) face = WormArt.Loop(v2Idle, 0.5f, 0.67f, 6f, t);                     // rugido al azotar
             else if (state == State.Moving && attack == Attack.Bite) face = WormArt.At(v2Bite, progress);
-            else if (state == State.Moving) face = WormArt.Loop(v2Idle, 0.34f, 0.84f, 10f * v2Idle.Length / 6f, t);   // embestida: boca abierta
+            else if (state == State.Moving)                                                         // embestida: boca abierta
+                face = v2Charge != null ? WormArt.Loop(v2Charge, 0f, 1f, 10f * v2Charge.Length / 6f, t)
+                                        : WormArt.Loop(v2Idle, 0.34f, 0.84f, 10f * v2Idle.Length / 6f, t);
             else face = WormArt.Loop(v2Idle, 0f, 1f, 4f * v2Idle.Length / 6f, t);
             newHead.sprite = face;
 

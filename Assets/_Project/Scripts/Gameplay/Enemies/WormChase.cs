@@ -54,7 +54,7 @@ namespace HealingKnight.Gameplay.Enemies
         [Tooltip("Giro fijo de la cabeza nueva: el dibujo trae el cuello hacia abajo-atrás.")]
         [SerializeField] private float headTilt = -30f;
         private bool v2;
-        private Sprite[] v2Idle, v2Acid, v2Tired;
+        private Sprite[] v2Idle, v2Acid, v2Tired, v2Charge;
         private float acidAnim;
         [SerializeField, TextArea] private string startMessage = "¡La lombriz huye hacia el intestino grueso! Pégale cada vez que salga del piso.";
         [SerializeField, TextArea] private string escapeMessage = "Se escapó por la válvula ileocecal... Te espera en el intestino grueso.";
@@ -226,7 +226,9 @@ namespace HealingKnight.Gameplay.Enemies
                             // Herida: entrecierra los ojos. Escupiendo: su animación de ácido. Saliendo: ruge con la boca abierta.
                             if (hurtTimer > 0f) face = WormArt.At(v2Tired, 0.55f);
                             else if (acidAnim > 0f) face = WormArt.At(v2Acid, 1f - acidAnim / 0.9f);
-                            else if (u < 0.5f) face = WormArt.Loop(v2Idle, 0.34f, 0.84f, 10f * v2Idle.Length / 6f, Time.time);
+                            else if (u < 0.5f) face = v2Charge != null
+                                ? WormArt.Loop(v2Charge, 0f, 1f, 10f * v2Charge.Length / 6f, Time.time)
+                                : WormArt.Loop(v2Idle, 0.34f, 0.84f, 10f * v2Idle.Length / 6f, Time.time);
                             else face = WormArt.At(v2Idle, 0.95f);
                         }
                         else face = hurtTimer > 0f && headHurt != null ? headHurt : (u < 0.45f && headRoar != null ? headRoar : headOut);
@@ -286,6 +288,7 @@ namespace HealingKnight.Gameplay.Enemies
             v2Idle = WormArt.Frames("Cabeza_Idle");
             v2Acid = WormArt.Frames("Cabeza_Acido");
             v2Tired = WormArt.Frames("Cabeza_Agotada");
+            v2Charge = WormArt.Frames("Cabeza_Embestida");   // opcional
             Sprite[] tail = WormArt.Frames("Cola");
             Sprite ring = WormArt.One("Cuerpo_Normal");
             Sprite crackedMound = WormArt.One("Monticulo_Agrietado");
