@@ -23,8 +23,11 @@ namespace HealingKnight.Gameplay.Enemies
     /// El suelo es la Y donde se coloca al empezar.
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
-    public class LombrizBoss : MonoBehaviour
+    public class LombrizBoss : MonoBehaviour, IBossPortrait
     {
+        private Sprite portrait;
+        /// <summary>Cara para la barra de vida y los diálogos: con el arte nuevo, su retrato.</summary>
+        public Sprite Portrait => v2 ? (portrait != null ? portrait : portrait = Resources.Load<Sprite>("LombrizFinalV2/Retrato")) : null;
         private enum State { Intro, Underground, Telegraph, Moving, Exposed, Fleeing, Dead }
         private enum Attack { Lunge, Arc, TailSweep, Bite }
 
@@ -128,6 +131,17 @@ namespace HealingKnight.Gameplay.Enemies
             (state == State.Telegraph || state == State.Moving);
         private Sprite[] headPoses, bodyPoses, moundPoses;
 
+        // ---- Arte nuevo (Resources/LombrizFinalV2): cabeza animada, anillos que giran con el cuerpo y cola. ----
+        [Header("Arte nuevo (LombrizFinalV2)")]
+        [Tooltip("Giro fijo de la cabeza: el dibujo trae el cuello hacia abajo-atrás; así se une con el cuerpo.")]
+        [SerializeField] private float headTilt = -30f;
+        private bool v2;
+        private Sprite[] v2Idle, v2Bite, v2Acid, v2Tired, v2Death, v2Tail;
+        private Sprite v2Ring, v2Scar, v2Weak, v2Gone;
+        private float[] segSize;
+        private float acidAnim, deathAge;
+        private bool spatThisExposure;
+
         private readonly List<Vector2> trail = new List<Vector2>();
         private SpriteRenderer[] headRenderers;
         private Transform[] segments;
@@ -204,8 +218,19 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void Update()
         {
-            if (state == State.Dead) return;
+            if (state == State.Dead)
+            {
+                // Muerte con el arte nuevo: último rugido y se deshace desde la cola.
+                if (v2) { deathAge += Time.deltaTime; UpdateRedesignedArt(); }
+                return;
+            }
             float dt = Time.deltaTime;
+            if (acidAnim > 0f)
+            {
+                acidAnim -= dt;
+                // El ácido sale justo cuando abre la boca (cuadro 4 de la animación).
+                if (!spatThisExposure && acidAnim <= 0.45f) SpitAcid();
+            }
 
             if (fleeAtHealth01 > 0f && state != State.Fleeing && health.Health01 <= fleeAtHealth01 + 0.0001f)
                 BeginFlee();
@@ -492,7 +517,7 @@ namespace HealingKnight.Gameplay.Enemies
                 segments[i].position = new Vector3(x, y, transform.position.z);
                 segmentRenderers[i].enabled = true;
                 if (!warning && !hitThisAttack && target != null && u >= 0.33f)
-                    CheckHit(target, segments[i].position, Mathf.Max(0.34f, segments[i].localScale.x * 0.48f));
+                    CheckHit(target, segments[i].position, Mathf.Max(0.34f, segSize[i] * 0.48f));
             }
         }
 
@@ -562,12 +587,20 @@ namespace HealingKnight.Gameplay.Enemies
             trail.Clear();
             SetExposed(true);
             // Asomada, te escupe ácido (más gotas en cada fase): castigarla tiene su riesgo.
-            if (acidDrops > 0 && PlayerController.Current != null)
-                WormShot.SpitAt(Head + Vector2.up * (headSize * sizeScale * 0.3f), acidDrops + Phase - 1, acidDamage, floorY);
+            spatThisExposure = false;
+            if (acidDrops > 0) acidAnim = 0.9f;
+        }
+
+        private void SpitAcid()
+        {
+            spatThisExposure = true;
+            if (state != State.Exposed || PlayerController.Current == null) return;
+            WormShot.SpitAt(Head + Vector2.up * (headSize * sizeScale * 0.3f), acidDrops + Phase - 1, acidDamage, floorY);
         }
 
         private void Burrow()
         {
+            acidAnim = 0f;
             SetExposed(false);
             Sfx.EffectAt("Lombriz_Entra", transform.position, 0.8f);
             SetHeadPosition(transform.position.x, Below);
@@ -629,7 +662,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (!segmentRenderers[i].enabled) continue;
                 Vector2 p = segments[i].position;
                 if (p.y < floorY - 0.3f) continue;
-                if (CheckHit(target, p, segments[i].localScale.x * 0.45f)) return;
+                if (CheckHit(target, p, segSize[i] * 0.45f)) return;
             }
         }
 
@@ -728,12 +761,14 @@ namespace HealingKnight.Gameplay.Enemies
 
             segments = new Transform[segmentCount];
             segmentRenderers = new SpriteRenderer[segmentCount];
+            segSize = new float[segmentCount];
             for (int i = 0; i < segmentCount; i++)
             {
                 var go = new GameObject("Segment_" + i);
                 go.transform.SetParent(segmentsRoot, false);
                 float k = segmentCount > 1 ? (float)i / (segmentCount - 1) : 0f;
                 float size = Mathf.Lerp(headSize * 0.85f, tailSize, k) * sizeScale;
+                segSize[i] = size;
                 go.transform.localScale = new Vector3(size, size, 1f);
 
                 var sr = go.AddComponent<SpriteRenderer>();
@@ -807,8 +842,68 @@ namespace HealingKnight.Gameplay.Enemies
             return false;
         }
 
+        private static Sprite[] V2Frames(string prefix, int count)
+        {
+            var frames = new Sprite[count];
+            for (int i = 0; i < count; i++)
+            {
+                frames[i] = Resources.Load<Sprite>($"LombrizFinalV2/{prefix}_{i + 1:00}");
+                if (frames[i] == null) return null;
+            }
+            return frames;
+        }
+
+        private bool LoadV2()
+        {
+            if (visual == null) return false;
+            v2Idle = V2Frames("Cabeza_Idle", 6);
+            v2Bite = V2Frames("Cabeza_Mordida", 6);
+            v2Acid = V2Frames("Cabeza_Acido", 6);
+            v2Tired = V2Frames("Cabeza_Agotada", 6);
+            v2Death = V2Frames("Cabeza_Muerte", 6);
+            v2Tail = V2Frames("Cola", 6);
+            v2Ring = Resources.Load<Sprite>("LombrizFinalV2/Cuerpo_Normal");
+            v2Scar = Resources.Load<Sprite>("LombrizFinalV2/Cuerpo_Danado");
+            v2Weak = Resources.Load<Sprite>("LombrizFinalV2/Cuerpo_Debil");
+            v2Gone = Resources.Load<Sprite>("LombrizFinalV2/Cuerpo_Deshecho");
+            Sprite mound = Resources.Load<Sprite>("LombrizFinalV2/Monticulo");
+            Sprite cracked = Resources.Load<Sprite>("LombrizFinalV2/Monticulo_Agrietado");
+            if (v2Idle == null || v2Bite == null || v2Acid == null || v2Tired == null || v2Death == null || v2Tail == null ||
+                v2Ring == null || v2Scar == null || v2Weak == null || v2Gone == null || mound == null || cracked == null) return false;
+
+            foreach (SpriteRenderer sr in headRenderers)
+                if (sr != null) sr.enabled = false;
+            float width = headSize * 2.1f;
+            newHead = CodeSprites.AddArt(visual, v2Idle[0], width, 0, Vector2.zero, "Cabeza (arte nuevo)");
+            // El cuello del dibujo (abajo a la izquierda) queda donde empieza el cuerpo.
+            newHead.transform.localRotation = Quaternion.Euler(0f, 0f, headTilt);
+            newHead.transform.localPosition = Quaternion.Euler(0f, 0f, headTilt) * new Vector3(width * 0.22f, width * 0.16f, 0f);
+            health.SetFlashRenderers(newHead);
+            health.DeathAnimTime = 2.4f;
+            if (hurtbox != null) hurtbox.SetBox(Vector2.zero, new Vector2(headSize * 1.2f, headSize * 1.05f) * sizeScale);
+            moundPoses = new[] { mound, cracked };
+            if (moundRenderer != null && moundRenderer.sprite != null)
+            {
+                float scale = moundRenderer.sprite.bounds.size.x / mound.bounds.size.x;
+                moundRenderer.transform.localScale *= scale;
+                moundRenderer.sprite = mound;
+            }
+            // Anillos: el dibujo mide lo mismo que el grosor que tenía cada pedazo.
+            for (int i = 0; i < segments.Length; i++)
+            {
+                Sprite sprite = i == segments.Length - 1 ? v2Tail[0] : v2Ring;
+                segmentRenderers[i].sprite = sprite;
+                segmentRenderers[i].color = Color.white;
+                float k = segSize[i] * (i == segments.Length - 1 ? 1.5f : 1.1f) / sprite.bounds.size.y;
+                segments[i].localScale = new Vector3(k, k, 1f);
+            }
+            v2 = true;
+            return true;
+        }
+
         private void LoadRedesignedArt()
         {
+            if (LoadV2()) return;
             headPoses = LoadPoses("Cabeza");
             bodyPoses = LoadPoses("Cuerpo");
             moundPoses = LoadPoses("Monticulos");
@@ -835,6 +930,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void UpdateRedesignedArt()
         {
+            if (v2) { UpdateV2Art(); return; }
             bool inSweep = attack == Attack.TailSweep && (state == State.Telegraph || state == State.Moving);
             bool visible = inSweep || (height > -0.25f && (state == State.Moving || state == State.Exposed || state == State.Dead));
             newHead.enabled = visible;
@@ -863,6 +959,52 @@ namespace HealingKnight.Gameplay.Enemies
                     float length = tailSize * sizeScale * (inSweep ? (state == State.Telegraph ? 1.65f : 2.4f) : 1.25f);
                     segments[i].localScale = new Vector3(length, tailSize * sizeScale * 1.35f, 1f);
                 }
+            }
+        }
+
+        private void UpdateV2Art()
+        {
+            bool inSweep = attack == Attack.TailSweep && (state == State.Telegraph || state == State.Moving);
+            bool dead = state == State.Dead;
+            bool visible = dead ? deathAge < 2.4f : inSweep || (height > -0.25f && (state == State.Moving || state == State.Exposed));
+            newHead.enabled = visible;
+            float t = Time.time;
+            Sprite face;
+            if (dead) face = v2Death[Mathf.Clamp((int)(deathAge * 2.5f), 0, 5)];
+            else if (acidAnim > 0f) face = v2Acid[Mathf.Clamp((int)((0.9f - acidAnim) / 0.15f), 0, 5)];
+            else if (state == State.Exposed) face = v2Tired[(int)(t * 5f) % 3];                    // agotada (jadea)
+            else if (inSweep) face = v2Idle[3];                                                     // rugido
+            else if (state == State.Moving && attack == Attack.Bite) face = v2Bite[Mathf.Clamp((int)(progress * 6f), 0, 5)];
+            else if (state == State.Moving) face = v2Idle[2 + (int)(t * 10f) % 3];                 // embestida: boca abierta
+            else face = v2Idle[(int)(t * 4f) % 2 == 0 ? 0 : 5];
+            newHead.sprite = face;
+
+            int last = segments.Length - 1;
+            int scratched = Mathf.FloorToInt((1f - health.Health01) * Mathf.Max(1, last));
+            // Al morir, los anillos se deshacen desde la cola (8 por segundo; después de que termina el rugido).
+            int gone = dead ? Mathf.FloorToInt(Mathf.Max(0f, deathAge - 0.6f) * 8f) : 0;
+            for (int i = 0; i < segments.Length; i++)
+            {
+                SpriteRenderer segment = segmentRenderers[i];
+                int fromTail = last - i;
+                if (dead && fromTail < gone)
+                {
+                    segment.sprite = v2Gone;
+                    if (fromTail < gone - 1) segment.enabled = false;
+                }
+                else if (i == last)
+                    segment.sprite = v2Tail[inSweep ? (state == State.Telegraph ? 1 : 2) : 0];
+                else if (Phase >= 2 && i % 4 == 2) segment.sprite = v2Weak;                         // nódulos (fase 2+)
+                else segment.sprite = i < scratched ? v2Scar : v2Ring;
+
+                // Cada anillo mira hacia el de adelante (o la cabeza): así el cuerpo se ve continuo y no de cuentas.
+                Vector2 ahead = i == 0 ? Head : (Vector2)segments[i - 1].position;
+                Vector2 d = ahead - (Vector2)segments[i].position;
+                if (d.sqrMagnitude < 1e-5f) continue;
+                float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                bool left = Mathf.Abs(angle) > 90f;
+                segment.flipY = left;   // la panza siempre abajo
+                segments[i].rotation = Quaternion.Euler(0f, 0f, angle);
             }
         }
 
