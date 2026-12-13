@@ -267,8 +267,8 @@ namespace HealingKnight.Gameplay.Enemies
                             if (alive && drills > 0 && Random.value < drillChance)
                             {
                                 float side = Random.value < 0.5f ? -1f : 1f;
-                                float x = Mathf.Clamp(player.Position.x + side * Random.Range(2.5f, 4f), WalkableArea.MinX + 1f, WalkableArea.MaxX - 1f);
-                                WormShot.TailVolley(x, floorY, drills, drillDamage);
+                                float drillX = Mathf.Clamp(player.Position.x + side * Random.Range(2.5f, 4f), WalkableArea.MinX + 1f, WalkableArea.MaxX - 1f);
+                                WormShot.TailVolley(drillX, floorY, drills, drillDamage);
                                 timer += 1.1f;
                             }
                         }
