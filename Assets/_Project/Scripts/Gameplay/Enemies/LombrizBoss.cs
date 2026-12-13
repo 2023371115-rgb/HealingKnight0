@@ -969,7 +969,8 @@ namespace HealingKnight.Gameplay.Enemies
             if (dead) face = WormArt.At(v2Death, deathAge / 2.4f);
             else if (acidAnim > 0f) face = WormArt.At(v2Acid, 1f - acidAnim / 0.9f);
             else if (state == State.Exposed)                                                        // agotada: jadea y se recupera al final
-                face = timer > 0.6f ? WormArt.Loop(v2Tired, 0f, 0.5f, 5f * v2Tired.Length / 6f, t) : WormArt.At(v2Tired, 1f - timer / 0.6f * 0.5f);
+                face = timer > 0.6f ? WormArt.Loop(v2Tired, 0f, v2Tired.Length >= 12 ? 0.67f : 0.5f, 5f * v2Tired.Length / 6f, t)
+                                    : WormArt.At(v2Tired, 1f - timer / 0.6f * (v2Tired.Length >= 12 ? 0.33f : 0.5f));
             else if (inSweep) face = WormArt.Loop(v2Idle, 0.5f, 0.67f, 6f, t);                     // rugido al azotar
             else if (state == State.Moving && attack == Attack.Bite) face = WormArt.At(v2Bite, progress);
             else if (state == State.Moving)                                                         // embestida: boca abierta
