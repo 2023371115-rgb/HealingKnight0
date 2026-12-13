@@ -158,7 +158,7 @@ namespace HealingKnight.Gameplay.Level
             int n = 0;
             foreach (EnemyHealth e in EnemyHealth.Active)
             {
-                if (e == null || !e.IsAlive || e.GetComponent<AbscessBoss>() != null) continue;
+                if (e == null || !e.IsAlive || e.Friendly || e.GetComponent<AbscessBoss>() != null) continue;
                 if (Vector2.Distance(e.transform.position, center) < germRadius) n++;
             }
             return n;

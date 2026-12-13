@@ -15,7 +15,7 @@ MonoBehaviour:
   id: digestivo_grueso
   displayName: Intestino grueso
   sceneName: Digestivo_IntestinoGrueso
-  objective: Sube por el colon, cuida la flora buena, cruza el lodo y acaba con la lombriz.
+  objective: Sube por el colon, libera la flora buena, cruza el lodo y acaba con la lombriz.
   grantsFormula: 1
   hidden: 0
   secretId: 

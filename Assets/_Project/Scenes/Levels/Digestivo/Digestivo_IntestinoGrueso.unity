@@ -659,7 +659,7 @@ MonoBehaviour:
       side: 1
     delayBefore: 1
   effectivenessTable: {fileID: 11400000, guid: 578567a1379e9554287f86aa2515952c, type: 2}
-  startMessage: "C. difficile: herida se vuelve espora y todo le rebota. Solo el antibi\xF3tico... \xA1y cuidado con la flora buena!"
+  startMessage: "C. difficile: herida se vuelve espora y todo le rebota. Solo el antibi\xF3tico."
   clearMessage: "\xA1AVANZA!"
 --- !u!4 &106846697
 Transform:
@@ -1481,11 +1481,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 60.5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 16
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2376,11 +2376,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 74.5
+      value: 50.5
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 16
+      value: 13.9
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2656,7 +2656,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 103.5
+      value: 104
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
@@ -3729,11 +3729,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 71
+      value: 45.5
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 16
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -3791,11 +3791,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 64
+      value: 22
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 16
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -4935,11 +4935,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 107.5
+      value: 137
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 16
+      value: 3.5
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -5884,7 +5884,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Level.Signpost
   kind: 1
   label: MICROBIOTA
-  message: "NODO: Microbiota. Las bacterias verdes son BUENAS: no les dispares antibi\xF3tico o crecer\xE1 C. difficile."
+  message: "NODO: Microbiota. Las bacterias buenas quedaron atrapadas en la baba de las bacterias malas. \xA1T\xF3calas para liberarlas! Hay m\xE1s por todo el colon."
   board: {fileID: 114778752}
   labelCenter: {x: -0.025199987, y: 1.2924412}
   labelSize: {x: 1.3209, y: 0.49925408}
@@ -7004,11 +7004,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 94
+      value: 93
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 16
+      value: 18.6
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -8271,11 +8271,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 111.5
+      value: 177
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 16
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -10039,7 +10039,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 83
+      value: 62
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
@@ -10584,11 +10584,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 67.5
+      value: 30.4
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 16
+      value: 5.6
       objectReference: {fileID: 0}
     - target: {fileID: 879740661188025115, guid: 41fed05b28945ba4e813586bbc1b167b, type: 3}
       propertyPath: m_LocalPosition.z

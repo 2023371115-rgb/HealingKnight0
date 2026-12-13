@@ -1813,18 +1813,27 @@ namespace HealingKnight.EditorTools
 
             // ---------- 3) Colon transverso (arriba): la microbiota ----------
             SolidBlock(57f, 122f, top);
-            Tip(58.6f, "MICROBIOTA", "NODO: Microbiota. Las bacterias verdes son BUENAS: no les dispares antibiótico o crecerá C. difficile.", top);
-            foreach (float fx in new[] { 60.5f, 64f, 67.5f, 71f, 74.5f }) FloraAt(fx, top);
+            Tip(58.6f, "MICROBIOTA", "NODO: Microbiota. Las bacterias buenas quedaron atrapadas en la baba de las bacterias malas. ¡Tócalas para liberarlas! Hay más por todo el colon.", top);
+            // Flora atrapada en biopelícula, regada por TODO el nivel (se libera al tocarla; son inmunes).
+            FloraAt(6f, FloorY);
+            FloraAt(22f, FloorY);
+            FloraAt(30.4f, 5.6f);     // junto al apéndice secreto
+            FloraAt(45.5f, 7f);       // en la subida
+            FloraAt(50.5f, 13.9f);
+            FloraAt(62f, top);
+            FloraAt(88.5f, top);
+            FloraAt(93f, top + 2.6f);
+            FloraAt(104f, top);
+            FloraAt(137f, 3.5f);      // en la bajada
+            FloraAt(177f, FloorY);    // antes de la lombriz
             Probiotic(66f, top);
-            ArenaZone cdiff = Arena("Arena_2_CDifficile", 80f, 22f, "C. difficile: herida se vuelve espora y todo le rebota. Solo el antibiótico... ¡y cuidado con la flora buena!",
+            ArenaZone cdiff = Arena("Arena_2_CDifficile", 80f, 22f, "C. difficile: herida se vuelve espora y todo le rebota. Solo el antibiótico.",
                 W(0.6f, E(prefabs.CDifficile, data.CDifficile, 2), E(prefabs.Oxiuro, data.Oxiuro, 1, SpawnSide.Left)),
                 W(1.0f, E(prefabs.CDifficile, data.CDifficile, 2), E(prefabs.Entamoeba, data.Entamoeba, 1, SpawnSide.Left)));
             cdiff.floorY = top;
             cdiff.transform.position = new Vector3(80f, top, 0f);
-            foreach (float fx in new[] { 83f, 88.5f, 94f }) FloraAt(fx, top);
             Platform(86f, top + 2.6f, 3f);
             Platform(93f, top + 2.6f, 3f);
-            foreach (float fx in new[] { 103.5f, 107.5f, 111.5f }) FloraAt(fx, top);
             Probiotic(108.5f, top);
             Ambush(110f, top + 3f, prefabs.CDifficile, data.CDifficile, 2, 0.5f, 7f, new Vector2(0f, 2f), false);
             Ambush(116f, top + 3f, prefabs.Oxiuro, data.Oxiuro, 3, 0.5f, 7f, new Vector2(0f, 2f), false);

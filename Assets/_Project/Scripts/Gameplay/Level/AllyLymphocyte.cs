@@ -85,7 +85,7 @@ namespace HealingKnight.Gameplay.Level
             float bestD = range;
             foreach (EnemyHealth e in EnemyHealth.Active)
             {
-                if (e == null || !e.IsAlive) continue;
+                if (e == null || !e.IsAlive || e.Friendly) continue;
                 if (e.GetComponent<Hazards.TreatableObstacle>() != null) continue;
                 float d = Vector2.Distance(e.transform.position, transform.position);
                 if (markOnly && e.IsMarked) d += range;   // prefiere a los que aún no están marcados

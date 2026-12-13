@@ -1252,7 +1252,7 @@ namespace HealingKnight.EditorTools
             DigestivoDelgado = Level("Digestivo", "02_IntestinoDelgado", "digestivo_delgado", "Intestino delgado", "Digestivo_IntestinoDelgado", false,
                 "Bilis, vellosidades, la tenia y un río de quimo. Persigue a la lombriz hasta la válvula ileocecal.");
             DigestivoGrueso = Level("Digestivo", "03_IntestinoGrueso", "digestivo_grueso", "Intestino grueso", "Digestivo_IntestinoGrueso", true,
-                "Sube por el colon, cuida la flora buena, cruza el lodo y acaba con la lombriz.");
+                "Sube por el colon, libera la flora buena, cruza el lodo y acaba con la lombriz.");
             DigestivoBoca = Level("Digestivo", "99_Boca_Secreto", "digestivo_boca", "Boca", "Digestivo_Boca", false,
                 "Nivel secreto: columpiate con el hilo dental, esquiva las muelas y derrota al Sarro.");
             if (!DigestivoBoca.hidden)

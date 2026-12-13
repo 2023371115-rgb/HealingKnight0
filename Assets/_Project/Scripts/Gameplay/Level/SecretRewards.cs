@@ -47,7 +47,7 @@ namespace HealingKnight.Gameplay.Level
 
             foreach (EnemyHealth e in EnemyHealth.Active)
             {
-                if (e == null || !e.IsAlive || labels.ContainsKey(e) || e.Data == null || e.Table == null) continue;
+                if (e == null || !e.IsAlive || e.Friendly || labels.ContainsKey(e) || e.Data == null || e.Table == null) continue;
                 MedicationData best = null;
                 foreach (MedicationData m in p.Shooter.Loadout)
                     if (m != null && e.Data.Evaluate(e.Table, m) == Effectiveness.Effective) { best = m; break; }

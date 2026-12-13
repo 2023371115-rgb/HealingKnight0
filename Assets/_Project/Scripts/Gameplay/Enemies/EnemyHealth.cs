@@ -31,6 +31,9 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>Si es true, ignora todo el daño (jefe bajo tierra, por ejemplo). Las cápsulas lo atraviesan.</summary>
         public bool Invulnerable { get; set; }
 
+        /// <summary>Aliado (la flora buena): nadie lo ataca ni le hace daño, y no cuenta como enemigo cercano.</summary>
+        public bool Friendly { get; set; }
+
         /// <summary>Filtro opcional: si devuelve false, el golpe se ignora (la Tenia lo usa para no recibir el mismo golpe dos veces).</summary>
         public Func<DamageInfo, bool> Accepts { get; set; }
 
@@ -127,7 +130,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         public HitResult ApplyDamage(DamageInfo info)
         {
-            if (dead || info.sourceTeam == Team.Enemy || data == null) return HitResult.Ignored;
+            if (dead || Friendly || info.sourceTeam == Team.Enemy || data == null) return HitResult.Ignored;
             if (Invulnerable)
             {
                 if (info.sourceTeam == Team.Player) Deflected?.Invoke(info);

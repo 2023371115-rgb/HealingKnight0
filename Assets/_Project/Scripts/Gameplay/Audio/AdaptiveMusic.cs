@@ -348,7 +348,7 @@ namespace HealingKnight.Gameplay.Audio
                 Vector2 p = player.Position;
                 foreach (EnemyHealth e in EnemyHealth.Active)
                 {
-                    if (e != null && e.IsAlive && ((Vector2)e.transform.position - p).sqrMagnitude < 11f * 11f) near++;
+                    if (e != null && e.IsAlive && !e.Friendly && ((Vector2)e.transform.position - p).sqrMagnitude < 11f * 11f) near++;
                 }
             }
 
