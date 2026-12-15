@@ -15,7 +15,7 @@ MonoBehaviour:
   id: nervioso_medula
   displayName: "M\xE9dula espinal"
   sceneName: Nervioso_Medula
-  objective: "Poliovirus y meningococo suben por la m\xE9dula. Esquiva las tormentas el\xE9ctricas."
+  objective: "El poliovirus sube por la m\xE9dula hacia el cerebro. Pers\xEDguelo surfeando el impulso y ac\xE1balo en el tronco encef\xE1lico."
   grantsFormula: 0
   hidden: 0
   secretId: 

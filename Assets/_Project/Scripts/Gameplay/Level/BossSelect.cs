@@ -37,6 +37,8 @@ namespace HealingKnight.Gameplay.Level
             new Entry("Respiratorio", "Absceso", "Respiratorio_Amigdalas", "Jefe_Absceso"),
             new Entry("Respiratorio", "Tos ferina", "Respiratorio_Traquea", "Jefe_TosFerina"),
             new Entry("Respiratorio", "Colmena", "Respiratorio_Pulmones", "Jefe_Colmena"),
+            new Entry("Nervioso", "Poliovirus (carrera completa)", "Nervioso_Medula", "Jefe_Poliovirus", "PolioRace"),
+            new Entry("Nervioso", "Poliovirus (solo pelea final)", "Nervioso_Medula", "Jefe_Poliovirus", "PolioArena"),
             new Entry("Nervioso", "Toxoplasma", "Nervioso_Ojo", "Jefe_Toxoplasma"),
             new Entry("Nervioso", "Rabia", "Nervioso_Hipocampo", "Jefe_Rabia"),
             new Entry("Circulatorio", "Ateroma (vuelo)", "Circulatorio_ArteriasVenas", "Jefe_Ateroma", "AtheromaBoss"),
@@ -136,6 +138,14 @@ namespace HealingKnight.Gameplay.Level
             yield return null;
             LevelManager level = LevelManager.Current;
             if (level == null || PlayerController.Current == null) { status = "No encontré el jugador en " + e.scene; open = true; yield break; }
+
+            // Poliovirus: la carrera empieza al inicio del nivel; la pelea final, antes del tronco encefálico.
+            if (e.component == "PolioRace") yield break;
+            if (e.component == "PolioArena")
+            {
+                PolioBoss polio = FindAnyObjectByType<PolioBoss>();
+                if (polio != null) { level.DebugJumpTo(polio.ArenaStartX - 3f, polio.FloorY); yield break; }
+            }
 
             // 1) Jefe dentro de una arena: justo antes de que empiece.
             foreach (ArenaZone arena in level.Arenas)

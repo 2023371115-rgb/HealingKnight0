@@ -172,6 +172,11 @@ namespace HealingKnight.Gameplay.Player
                 MobileInput.Next = 0;
                 MobileInput.Selected = -1;
             }
+
+            // Parálisis (el Poliovirus mata neuronas motoras): esa acción no responde un rato.
+            if (MotorParalysis.Blocks(MotorParalysis.Ability.Jump)) JumpPressed = JumpHeld = false;
+            if (MotorParalysis.Blocks(MotorParalysis.Ability.Shoot)) ShootPressed = ShootHeld = false;
+            if (MotorParalysis.Blocks(MotorParalysis.Ability.Dash)) DashPressed = false;
         }
     }
 

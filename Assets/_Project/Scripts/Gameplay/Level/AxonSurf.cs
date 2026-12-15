@@ -16,7 +16,7 @@ namespace HealingKnight.Gameplay.Level
     public struct SurfObstacle
     {
         // Tipos nuevos siempre al final (las escenas guardan el número).
-        public enum Kind { Lesion, Germ, Discharge, Block }
+        public enum Kind { Lesion, Germ, Discharge, Block, Dead }
         public Kind kind;
         public float x;
         [Tooltip("Lesión: alto sobre la tabla. Germen: a qué altura flota sobre la tabla (negativo = la de siempre).")]
@@ -25,13 +25,15 @@ namespace HealingKnight.Gameplay.Level
         public float period, onTime, phase;
         [Tooltip("Fibra (carril) donde está: 0 = la de abajo. La descarga cubre de 'lane' a 'laneTo'.")]
         public int lane, laneTo;
+        [Tooltip("Fibra muerta: cuánto mide (desde x).")]
+        public float length;
     }
 
     /// <summary>Lo que se recoge surfeando (lo coloca SceneSetup).</summary>
     [System.Serializable]
     public struct SurfPickup
     {
-        public enum Kind { Neurotransmitter, Myelin }
+        public enum Kind { Neurotransmitter, Myelin, Node, Vaccine }
         public Kind kind;
         public float x;
         [Tooltip("Altura sobre la tabla de su fibra.")]
@@ -73,6 +75,31 @@ namespace HealingKnight.Gameplay.Level
         [SerializeField] private Sprite[] boardFrames;
         [SerializeField] private Sprite germArt;
         [SerializeField, TextArea] private string introMessage;
+        [Tooltip("Tramo de la carrera de la médula (1 a 5): el jefe que te persigue ataca según el tramo.")]
+        [SerializeField] private int tramo;
+        [Tooltip("DECUSACIÓN: zonas (x inicio, x fin) donde las fibras se cruzan: al pasar el centro apareces del otro lado.")]
+        [SerializeField] private List<Vector2> crossings = new List<Vector2>();
+        [Tooltip("Puntos de regreso a media carrera: si te caes o mueres, vuelves a la tabla aquí y no al inicio.")]
+        [SerializeField] private List<float> resumes = new List<float>();
+
+        /// <summary>El surf que vas montando ahora (null si ninguno).</summary>
+        public static AxonSurf Active { get; private set; }
+        /// <summary>Se avisa al llegar a la sinapsis del final.</summary>
+        public static event System.Action<AxonSurf> RunFinished;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { Active = null; RunFinished = null; }
+
+        public int Tramo => tramo;
+        public bool IsRiding => state == State.Riding || state == State.Starting;
+        public float BoardX => boardX;
+        public float BoardSpeed => state == State.Riding ? speed : 0f;
+        public int Lanes => lanes;
+        public int PlayerLane => lane;
+        public float StartX => startX;
+        public float EndX => endX;
+        /// <summary>Altura de la tabla de esa fibra en esa X (cuenta los cruces de la decusación).</summary>
+        public float LaneY(int index, float x) => LaneTopAt(index, x);
 
         private enum State { Waiting, Starting, Riding, Done }
         private State state;
@@ -96,6 +123,9 @@ namespace HealingKnight.Gameplay.Level
         private readonly List<int> nodeLane = new List<int>();
         private readonly List<ObstacleView> views = new List<ObstacleView>();
         private readonly List<PickupView> orbs = new List<PickupView>();
+        private float resumeBoardX = float.NaN, boostTimer, chainTimer;
+        private int chain;
+        private SpriteRenderer immuneGlow;
 
         private class ObstacleView
         {
@@ -105,6 +135,9 @@ namespace HealingKnight.Gameplay.Level
             public SpriteRenderer warn;
             public bool hit, popped;
             public bool On;
+            public bool runtime;        // lo puso el jefe durante la carrera (se borra al reiniciar)
+            public float activeAt;      // fibra muerta: desde cuándo "mata" (antes avisa)
+            public SpriteRenderer body; // fibra muerta: el tramo oscuro
         }
 
         private class PickupView
@@ -118,9 +151,30 @@ namespace HealingKnight.Gameplay.Level
         private float MinSpeed => cruise * 0.6f;
         private float MaxSpeed => cruise * 1.3f;
         private float StartBoardX => startX + boardWidth * 0.5f;
+        private float ResumeBoardX => float.IsNaN(resumeBoardX) ? StartBoardX : resumeBoardX;
         private float EndBoardX => endX - boardWidth * 0.5f;
         /// <summary>Altura de la tabla en esa fibra (0 = la de abajo).</summary>
         private float LaneTop(int index) => boardY + Mathf.Clamp(index, 0, lanes - 1) * laneGap;
+        private float MidLaneY => boardY + (lanes - 1) * laneGap * 0.5f;
+
+        /// <summary>Altura de la fibra en esa X: en un cruce todas se juntan al centro y se vuelven a abrir.</summary>
+        private float LaneTopAt(int index, float x)
+        {
+            float y = LaneTop(index);
+            foreach (Vector2 c in crossings)
+            {
+                if (x <= c.x || x >= c.y) continue;
+                float k = 1f - Mathf.Abs(2f * (x - c.x) / Mathf.Max(0.01f, c.y - c.x) - 1f);
+                return Mathf.Lerp(y, MidLaneY, Smooth(k));
+            }
+            return y;
+        }
+
+        private bool InCrossing(float x)
+        {
+            foreach (Vector2 c in crossings) if (x > c.x - 1.5f && x < c.y + 0.5f) return true;
+            return false;
+        }
         /// <summary>La fibra que cuenta para los golpes: a media vuelta del brinquito ya estás en la nueva.</summary>
         private int HitLane => switching && switchT < 0.45f ? laneFrom : lane;
         private float GermHeight(SurfObstacle o) => o.height >= 0f ? o.height : lanes > 1 ? 1.05f : 2.6f;
@@ -182,6 +236,37 @@ namespace HealingKnight.Gameplay.Level
         /// <summary>Vaina de MIELINA: te protege del siguiente golpe.</summary>
         public void AddMyelin(float x, int lane = 0, float height = 0.9f) => AddItem(SurfPickup.Kind.Myelin, x, height, lane);
 
+        public void SetTramo(int index) => tramo = index;
+
+        /// <summary>Decusación: las fibras se cruzan entre fromX y toX.</summary>
+        public void AddCrossing(float fromX, float toX) => crossings.Add(new Vector2(fromX, toX));
+
+        /// <summary>Punto de regreso a media carrera.</summary>
+        public void AddResume(float x) => resumes.Add(x);
+
+        /// <summary>Anillo de un NODO DE RANVIER: tómalo y el impulso salta (acelerón). Seguidos, más rápido.</summary>
+        public void AddNode(float x, int lane = 0, float height = 0.9f) => AddItem(SurfPickup.Kind.Node, x, height, lane);
+
+        /// <summary>VACUNA: inmune a la parálisis un rato y tus disparos le hacen más daño al Poliovirus.</summary>
+        public void AddVaccine(float x, int lane = 0, float height = 0.9f) => AddItem(SurfPickup.Kind.Vaccine, x, height, lane);
+
+        /// <summary>Fibra MUERTA (el polio mató la neurona): ese tramo de la fibra no conduce. Cámbiate de fibra.</summary>
+        public void AddDeadFiber(float x, int lane, float length) =>
+            obstacles.Add(new SurfObstacle { kind = SurfObstacle.Kind.Dead, x = x, lane = lane, laneTo = lane, length = length });
+
+        /// <summary>
+        /// El jefe mata una fibra durante la carrera: avisa 'warn' segundos (parpadea en rojo) y luego no conduce.
+        /// </summary>
+        public void KillFiberAhead(float x, int lane, float length, float warn)
+        {
+            if (lanes <= 1 || InCrossing(x) || InCrossing(x + length)) return;
+            var o = new SurfObstacle { kind = SurfObstacle.Kind.Dead, x = x, lane = Mathf.Clamp(lane, 0, lanes - 1), laneTo = lane, length = length };
+            ObstacleView v = BuildObstacle(o);
+            v.runtime = true;
+            v.activeAt = Time.time + warn;
+            views.Add(v);
+        }
+
         private void AddItem(SurfPickup.Kind kind, float x, float height, int lane) =>
             items.Add(new SurfPickup { kind = kind, x = x, height = height, lane = lane });
 
@@ -205,21 +290,50 @@ namespace HealingKnight.Gameplay.Level
 
         private void BuildAxon(int index)
         {
-            float w = endX - startX, mid = (startX + endX) * 0.5f;
             Transform axon = new GameObject(lanes > 1 ? $"Axon_Fibra{index + 1}" : "Axon").transform;
             axon.SetParent(transform, false);
-            axon.position = new Vector3(mid, LaneTop(index) - 0.65f, 0f);
-            CodeSprites.Add(axon, CodeSprites.Square, new Color(0.12f, 0.2f, 0.5f, 0.95f), -12, Vector2.zero, new Vector2(w + 1f, 0.42f), "Tubo");
-            CodeSprites.Add(axon, CodeSprites.Square, new Color(0.45f, 0.8f, 1f, 0.8f), -11, new Vector2(0f, 0.08f), new Vector2(w + 1f, 0.08f), "Brillo");
+            axon.position = Vector3.zero;
+            // Tramos rectos entre los cruces; en cada cruce, dos tubos en diagonal que se juntan al centro (una X).
+            var sorted = new List<Vector2>(crossings);
+            sorted.Sort((a, b) => a.x.CompareTo(b.x));
+            float from = startX;
+            foreach (Vector2 c in sorted)
+            {
+                Straight(axon, index, from, c.x);
+                float mid = (c.x + c.y) * 0.5f;
+                Tube(axon, new Vector2(c.x, LaneTop(index) - 0.65f), new Vector2(mid, MidLaneY - 0.65f));
+                Tube(axon, new Vector2(mid, MidLaneY - 0.65f), new Vector2(c.y, LaneTop(index) - 0.65f));
+                from = c.y;
+            }
+            Straight(axon, index, from, endX);
+        }
+
+        private static void Tube(Transform parent, Vector2 a, Vector2 b)
+        {
+            Vector2 d = b - a;
+            float len = d.magnitude + 0.3f;
+            float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            SpriteRenderer tube = CodeSprites.Add(parent, CodeSprites.Square, new Color(0.12f, 0.2f, 0.5f, 0.95f), -12, (a + b) * 0.5f, new Vector2(len, 0.42f), "Tubo");
+            tube.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            SpriteRenderer shine = CodeSprites.Add(parent, CodeSprites.Square, new Color(0.45f, 0.8f, 1f, 0.8f), -11, (a + b) * 0.5f, new Vector2(len, 0.08f), "Brillo");
+            shine.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+        }
+
+        private void Straight(Transform axon, int index, float fromX, float toX)
+        {
+            if (toX - fromX < 0.1f) return;
+            float y = LaneTop(index) - 0.65f;
+            Tube(axon, new Vector2(fromX - 0.5f, y), new Vector2(toX + 0.5f, y));
             // Vainas de MIELINA (capsulas lilas) con NODOS DE RANVIER entre ellas, que se encienden al pasar el impulso.
             // Cada fibra las tiene un poco recorridas, para que no se vean como una cuadrícula.
-            for (float x = startX + 1.2f + index * 1.1f; x < endX - 0.6f; x += 3.4f)
+            for (float x = fromX + 1.2f + index * 1.1f; x < toX - 0.6f; x += 3.4f)
             {
-                CodeSprites.Add(axon, CodeSprites.Circle, new Color(0.08f, 0.05f, 0.2f, 1f), -10, new Vector2(x - mid, 0f), new Vector2(3.05f, 0.95f), "MielinaBorde");
-                CodeSprites.Add(axon, CodeSprites.Circle, new Color(0.62f, 0.5f, 0.95f, 1f), -9, new Vector2(x - mid, 0f), new Vector2(2.9f, 0.8f), "Mielina");
-                CodeSprites.Add(axon, CodeSprites.Circle, new Color(1f, 1f, 1f, 0.35f), -8, new Vector2(x - mid - 0.6f, 0.18f), new Vector2(1.1f, 0.18f), "Brillo");
+                CodeSprites.Add(axon, CodeSprites.Circle, new Color(0.08f, 0.05f, 0.2f, 1f), -10, new Vector2(x, y), new Vector2(3.05f, 0.95f), "MielinaBorde");
+                CodeSprites.Add(axon, CodeSprites.Circle, new Color(0.62f, 0.5f, 0.95f, 1f), -9, new Vector2(x, y), new Vector2(2.9f, 0.8f), "Mielina");
+                CodeSprites.Add(axon, CodeSprites.Circle, new Color(1f, 1f, 1f, 0.35f), -8, new Vector2(x - 0.6f, y + 0.18f), new Vector2(1.1f, 0.18f), "Brillo");
                 float nx = x + 1.7f;
-                nodes.Add(CodeSprites.Add(axon, CodeSprites.Glow, new Color(0.6f, 0.95f, 1f, 0.25f), -7, new Vector2(nx - mid, 0f), new Vector2(0.9f, 0.9f), "NodoRanvier"));
+                if (nx > toX) continue;
+                nodes.Add(CodeSprites.Add(axon, CodeSprites.Glow, new Color(0.6f, 0.95f, 1f, 0.25f), -7, new Vector2(nx, y), new Vector2(0.9f, 0.9f), "NodoRanvier"));
                 nodeX.Add(nx);
                 nodeLane.Add(index);
             }
@@ -324,6 +438,21 @@ namespace HealingKnight.Gameplay.Level
                     }
                     break;
                 }
+                case SurfObstacle.Kind.Dead:
+                {
+                    // Fibra MUERTA: el tramo del axón se ve gris y apagado, con chispas moradas. Antes de "morir" parpadea.
+                    float len = Mathf.Max(1f, o.length);
+                    v.root.position = new Vector3(o.x, top, 0f);
+                    v.warn = CodeSprites.Add(v.root, CodeSprites.Glow, new Color(1f, 0.25f, 0.55f, 0f), 3, new Vector2(len * 0.5f, 0.6f), new Vector2(len + 1.5f, 2.6f), "Aviso");
+                    v.body = CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.16f, 0.13f, 0.2f, 0.95f), 4, new Vector2(len * 0.5f, -0.55f), new Vector2(len, 0.6f), "FibraMuerta");
+                    for (float k = 0.6f; k < len; k += 1.4f)
+                    {
+                        SpriteRenderer crack = CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.75f, 0.35f, 1f, 0.9f), 5,
+                            new Vector2(k, -0.55f), new Vector2(0.4f, 0.07f), "Grieta");
+                        crack.transform.localRotation = Quaternion.Euler(0f, 0f, (k * 37f) % 60f - 30f);
+                    }
+                    break;
+                }
                 case SurfObstacle.Kind.Discharge:
                 {
                     // Descarga: una columna de rayo (en una o varias fibras) que se prende y se apaga, con aviso.
@@ -349,6 +478,26 @@ namespace HealingKnight.Gameplay.Level
             v.root = new GameObject(p.kind == SurfPickup.Kind.Myelin ? "Mielina" : "Neurotransmisor").transform;
             v.root.SetParent(transform, false);
             v.root.position = v.pos;
+            if (p.kind == SurfPickup.Kind.Node)
+            {
+                // Nodo de Ranvier: un aro de luz turquesa (pásalo y el impulso salta).
+                CodeSprites.Add(v.root, CodeSprites.Glow, new Color(0.4f, 1f, 1f, 0.55f), 10, Vector2.zero, Vector2.one * 1.9f, "Brillo");
+                CodeSprites.Add(v.root, CodeSprites.Ring, new Color(0.55f, 1f, 1f, 1f), 11, Vector2.zero, new Vector2(0.7f, 1.5f), "Aro");
+                CodeSprites.Add(v.root, CodeSprites.Ring, new Color(1f, 1f, 1f, 0.8f), 12, Vector2.zero, new Vector2(0.45f, 1.1f), "AroDentro");
+                return v;
+            }
+            if (p.kind == SurfPickup.Kind.Vaccine)
+            {
+                // Vacuna: jeringa blanca con banda azul y una cruz.
+                CodeSprites.Add(v.root, CodeSprites.Glow, new Color(0.5f, 0.85f, 1f, 0.6f), 10, Vector2.zero, Vector2.one * 1.8f, "Brillo");
+                CodeSprites.Add(v.root, CodeSprites.Capsule, new Color(0.1f, 0.2f, 0.35f), 11, Vector2.zero, new Vector2(1.15f, 1.1f), "Borde");
+                CodeSprites.Add(v.root, CodeSprites.Capsule, new Color(0.95f, 0.98f, 1f), 12, Vector2.zero, new Vector2(1.02f, 0.88f), "Jeringa");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.3f, 0.6f, 1f), 13, new Vector2(0.05f, 0f), new Vector2(0.22f, 0.44f), "Banda");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.95f, 0.98f, 1f), 13, new Vector2(0.62f, 0f), new Vector2(0.3f, 0.06f), "Aguja");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(1f, 0.3f, 0.35f), 14, new Vector2(-0.28f, 0f), new Vector2(0.18f, 0.05f), "Cruz1");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(1f, 0.3f, 0.35f), 14, new Vector2(-0.28f, 0f), new Vector2(0.05f, 0.18f), "Cruz2");
+                return v;
+            }
             if (p.kind == SurfPickup.Kind.Myelin)
             {
                 // Vaina de mielina: cápsula lila (como las del axón) que brilla.
@@ -373,9 +522,19 @@ namespace HealingKnight.Gameplay.Level
         private void ResetRun()
         {
             state = State.Waiting;
+            if (Active == this) Active = null;
             SetAttached(false);
             ReleaseCamera();
-            boardX = StartBoardX;
+            boardX = ResumeBoardX;
+            boostTimer = chainTimer = 0f;
+            chain = 0;
+            // Lo que puso el jefe se va (al volver a empezar, empieza limpio).
+            for (int i = views.Count - 1; i >= 0; i--)
+            {
+                if (!views[i].runtime) continue;
+                if (views[i].root != null) Destroy(views[i].root.gameObject);
+                views.RemoveAt(i);
+            }
             speed = 0f;
             lane = laneFrom = 0;
             pendingSwitch = 0;
@@ -396,6 +555,14 @@ namespace HealingKnight.Gameplay.Level
             PlaceBoard(0f);
         }
 
+        /// <summary>Guarda el punto de regreso: si mueres en este surf, reapareces sobre la tabla aquí.</summary>
+        private void SaveResume(float atBoardX)
+        {
+            resumeBoardX = atBoardX;
+            LevelManager level = LevelManager.Current;
+            if (level != null) level.SetLocalCheckpoint(this, new Vector2(atBoardX, LaneTop(0) + 1.3f));
+        }
+
         private void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
@@ -410,6 +577,8 @@ namespace HealingKnight.Gameplay.Level
                     {
                         state = State.Starting;
                         timer = 0.45f;
+                        Active = this;
+                        SaveResume(boardX);
                         Attach(player);
                         TakeCamera();
                         if (!said && NeedsLane) { said = true; GameplayEvents.RaisePractice(Practice.Surf, "Sube una fibra con {arriba} para impulsar la tabla."); }
@@ -426,9 +595,22 @@ namespace HealingKnight.Gameplay.Level
                 {
                     float input = alive && player.Input != null ? player.Input.Move.x : 0f;
                     float target = input > 0.3f ? MaxSpeed : input < -0.3f ? MinSpeed : cruise;
-                    speed = Mathf.MoveTowards(speed, target, Accel * dt);
+                    // Conducción saltatoria: el nodo de Ranvier te da un acelerón (más fuerte si los tomas seguidos).
+                    if (boostTimer > 0f) { boostTimer -= dt; target = cruise * (1.6f + Mathf.Min(chain, 4) * 0.12f); }
+                    if (chainTimer > 0f) { chainTimer -= dt; if (chainTimer <= 0f) chain = 0; }
+                    speed = Mathf.MoveTowards(speed, target, Accel * (boostTimer > 0f ? 3f : 1f) * dt);
                     if (comboTimer > 0f) { comboTimer -= dt; if (comboTimer <= 0f) combo = 0; }
+                    float before = boardX;
                     boardX += speed * dt;
+                    // Puntos de regreso a media carrera.
+                    foreach (float rx in resumes)
+                        if (before < rx && boardX >= rx && rx > ResumeBoardX) SaveResume(rx);
+                    // Decusación: al pasar el centro del cruce, tu fibra queda del otro lado.
+                    foreach (Vector2 c in crossings)
+                    {
+                        float mid = (c.x + c.y) * 0.5f;
+                        if (before < mid && boardX >= mid) MirrorLane();
+                    }
                     if (NeedsLane) boardX = Mathf.Min(boardX, StartBoardX + 3f);
                     if (alive && attached) ReadLaneInput(player);
                     if (boardX >= EndBoardX) { boardX = EndBoardX; Finish(player); }
@@ -442,7 +624,7 @@ namespace HealingKnight.Gameplay.Level
 
             // Cambio de fibra: la tabla se va a la otra fibra con una curva suave.
             if (switching) switchT = Mathf.Min(1f, switchT + dt / SwitchTime);
-            boardTopNow = Mathf.Lerp(LaneTop(laneFrom), LaneTop(lane), Smooth(switchT));
+            boardTopNow = Mathf.Lerp(LaneTopAt(laneFrom, boardX), LaneTopAt(lane, boardX), Smooth(switchT));
 
             PlaceBoard(dt);
 
@@ -470,6 +652,12 @@ namespace HealingKnight.Gameplay.Level
                         vy = 0f;
                         if (switchT >= 1f) EndSwitch(player, ref y);
                     }
+                    else if (InCrossing(boardX) && vy <= 0.5f && Mathf.Abs(y - boardTopNow) < 0.45f)
+                    {
+                        // En el cruce la tabla sube o baja: el caballero va pegado a ella (si no estaba saltando).
+                        y = boardTopNow + 0.02f;
+                        vy = 0f;
+                    }
                     body.position = new Vector2(boardX + offset, y);
                     body.linearVelocity = new Vector2(0f, vy);
                     player.Motor.SetFacing(1);
@@ -493,7 +681,11 @@ namespace HealingKnight.Gameplay.Level
                 info.blockable = false;
                 if (!NeedsLane) player.Health.ApplyDamage(info);
                 bool finished = state == State.Done;
-                if (player.Health.IsAlive) player.Motor.Teleport(new Vector2(finished ? endX + 1.5f : startX - 1.2f, floorY + 0.5f));
+                bool midway = !finished && ResumeBoardX > StartBoardX + 0.5f;
+                if (player.Health.IsAlive)
+                    player.Motor.Teleport(finished ? new Vector2(endX + 1.5f, floorY + 0.5f)
+                        : midway ? new Vector2(ResumeBoardX, LaneTop(0) + 1.3f)
+                        : new Vector2(startX - 1.2f, floorY + 0.5f));
                 if (!finished)
                 {
                     GameplayEvents.RaiseMessage("¡Te caíste del impulso! Súbete otra vez.");
@@ -513,6 +705,13 @@ namespace HealingKnight.Gameplay.Level
             int dir = !laneArmed ? 0 : moveY > 0.6f ? 1 : moveY < -0.6f ? -1 : 0;
             if (dir == 0) return;
             laneArmed = false;
+            if (InCrossing(boardX)) return;   // en el cruce no te puedes cambiar
+            if (MotorParalysis.Blocks(MotorParalysis.Ability.Lanes))
+            {
+                // Paralizado: la neurona motora no responde.
+                ParticleFX.Play(ParticleFX.Kind.Sparkle, new Vector2(boardX, boardTopNow + 1f), new Color(0.75f, 0.4f, 1f), 6);
+                return;
+            }
             if (switching) { pendingSwitch = dir; return; }
             StartSwitch(player, dir);
         }
@@ -605,6 +804,10 @@ namespace HealingKnight.Gameplay.Level
         private void Finish(PlayerController player)
         {
             state = State.Done;
+            if (Active == this) Active = null;
+            resumeBoardX = float.NaN;
+            if (LevelManager.Current != null) LevelManager.Current.ClearLocalCheckpoint(this);
+            boostTimer = 0f;
             timer = 2f;
             ParticleFX.Electric(new Vector2(boardX, boardTopNow), 40);
             ParticleFX.Play(ParticleFX.Kind.Burst, new Vector2(boardX + 1f, boardTopNow + 0.5f), new Color(1f, 0.9f, 0.4f), 24);
@@ -630,6 +833,19 @@ namespace HealingKnight.Gameplay.Level
             }
             GameplayEvents.RaiseMessage(msg);
             SpeedBanner.Show("¡SINAPSIS!", new Color(1f, 0.9f, 0.4f), 1.2f);
+            RunFinished?.Invoke(this);
+        }
+
+        private void MirrorLane()
+        {
+            if (lanes <= 1) return;
+            lane = lanes - 1 - lane;
+            laneFrom = lane;
+            switching = false;
+            switchT = 1f;
+            pendingSwitch = 0;
+            ParticleFX.Electric(new Vector2(boardX, MidLaneY - 0.2f), 14);
+            SpeedBanner.Show("¡CRUCE!", new Color(0.75f, 0.6f, 1f), 0.8f);
         }
 
         private void PlaceBoard(float dt)
@@ -698,6 +914,16 @@ namespace HealingKnight.Gameplay.Level
                     case SurfObstacle.Kind.Block:
                         if (v.warn != null) v.warn.color = new Color(1f, 0.25f, 0.3f, 0.25f + Mathf.Abs(Mathf.Sin(t * 4f + v.data.x)) * 0.3f);
                         break;
+                    case SurfObstacle.Kind.Dead:
+                    {
+                        bool dead = t >= v.activeAt;
+                        float left = v.activeAt - t;
+                        if (v.warn != null)
+                            v.warn.color = new Color(1f, 0.25f, 0.55f, dead ? 0.18f : Mathf.Abs(Mathf.Sin(t * 18f)) * 0.5f);
+                        if (v.body != null) v.body.color = dead ? new Color(0.16f, 0.13f, 0.2f, 0.95f) : new Color(0.5f, 0.3f, 0.6f, Mathf.Clamp01(1f - left));
+                        if (dead && Random.value < 0.08f) ParticleFX.Play(ParticleFX.Kind.Sparkle, new Vector2(v.data.x + Random.value * v.data.length, LaneTop(v.data.lane) - 0.5f), new Color(0.75f, 0.4f, 1f), 1);
+                        break;
+                    }
                     case SurfObstacle.Kind.Discharge:
                     {
                         float period = Mathf.Max(0.5f, v.data.period);
@@ -761,7 +987,7 @@ namespace HealingKnight.Gameplay.Level
             // miden desde la tabla de tu fibra.
             Vector2 feet = player.Position;
             int at = HitLane;
-            float rel = feet.y - LaneTop(at);
+            float rel = feet.y - LaneTopAt(at, feet.x);
             var body = new Rect(feet.x - 0.35f, rel, 0.7f, player.IsCrouching ? 1f : 1.7f);
             foreach (ObstacleView v in views)
             {
@@ -787,6 +1013,9 @@ namespace HealingKnight.Gameplay.Level
                     case SurfObstacle.Kind.Block:       // no se salta: hay que cambiarse de fibra
                         touch = Mathf.Abs(feet.x - o.x) < 0.9f;
                         break;
+                    case SurfObstacle.Kind.Dead:        // fibra muerta: no conduce (si saltas por encima, no te pasa nada)
+                        touch = Time.time >= v.activeAt && feet.x > o.x + 0.3f && feet.x < o.x + o.length - 0.3f && rel < 0.6f;
+                        break;
                 }
                 if (!touch) continue;
                 v.hit = true;
@@ -809,6 +1038,7 @@ namespace HealingKnight.Gameplay.Level
                 ScreenFeedback.Blast(0.3f);
                 ParticleFX.Electric(feet + Vector2.up * 0.8f, 14);
                 speed = Mathf.Max(MinSpeed, speed * 0.75f);   // el golpe te frena
+                if (o.kind == SurfObstacle.Kind.Dead) { speed = MinSpeed; SpeedBanner.Show("¡FIBRA MUERTA!", new Color(0.75f, 0.4f, 1f), 0.8f); }
             }
 
             Vector2 center = feet + Vector2.up * 0.9f;
@@ -817,6 +1047,26 @@ namespace HealingKnight.Gameplay.Level
                 if (o.taken || (o.pos - center).sqrMagnitude > 0.95f * 0.95f) continue;
                 o.taken = true;
                 o.root.gameObject.SetActive(false);
+                if (o.data.kind == SurfPickup.Kind.Node)
+                {
+                    chain = chainTimer > 0f ? chain + 1 : 1;
+                    chainTimer = 2.2f;
+                    boostTimer = 1.1f;
+                    ParticleFX.Electric(o.pos, 14);
+                    Sfx.Effect("Jugador_Dash", 0.5f);
+                    SpeedBanner.Show(chain > 1 ? $"¡SALTATORIA x{chain}!" : "¡SALTA EL IMPULSO!", new Color(0.4f, 1f, 1f), 0.6f);
+                    AddScore(30 * chain, o.pos);
+                    continue;
+                }
+                if (o.data.kind == SurfPickup.Kind.Vaccine)
+                {
+                    MotorParalysis.Immunize(12f);
+                    ParticleFX.Play(ParticleFX.Kind.Sparkle, o.pos, new Color(0.5f, 0.85f, 1f), 18);
+                    Sfx.Effect("Recoger_Vida", 0.7f);
+                    SpeedBanner.Show("¡VACUNA!", new Color(0.5f, 0.85f, 1f), 1f);
+                    GameplayEvents.RaiseMessage("VACUNA: tus anticuerpos reconocen al poliovirus. 12 s sin parálisis y tus disparos le hacen más daño.");
+                    continue;
+                }
                 if (o.data.kind == SurfPickup.Kind.Myelin)
                 {
                     SetShield(true);

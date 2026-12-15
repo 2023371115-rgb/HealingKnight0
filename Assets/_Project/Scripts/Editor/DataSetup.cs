@@ -22,7 +22,7 @@ namespace HealingKnight.EditorTools
         public EnemyData Rinovirus, RinovirusJefe, Polen, SAureus, Pertussis, Neumococo, Influenza, Tuberculosis;
         public EnemyData Mucosidad, Inflamacion, Colmena, TosFerinaReina;
         public EnemyData SAureusCoco, OxiuroHuevo;
-        public EnemyData Poliovirus, Meningococo, Herpes, Rabia, NeuronaHiperexcitada, RabiaJefe, RabiaVirion;
+        public EnemyData Poliovirus, Meningococo, Herpes, Rabia, NeuronaHiperexcitada, RabiaJefe, RabiaVirion, PoliovirusJefe;
         public GameCatalog Catalog;
         public LevelData DigestivoEstomago, DigestivoDelgado, DigestivoGrueso, DigestivoBoca;
         public LevelData RespiratorioNariz, RespiratorioTraquea, RespiratorioPulmones;
@@ -1120,6 +1120,18 @@ namespace HealingKnight.EditorTools
                 e.visualScale = 0.85f;
             });
 
+            // Jefe de la Médula: te acompaña TODA la carrera del surf y la pelea final es en el tronco encefálico (PolioBoss).
+            PoliovirusJefe = Enemy("Jefe_Poliovirus", e =>
+            {
+                e.displayName = "Poliovirus, el usurpador neuronal";
+                e.threat = ThreatType.Virus;
+                e.biologia = "Sube a la médula por DENTRO de los nervios y mata las neuronas motoras: por eso paraliza. " +
+                    "Mata fibras, te paraliza el salto, el disparo o el cambio de fibra, y no hay medicamento que lo cure: lo venció la VACUNA.";
+                e.maxHealth = 2400f;   // se reparte en toda la carrera (5 tramos) y la pelea final
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;
+                e.tint = new Color(0.7f, 0.4f, 1f);
+            });
+
             Meningococo = Enemy("Bacteria_Meningococo", e =>
             {
                 e.displayName = "N. meningitidis (meningitis)";
@@ -1294,7 +1306,7 @@ namespace HealingKnight.EditorTools
             }
 
             NerviosoMedula = PlayableLevel("Nervioso", "01_Medula", "nervioso_medula", "Médula espinal", "Nervioso_Medula", false,
-                "Poliovirus y meningococo suben por la médula. Esquiva las tormentas eléctricas.");
+                "El poliovirus sube por la médula hacia el cerebro. Persíguelo surfeando el impulso y acábalo en el tronco encefálico.");
             NerviosoCerebro = PlayableLevel("Nervioso", "02_Cerebro", "nervioso_cerebro", "Cerebro", "Nervioso_Cerebro", false,
                 "Elimina la infección sin dañar las neuronas sanas. Llega al hipocampo con el cerebro a salvo.");
             if (NerviosoCerebro.grantsFormula)
@@ -1606,7 +1618,7 @@ namespace HealingKnight.EditorTools
                     "Gracias a las vacunas ya casi desapareció del mundo: el virus salvaje solo sigue circulando en muy pocos países. Es uno de los grandes logros de la medicina.",
                     "No hay medicamento que lo cure. Solo se atienden los síntomas y se hace rehabilitación.",
                     "La vacuna contra la polio (en gotas o inyectada).",
-                    Poliovirus),
+                    Poliovirus, PoliovirusJefe),
                 Ficha(N, "Médula y cerebro", "Meningococo", "Neisseria meningitidis", "Bacteria", $"{EnemyArt}/Nervioso/Meningococo_Normal.png",
                     "Meningitis: inflamación de las membranas que cubren el cerebro. Fiebre, dolor de cabeza y cuello duro. Avanza en horas: es una emergencia.",
                     "Viaja en pareja (diplococo) con forma de dos frijolitos. Muchas personas lo llevan en la garganta sin enfermarse.",
