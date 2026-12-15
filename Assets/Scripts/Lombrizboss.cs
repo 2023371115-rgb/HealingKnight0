@@ -664,7 +664,7 @@ public class LombrizBoss : MonoBehaviour
 
             if (ph != null)
             {
-                ph.TakeDamage(danioContacto);
+                ph.TakeDamage(danioContacto, centro, false, true);
                 ultimoGolpe = Time.time;
                 return true;
             }

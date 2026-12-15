@@ -1,0 +1,697 @@
+{
+  "conversaciones": [
+    {
+      "id": "epstein_medicamento_incorrecto",
+      "personaje": "epstein",
+      "evento": "medicamento_incorrecto",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿{medicamento}? Soy un virus, querido.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_fallos",
+      "personaje": "toxoplasma",
+      "evento": "fallos",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Necesitas que me quede quieto?",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_escudo",
+      "personaje": "cruzi",
+      "evento": "escudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Ese escudo no te salvará eternamente!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "tenia_quieto",
+      "personaje": "tenia",
+      "evento": "quieto",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Te aburriste? Yo también.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "reina_bomba",
+      "personaje": "reina",
+      "evento": "bomba",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Qué falta de modales!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "colmena_poca_vida",
+      "personaje": "colmena",
+      "evento": "poca_vida",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 30,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Objetivo debilitado. Aumentando presión.",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "epstein_linfocito",
+      "personaje": "epstein",
+      "evento": "linfocito",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Ah, otro posible amigo.",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_regresa",
+      "personaje": "cruzi",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Tu persistencia comienza a impresionarme.",
+          "emocion": "orgulloso",
+          "efecto": "ninguno"
+        }
+      ]
+    },
+    {
+      "id": "rabia_sin_dano",
+      "personaje": "rabia",
+      "evento": "sin_dano",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 30,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡¿POR QUÉ NO TE ALCANZAMOS?!",
+          "emocion": "furioso",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_cambia_arma",
+      "personaje": "homunculo",
+      "evento": "cambia_arma",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 25,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Tú también sabes adaptarte.",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_bomba",
+      "personaje": "bezoar",
+      "evento": "bomba",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Eso sabe horrible!",
+          "emocion": "herido"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_quieto",
+      "personaje": "bezoar",
+      "evento": "quieto",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¿Te quedas quietito? ¡Así es más fácil comerte!",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "sarro_bloqueado",
+      "personaje": "sarro",
+      "evento": "bloqueado",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 10,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "Ja. Ja. Ja.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_escudo",
+      "personaje": "lombriz",
+      "evento": "escudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Escóndete tras tu escudito! ¡Igual te alcanzo!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "absceso_bloqueado",
+      "personaje": "absceso",
+      "evento": "bloqueado",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Lárgate! ¡Aquí no entra nadie!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "absceso_bomba",
+      "personaje": "absceso",
+      "evento": "bomba",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡AAAH! ¡Explosiones no! ¡Explosiones no!",
+          "emocion": "asustado",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_quieto",
+      "personaje": "toxoplasma",
+      "evento": "quieto",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 25,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Quédate ahí. Así, quietito... como un ratón.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_medicamento_incorrecto",
+      "personaje": "cruzi",
+      "evento": "medicamento_incorrecto",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿{medicamento}? ¡Eso no apaga el fuego de un dragón!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "cruzi_bloqueado",
+      "personaje": "cruzi",
+      "evento": "bloqueado",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Dentro del corazón soy intocable!",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "plasmodium_bloqueado",
+      "personaje": "plasmodium",
+      "evento": "bloqueado",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Escudos al máximo! ¡El glóbulo resiste!",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "plasmodium_poca_vida",
+      "personaje": "plasmodium",
+      "evento": "poca_vida",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 30,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡El enemigo está herido! ¡Aprovechen, escuadrón!",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "proteus_bomba",
+      "personaje": "proteus",
+      "evento": "bomba",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Cuidado con las paredes! ¡Me costó mucho construirlas!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "proteus_fallos",
+      "personaje": "proteus",
+      "evento": "fallos",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Ja! Ni le atinaste a mi fachada.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "reina_escudo",
+      "personaje": "reina",
+      "evento": "escudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Esconderse de su majestad es de mala educación!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "colmena_cambia_arma",
+      "personaje": "colmena",
+      "evento": "cambia_arma",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 25,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Variable nueva. <alpha=#66>Nueva.<alpha=#FF> Adaptando.",
+          "emocion": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "epstein_quieto",
+      "personaje": "epstein",
+      "evento": "quieto",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 25,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Así me gusta. Tranquilo. Ponte cómodo, quédate para siempre.",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "homunculo_resiste",
+      "personaje": "homunculo",
+      "evento": "resiste",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Esa medicina ya no me hace nada. Aprendí.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_regresa",
+      "personaje": "bezoar",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Volvió la comida brillante! ¡Ñam!",
+          "emocion": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "tenia_regresa",
+      "personaje": "tenia",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¿Vienes a cobrarme renta? Porque pienso quedarme aquí mucho tiempo.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_regresa",
+      "personaje": "lombriz",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¿Todavía quieres más? ¡Mi intestino, mis reglas!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "sarro_regresa",
+      "personaje": "sarro",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Sarro sigue aquí. Sarro siempre vuelve.",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "reina_regresa",
+      "personaje": "reina",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¿De vuelta ante el trono? Qué terquedad tan plebeya.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "colmena_regresa",
+      "personaje": "colmena",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "El individuo regresó. <alpha=#66>Regresó.<alpha=#FF> Registrando patrón."
+        }
+      ]
+    },
+    {
+      "id": "absceso_regresa",
+      "personaje": "absceso",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡¿Otra vez?! ¡Les dije que no entraran!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "rabia_regresa",
+      "personaje": "rabia",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡OTRA VEZ! ¡OTRA VEZ! ¡MUERDE!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "toxoplasma_regresa",
+      "personaje": "toxoplasma",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Volviste. Tal como lo planeé.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "epstein_regresa",
+      "personaje": "epstein",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "De vuelta tan pronto. Te dije que este lugar atrapa.",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "ateroma_regresa",
+      "personaje": "ateroma",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Mmm... ¿tú otra vez? Qué cansado."
+        }
+      ]
+    },
+    {
+      "id": "plasmodium_regresa",
+      "personaje": "plasmodium",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡El enemigo volvió! ¡Todos a sus puestos!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "trombo_regresa",
+      "personaje": "trombo",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Otra vez. Avanzar."
+        }
+      ]
+    },
+    {
+      "id": "proteus_regresa",
+      "personaje": "proteus",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Un visitante recurrente! ¿Vienes por el recorrido completo?",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "calculo_regresa",
+      "personaje": "calculo",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "",
+          "emocion": "enojado",
+          "sonidos": 3
+        },
+        {
+          "quien": "nodo",
+          "texto": "Sigue siendo una piedra. Y sigue de mal humor."
+        }
+      ]
+    },
+    {
+      "id": "homunculo_regresa",
+      "personaje": "homunculo",
+      "evento": "regresa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¿Volviste? Yo también vuelvo siempre.",
+          "emocion": "sonriente"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 345c6af5748f03a4693c25784625b497, type: 3}
+  m_Name: 02_Cerebro
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Progression.LevelData
+  id: nervioso_cerebro
+  displayName: Cerebro
+  sceneName: Nervioso_Cerebro
+  objective: "Elimina la infecci\xF3n sin da\xF1ar las neuronas sanas. Llega al hipocampo con el cerebro a salvo."
+  grantsFormula: 0
+  hidden: 0
+  secretId: 

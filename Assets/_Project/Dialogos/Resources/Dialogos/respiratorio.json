@@ -1,0 +1,625 @@
+{
+  "conversaciones": [
+    {
+      "id": "reina_presentacion",
+      "personaje": "reina",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Quién se atreve a respirar sin el permiso de su majestad?",
+          "emocion": "neutral"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Su majestad tendrá que abdicar. ¡Este aire es de todo el reino!"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Knight, es Bordetella pertussis. Esta bacteria afecta las vías respiratorias y provoca ataques intensos de tos."
+        }
+      ]
+    },
+    {
+      "id": "reina_tos",
+      "personaje": "reina",
+      "evento": "tos",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Arrodíllate ante mi poder!",
+          "emocion": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "reina_compulsiva",
+      "personaje": "reina",
+      "evento": "compulsiva",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡COF! ¡COF! ¡COF!... ¡Esto no es digno de una reina!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "reina_aliento",
+      "personaje": "reina",
+      "evento": "aliento",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Quédate quieto cuando tu reina te habla!",
+          "emocion": "enojado",
+          "retrato": "reina_criotoxica"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Sus toxinas pueden paralizar los cilios respiratorios. ¡Evita esa corriente!"
+        }
+      ]
+    },
+    {
+      "id": "reina_paralisis",
+      "personaje": "reina",
+      "evento": "paralisis",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "quien": "nodo",
+          "texto": "Knight, tus sistemas de movimiento están temporalmente bloqueados. ¡Resiste!"
+        }
+      ]
+    },
+    {
+      "id": "reina_agotada",
+      "personaje": "reina",
+      "evento": "agotada",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Un momento... su majestad necesita... respirar...",
+          "emocion": "triste"
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Está agotada! ¡Ahora puedes atacar!"
+        }
+      ]
+    },
+    {
+      "id": "reina_fase2",
+      "personaje": "reina",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡INSOLENTE! ¡HAS ARRUINADO MI CORONA!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "reina_niebla",
+      "personaje": "reina",
+      "evento": "niebla",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Hasta el suelo se inclinará ante mí!",
+          "emocion": "burlon"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Evita las zonas cristalizadas. Reducen tu movilidad."
+        }
+      ]
+    },
+    {
+      "id": "reina_estornudo",
+      "personaje": "reina",
+      "evento": "estornudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡AAAAAH... AAAAH...!",
+          "emocion": "asustado"
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Estornudo inminente! ¡Sal de su trayectoria!"
+        }
+      ]
+    },
+    {
+      "id": "reina_achu",
+      "personaje": "reina",
+      "evento": "achu",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡ACHÚÚÚ!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "reina_fase3",
+      "personaje": "reina",
+      "evento": "fase3",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡SI YO NO PUEDO RESPIRAR, NADIE PODRÁ HACERLO!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "reina_derrota",
+      "personaje": "reina",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Mi corona... mi reino... mi aliento...",
+          "emocion": "triste"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Larga vida al aire limpio."
+        },
+        {
+          "quien": "nodo",
+          "texto": "Amenaza controlada. La tráquea puede recuperarse."
+        }
+      ]
+    },
+    {
+      "id": "colmena_presentacion",
+      "personaje": "colmena",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Intruso detectado. <alpha=#66>Detectado.<alpha=#FF>"
+        },
+        {
+          "texto": "Un individuo. Una máquina. Una amenaza."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¿Una amenaza? Te equivocas: soy la cura."
+        },
+        {
+          "texto": "Nosotros somos multitud. <alpha=#66>Multitud.<alpha=#FF>",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "colmena_bombardeo",
+      "personaje": "colmena",
+      "evento": "bombardeo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 14,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Iniciando dispersión."
+        }
+      ]
+    },
+    {
+      "id": "colmena_invoca",
+      "personaje": "colmena",
+      "evento": "invoca",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "La colonia debe expandirse. <alpha=#66>Expandirse.<alpha=#FF>"
+        }
+      ]
+    },
+    {
+      "id": "colmena_fase2",
+      "personaje": "colmena",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Recalculando estrategia.",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "colmena_final",
+      "personaje": "colmena",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "La supervivencia del colectivo es prioritaria.",
+          "emocion": "furioso",
+          "efecto": "vibrar"
+        }
+      ]
+    },
+    {
+      "id": "colmena_derrota",
+      "personaje": "colmena",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Conexión... perdida... <alpha=#66>nosotros...<alpha=#FF>",
+          "emocion": "derrotado",
+          "efecto": "distorsion",
+          "velocidad": 16
+        },
+        {
+          "quien": "caballero",
+          "texto": "Una colmena menos. Pulmones, ¡respiren hondo!"
+        }
+      ]
+    },
+    {
+      "id": "absceso_presentacion",
+      "personaje": "absceso",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Quién está ahí? ¡No entren!",
+          "emocion": "asustado"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Está completamente encapsulado."
+        },
+        {
+          "quien": "caballero",
+          "texto": "Lo siento, pequeño. Tu escondite está lastimando la garganta del reino."
+        },
+        {
+          "texto": "¡Mi casa! ¡Mi escondite!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "absceso_marcado",
+      "personaje": "absceso",
+      "evento": "marcado",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡ME ENCONTRARON!",
+          "emocion": "asustado",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "absceso_encapsula",
+      "personaje": "absceso",
+      "evento": "encapsula",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡No pueden verme! ¡No pueden verme!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "absceso_centro",
+      "personaje": "absceso",
+      "evento": "centro",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 20,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Dejen de fabricar esas cosas!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "absceso_derrota",
+      "personaje": "absceso",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Solo quería que me dejaran tranquilo...",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 20
+        },
+        {
+          "quien": "caballero",
+          "texto": "Listo. Ahora sí, a tragar sin dolor."
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_presentacion",
+      "personaje": "rinovirus",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¡Inclínate ante el mismísimo Rey del Estornudo!",
+          "emocion": "neutral"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¿El Rey del Estornudo? ¡Por el bien de este reino, acabaré contigo!"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Knight, es un rinovirus. Utiliza las corrientes de aire y la mucosidad para defenderse. Observa sus movimientos."
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_rebote",
+      "personaje": "rinovirus",
+      "evento": "rebote",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Atrápame si puedes, latita!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_moco",
+      "personaje": "rinovirus",
+      "evento": "moco",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Un regalito de mi parte!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_sobrecarga",
+      "personaje": "rinovirus",
+      "evento": "sobrecarga",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡MMMMM...! ¡NO SABES LO QUE SE VIENE!",
+          "emocion": "enojado",
+          "retrato": "rinovirus_inflado"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Está acumulando presión. Su cuerpo se vuelve resistente. ¡Prepárate para esquivar!"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_estallido",
+      "personaje": "rinovirus",
+      "evento": "estallido",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡PUUUUFFFF!",
+          "emocion": "sorprendido",
+          "retrato": "rinovirus_inflado"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_vulnerable",
+      "personaje": "rinovirus",
+      "evento": "vulnerable",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Ay... creo que me pasé...",
+          "emocion": "triste"
+        },
+        {
+          "quien": "nodo",
+          "texto": "¡Ahora está debilitado! ¡Aprovecha para atacar!"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_estornudo",
+      "personaje": "rinovirus",
+      "evento": "estornudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡NO, NO, NO! ¡OTRA VEZ NOOOO!",
+          "emocion": "asustado"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_fase2",
+      "personaje": "rinovirus",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡TE VOY A DAR EL PEOR RESFRIADO DE TU VIDA!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_invoca",
+      "personaje": "rinovirus",
+      "evento": "invoca",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Vamos, pequeños! ¡Muéstrenle quién manda aquí!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "rinovirus_derrota",
+      "personaje": "rinovirus",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Todo... por un estúpido estornudo...",
+          "emocion": "triste"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Salud!"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Amenaza controlada. Buen trabajo, Knight."
+        }
+      ]
+    }
+  ]
+}

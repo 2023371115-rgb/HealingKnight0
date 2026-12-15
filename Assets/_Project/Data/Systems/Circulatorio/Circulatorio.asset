@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 893ae3ec4b871844c8ed3c9f7ef71a29, type: 3}
+  m_Name: Circulatorio
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Progression.SystemData
+  id: circulatorio
+  displayName: Sistema Circulatorio
+  mapNumber: IV
+  description: La Cepa Madre bombea variantes resistentes a todo el cuerpo.
+  regionalMedication: {fileID: 11400000, guid: 640b650f7b593e842a6a1184c1b5bc5e, type: 2}
+  mapColor: {r: 0.9, g: 0.2, b: 0.25, a: 1}
+  backgroundTint: {r: 1, g: 1, b: 1, a: 1}
+  music: {fileID: 0}
+  mapPosition: {x: 0.45, y: 0.65}
+  levels:
+  - {fileID: 11400000, guid: 1baa5bffc25779043a67ff90613d0179, type: 2}
+  - {fileID: 11400000, guid: bc662eea9928e2940aa8f142ed5d33cb, type: 2}
+  - {fileID: 11400000, guid: fd2b79cfb0ac9c54db1d75915284ae7f, type: 2}
+  - {fileID: 11400000, guid: 72934dacf695800419abb89919935c48, type: 2}

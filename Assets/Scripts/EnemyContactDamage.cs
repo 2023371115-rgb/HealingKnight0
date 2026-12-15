@@ -1,19 +1,19 @@
-using UnityEngine;
+Ôªøusing UnityEngine;
 
 public class EnemyContactDamage : MonoBehaviour
 {
     public float damage = 10f;
-    public float damageCooldown = 1f; // evita daÒo cada frame mientras se tocan
+    public float damageCooldown = 1f; // evita da√±o cada frame mientras se tocan
 
     private float lastHitTime = -999f;
 
-    // Usa este si el collider del enemigo NO es trigger (choca fÌsicamente)
+    // Usa este si el collider del enemigo NO es trigger (choca f√≠sicamente)
     void OnCollisionStay2D(Collision2D collision)
     {
         TryDamage(collision.collider);
     }
 
-    // Usa este si el collider del enemigo SÕ es trigger
+    // Usa este si el collider del enemigo S√ç es trigger
     void OnTriggerStay2D(Collider2D other)
     {
         TryDamage(other);
@@ -27,7 +27,7 @@ public class EnemyContactDamage : MonoBehaviour
         PlayerHealth playerHealth = other.GetComponent<PlayerHealth>();
         if (playerHealth != null)
         {
-            playerHealth.TakeDamage(damage);
+            playerHealth.TakeDamage(damage, transform.position, false, true);
             lastHitTime = Time.time;
         }
     }

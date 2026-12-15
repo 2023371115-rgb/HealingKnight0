@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class ProtozooFlyer : MonoBehaviour
@@ -6,13 +6,13 @@ public class ProtozooFlyer : MonoBehaviour
     private enum State { Orbit, Windup, Dash, Recover, Barrage }
 
     [Header("Orbita alrededor del jugador")]
-    public Transform player;                   // si queda vacío, busca el tag "Player"
+    public Transform player;                   // si queda vacÃ­o, busca el tag "Player"
     public float orbitRadius = 4f;
     public float orbitAngularSpeed = 60f;    // grados por segundo
     public float heightOffset = 1.5f;        // vuela un poco por encima del jugador
     public float moveSpeed = 5f;
-    public float steering = 6f;              // qué tan rápido corrige su velocidad
-    public float bobAmplitude = 0.4f;        // vaivén para que se vea "flotando"
+    public float steering = 6f;              // quÃ© tan rÃ¡pido corrige su velocidad
+    public float bobAmplitude = 0.4f;        // vaivÃ©n para que se vea "flotando"
     public float bobFrequency = 2f;
 
     [Header("Ataque (embestida)")]
@@ -30,7 +30,7 @@ public class ProtozooFlyer : MonoBehaviour
     public float dodgeDuration = 0.2f;
     public float dodgeCooldown = 2.5f;
 
-    [Header("Ataque en todas direcciones (en el punto más alto)")]
+    [Header("Ataque en todas direcciones (en el punto mÃ¡s alto)")]
     public GameObject enemyProjectilePrefab;
     [Range(0f, 1f)] public float barrageChance = 0.5f; // probabilidad al llegar arriba
     public float barrageCooldown = 8f;
@@ -61,6 +61,10 @@ public class ProtozooFlyer : MonoBehaviour
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+
+        // Si no se asignÃ³ la capa en el Inspector el esquive nunca se activa: usa PlayerProjectile
+        if (projectileLayers.value == 0)
+            projectileLayers = LayerMask.GetMask("PlayerProjectile");
     }
 
     void Start()
@@ -71,7 +75,7 @@ public class ProtozooFlyer : MonoBehaviour
             if (p != null) player = p.transform;
         }
 
-        // Empieza en el ángulo en el que ya está respecto al jugador
+        // Empieza en el Ã¡ngulo en el que ya estÃ¡ respecto al jugador
         if (player != null)
         {
             Vector2 d = (Vector2)transform.position - (Vector2)player.position;
@@ -104,7 +108,7 @@ public class ProtozooFlyer : MonoBehaviour
     // ---------- ORBITA ----------
     void DoOrbit()
     {
-        // Cuando termina el enfriamiento, decide si hará el ataque aéreo
+        // Cuando termina el enfriamiento, decide si harÃ¡ el ataque aÃ©reo
         if (!barrageQueued && enemyProjectilePrefab != null && Time.time >= nextBarrageTime)
         {
             if (Random.value < barrageChance) barrageQueued = true;
@@ -115,7 +119,7 @@ public class ProtozooFlyer : MonoBehaviour
         float diffToTop = Mathf.DeltaAngle(angle, 90f);
 
         if (barrageQueued)
-            angle += Mathf.Clamp(diffToTop, -step, step); // va por el camino más corto hacia arriba
+            angle += Mathf.Clamp(diffToTop, -step, step); // va por el camino mÃ¡s corto hacia arriba
         else
             angle += step * orbitDir;
 
@@ -133,7 +137,7 @@ public class ProtozooFlyer : MonoBehaviour
 
         CheckProjectiles();
 
-        // Llegó al punto más alto: se queda quieto y empieza el ataque
+        // LlegÃ³ al punto mÃ¡s alto: se queda quieto y empieza el ataque
         if (barrageQueued && Mathf.Abs(diffToTop) < 3f && Vector2.Distance(rb.position, target) < 1f)
         {
             barrageQueued = false;
@@ -158,7 +162,7 @@ public class ProtozooFlyer : MonoBehaviour
 
         if (stateTimer <= 0f)
         {
-            // Apunta a donde está el jugador justo al lanzarse
+            // Apunta a donde estÃ¡ el jugador justo al lanzarse
             dashDirection = ((Vector2)player.position - rb.position).normalized;
             state = State.Dash;
             stateTimer = dashDuration;
@@ -178,7 +182,7 @@ public class ProtozooFlyer : MonoBehaviour
         }
     }
 
-    // ---------- RECUPERACIÓN ----------
+    // ---------- RECUPERACIÃ“N ----------
     void DoRecover()
     {
         rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, Vector2.zero, 5f * Time.fixedDeltaTime);
@@ -195,7 +199,7 @@ public class ProtozooFlyer : MonoBehaviour
     // ---------- DISPARO EN TODAS DIRECCIONES ----------
     void DoBarrage()
     {
-        // Se queda estático (y vulnerable: no esquiva mientras dispara)
+        // Se queda estÃ¡tico (y vulnerable: no esquiva mientras dispara)
         rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, Vector2.zero, 10f * Time.fixedDeltaTime);
 
         if (Time.time < nextWaveTime) return;
@@ -208,7 +212,7 @@ public class ProtozooFlyer : MonoBehaviour
         }
         else
         {
-            // Terminó: vuelve a orbitar
+            // TerminÃ³: vuelve a orbitar
             nextBarrageTime = Time.time + barrageCooldown;
             nextAttackTime = Mathf.Max(nextAttackTime, Time.time + 1.5f); // no embiste de inmediato
             state = State.Orbit;
@@ -244,11 +248,11 @@ public class ProtozooFlyer : MonoBehaviour
             Vector2 vel = prb.linearVelocity;
             if (vel.sqrMagnitude < 0.01f) continue;
 
-            // ¿El proyectil se acerca hacia mí?
+            // Â¿El proyectil se acerca hacia mÃ­?
             Vector2 toMe = rb.position - (Vector2)h.transform.position;
             if (Vector2.Dot(vel.normalized, toMe.normalized) < 0.7f) continue;
 
-            // A veces "no lo ve venir": así el jugador puede acertar
+            // A veces "no lo ve venir": asÃ­ el jugador puede acertar
             if (Random.value > dodgeChance)
             {
                 nextDodgeTime = Time.time + 0.6f; // evita volver a tirar el dado cada frame
@@ -258,7 +262,7 @@ public class ProtozooFlyer : MonoBehaviour
             // Esquiva de lado, perpendicular a la trayectoria
             Vector2 perp = new Vector2(-vel.y, vel.x).normalized;
             if (Vector2.Dot(perp, toMe) < 0f) perp = -perp;
-            // Un poco hacia arriba también, para que se sienta volador
+            // Un poco hacia arriba tambiÃ©n, para que se sienta volador
             dodgeVelocity = (perp + Vector2.up * 0.5f).normalized * dodgeSpeed;
 
             dodgeUntil = Time.time + dodgeDuration;

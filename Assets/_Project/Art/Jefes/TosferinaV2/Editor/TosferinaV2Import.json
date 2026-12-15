@@ -1,0 +1,880 @@
+{
+ "entries": [
+  {
+   "name": "AlientoParalizante_00",
+   "pivotX": 0.56967,
+   "pivotY": 0.50123,
+   "ppu": 95.4545
+  },
+  {
+   "name": "AlientoParalizante_01",
+   "pivotX": 0.67535,
+   "pivotY": 0.50057,
+   "ppu": 95.4545
+  },
+  {
+   "name": "AlientoParalizante_02",
+   "pivotX": 0.68919,
+   "pivotY": 0.50068,
+   "ppu": 95.4545
+  },
+  {
+   "name": "AlientoParalizante_03",
+   "pivotX": 0.74263,
+   "pivotY": 0.50109,
+   "ppu": 95.4545
+  },
+  {
+   "name": "AlientoParalizante_04",
+   "pivotX": 0.71232,
+   "pivotY": 0.50108,
+   "ppu": 95.4545
+  },
+  {
+   "name": "AlientoParalizante_05",
+   "pivotX": 0.49732,
+   "pivotY": 0.50057,
+   "ppu": 95.4545
+  },
+  {
+   "name": "CargaCriotoxica_00",
+   "pivotX": 0.52216,
+   "pivotY": 0.50089,
+   "ppu": 95.4545
+  },
+  {
+   "name": "CargaCriotoxica_01",
+   "pivotX": 0.57359,
+   "pivotY": 0.50068,
+   "ppu": 95.4545
+  },
+  {
+   "name": "CargaCriotoxica_02",
+   "pivotX": 0.55862,
+   "pivotY": 0.50022,
+   "ppu": 95.4545
+  },
+  {
+   "name": "CargaCriotoxica_03",
+   "pivotX": 0.55672,
+   "pivotY": 0.50119,
+   "ppu": 95.4545
+  },
+  {
+   "name": "CargaCriotoxica_04",
+   "pivotX": 0.6183,
+   "pivotY": 0.50117,
+   "ppu": 95.4545
+  },
+  {
+   "name": "CargaCriotoxica_05",
+   "pivotX": 0.63809,
+   "pivotY": 0.50079,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Dano_00",
+   "pivotX": 0.40693,
+   "pivotY": 0.50089,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Dano_01",
+   "pivotX": 0.3437,
+   "pivotY": 0.5004,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Dano_02",
+   "pivotX": 0.68183,
+   "pivotY": 0.50015,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Dano_03",
+   "pivotX": 0.50388,
+   "pivotY": 0.50109,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EfectoAlientoCriotoxico_00",
+   "pivotX": 0.0,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoAlientoCriotoxico_01",
+   "pivotX": 0.0,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoAlientoCriotoxico_02",
+   "pivotX": 0.0,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoAlientoCriotoxico_03",
+   "pivotX": 0.0,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoAlientoCriotoxico_04",
+   "pivotX": 0.0,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoAlientoCriotoxico_05",
+   "pivotX": 0.0,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoCristalizacion_00",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoCristalizacion_01",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoCristalizacion_02",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoCristalizacion_03",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoCristalizacion_04",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoCristalizacion_05",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoGranEstornudo_00",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoGranEstornudo_01",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoGranEstornudo_02",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoGranEstornudo_03",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoGranEstornudo_04",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoGranEstornudo_05",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoNieblaToxica_00",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoNieblaToxica_01",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoNieblaToxica_02",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoNieblaToxica_03",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoNieblaToxica_04",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoNieblaToxica_05",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoRupturaCristales_00",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoRupturaCristales_01",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoRupturaCristales_02",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoRupturaCristales_03",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoTosFrontal_00",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoTosFrontal_01",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoTosFrontal_02",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoTosFrontal_03",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoTosFrontal_04",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "EfectoTosFrontal_05",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "ppu": 100
+  },
+  {
+   "name": "Entrada_00",
+   "pivotX": 0.55255,
+   "pivotY": 0.50016,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Entrada_01",
+   "pivotX": 0.53539,
+   "pivotY": 0.50089,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Entrada_02",
+   "pivotX": 0.52622,
+   "pivotY": 0.50089,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Entrada_03",
+   "pivotX": 0.48981,
+   "pivotY": 0.50051,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Entrada_04",
+   "pivotX": 0.4727,
+   "pivotY": 0.50016,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Entrada_05",
+   "pivotX": 0.56341,
+   "pivotY": 0.50051,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoAtaque_00",
+   "pivotX": 0.6147,
+   "pivotY": 0.50049,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoAtaque_01",
+   "pivotX": 0.60401,
+   "pivotY": 0.50079,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoAtaque_02",
+   "pivotX": 0.76468,
+   "pivotY": 0.50127,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoAtaque_03",
+   "pivotX": 0.46652,
+   "pivotY": 0.50136,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoAtaque_04",
+   "pivotX": 0.74017,
+   "pivotY": 0.50091,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoAtaque_05",
+   "pivotX": 0.75169,
+   "pivotY": 0.5006,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoPreparacion_00",
+   "pivotX": 0.56863,
+   "pivotY": 0.50123,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoPreparacion_01",
+   "pivotX": 0.52728,
+   "pivotY": 0.50089,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoPreparacion_02",
+   "pivotX": 0.52689,
+   "pivotY": 0.5007,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoPreparacion_03",
+   "pivotX": 0.52689,
+   "pivotY": 0.50029,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoPreparacion_04",
+   "pivotX": 0.56198,
+   "pivotY": 0.50065,
+   "ppu": 95.4545
+  },
+  {
+   "name": "EstornudoPreparacion_05",
+   "pivotX": 0.70946,
+   "pivotY": 0.50037,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase2_00",
+   "pivotX": 0.53473,
+   "pivotY": 0.50073,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase2_01",
+   "pivotX": 0.59321,
+   "pivotY": 0.50119,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase2_02",
+   "pivotX": 0.5702,
+   "pivotY": 0.50041,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase2_03",
+   "pivotX": 0.48724,
+   "pivotY": 0.50123,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase2_04",
+   "pivotX": 0.628,
+   "pivotY": 0.50106,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase2_05",
+   "pivotX": 0.50265,
+   "pivotY": 0.50121,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase3_00",
+   "pivotX": 0.50331,
+   "pivotY": 0.50054,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase3_01",
+   "pivotX": 0.72398,
+   "pivotY": 0.50076,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase3_02",
+   "pivotX": 0.60635,
+   "pivotY": 0.50105,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase3_03",
+   "pivotX": 0.48379,
+   "pivotY": 0.50119,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase3_04",
+   "pivotX": 0.62783,
+   "pivotY": 0.50106,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Fase3_05",
+   "pivotX": 0.39764,
+   "pivotY": 0.5013,
+   "ppu": 95.4545
+  },
+  {
+   "name": "IdleEnfurecido_00",
+   "pivotX": 0.50398,
+   "pivotY": 0.50121,
+   "ppu": 95.4545
+  },
+  {
+   "name": "IdleEnfurecido_01",
+   "pivotX": 0.66959,
+   "pivotY": 0.50026,
+   "ppu": 95.4545
+  },
+  {
+   "name": "IdleEnfurecido_02",
+   "pivotX": 0.66098,
+   "pivotY": 0.50065,
+   "ppu": 95.4545
+  },
+  {
+   "name": "IdleEnfurecido_03",
+   "pivotX": 0.71842,
+   "pivotY": 0.50129,
+   "ppu": 95.4545
+  },
+  {
+   "name": "IdleEnfurecido_04",
+   "pivotX": 0.68201,
+   "pivotY": 0.50062,
+   "ppu": 95.4545
+  },
+  {
+   "name": "IdleEnfurecido_05",
+   "pivotX": 0.50331,
+   "pivotY": 0.50054,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Idle_00",
+   "pivotX": 0.50369,
+   "pivotY": 0.50057,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Idle_01",
+   "pivotX": 0.48636,
+   "pivotY": 0.50025,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Idle_02",
+   "pivotX": 0.49049,
+   "pivotY": 0.50038,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Idle_03",
+   "pivotX": 0.49106,
+   "pivotY": 0.50073,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Idle_04",
+   "pivotX": 0.48955,
+   "pivotY": 0.50038,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Idle_05",
+   "pivotX": 0.50369,
+   "pivotY": 0.50057,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Inhalacion_00",
+   "pivotX": 0.51914,
+   "pivotY": 0.50054,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Inhalacion_01",
+   "pivotX": 0.5041,
+   "pivotY": 0.50038,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Inhalacion_02",
+   "pivotX": 0.53326,
+   "pivotY": 0.50019,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Inhalacion_03",
+   "pivotX": 0.46317,
+   "pivotY": 0.50117,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Inhalacion_04",
+   "pivotX": 0.44309,
+   "pivotY": 0.50112,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Inhalacion_05",
+   "pivotX": 0.49495,
+   "pivotY": 0.50062,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Jadeo_00",
+   "pivotX": 0.72973,
+   "pivotY": 0.50054,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Jadeo_01",
+   "pivotX": 0.72585,
+   "pivotY": 0.50127,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Jadeo_02",
+   "pivotX": 0.58689,
+   "pivotY": 0.50022,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Jadeo_03",
+   "pivotX": 0.72915,
+   "pivotY": 0.50054,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Jadeo_04",
+   "pivotX": 0.73544,
+   "pivotY": 0.50011,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Jadeo_05",
+   "pivotX": 0.73074,
+   "pivotY": 0.50054,
+   "ppu": 95.4545
+  },
+  {
+   "name": "LiberarNiebla_00",
+   "pivotX": 0.50208,
+   "pivotY": 0.50123,
+   "ppu": 95.4545
+  },
+  {
+   "name": "LiberarNiebla_01",
+   "pivotX": 0.68068,
+   "pivotY": 0.50046,
+   "ppu": 95.4545
+  },
+  {
+   "name": "LiberarNiebla_02",
+   "pivotX": 0.72189,
+   "pivotY": 0.50091,
+   "ppu": 95.4545
+  },
+  {
+   "name": "LiberarNiebla_03",
+   "pivotX": 0.66311,
+   "pivotY": 0.50071,
+   "ppu": 95.4545
+  },
+  {
+   "name": "LiberarNiebla_04",
+   "pivotX": 0.67351,
+   "pivotY": 0.50114,
+   "ppu": 95.4545
+  },
+  {
+   "name": "LiberarNiebla_05",
+   "pivotX": 0.50584,
+   "pivotY": 0.50123,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Movimiento_00",
+   "pivotX": 0.56537,
+   "pivotY": 0.50022,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Movimiento_01",
+   "pivotX": 0.67692,
+   "pivotY": 0.50112,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Movimiento_02",
+   "pivotX": 0.64038,
+   "pivotY": 0.50091,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Movimiento_03",
+   "pivotX": 0.62223,
+   "pivotY": 0.50071,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Movimiento_04",
+   "pivotX": 0.62482,
+   "pivotY": 0.50062,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Movimiento_05",
+   "pivotX": 0.56537,
+   "pivotY": 0.50022,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_00",
+   "pivotX": 0.49891,
+   "pivotY": 0.50089,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_01",
+   "pivotX": 0.73271,
+   "pivotY": 0.50108,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_02",
+   "pivotX": 0.73475,
+   "pivotY": 0.50086,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_03",
+   "pivotX": 0.51321,
+   "pivotY": 0.50016,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_04",
+   "pivotX": 0.64153,
+   "pivotY": 0.50081,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_05",
+   "pivotX": 0.37267,
+   "pivotY": 0.50011,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_06",
+   "pivotX": 0.70409,
+   "pivotY": 0.50106,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_07",
+   "pivotX": 0.488,
+   "pivotY": 0.48972,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_08",
+   "pivotX": 0.66917,
+   "pivotY": 0.5006,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_09",
+   "pivotX": 0.66497,
+   "pivotY": 0.50491,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_10",
+   "pivotX": 0.40121,
+   "pivotY": 0.77411,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Muerte_11",
+   "pivotX": 0.85405,
+   "pivotY": 0.29169,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Recuperacion_00",
+   "pivotX": 0.27065,
+   "pivotY": 0.50054,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Recuperacion_01",
+   "pivotX": 0.49869,
+   "pivotY": 0.50119,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Recuperacion_02",
+   "pivotX": 0.55825,
+   "pivotY": 0.50105,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Recuperacion_03",
+   "pivotX": 0.54312,
+   "pivotY": 0.50121,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Recuperacion_04",
+   "pivotX": 0.52237,
+   "pivotY": 0.50115,
+   "ppu": 95.4545
+  },
+  {
+   "name": "Recuperacion_05",
+   "pivotX": 0.50461,
+   "pivotY": 0.50057,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosCompulsiva_00",
+   "pivotX": 0.70242,
+   "pivotY": 0.50049,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosCompulsiva_01",
+   "pivotX": 0.71529,
+   "pivotY": 0.50081,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosCompulsiva_02",
+   "pivotX": 0.5541,
+   "pivotY": 0.50084,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosCompulsiva_03",
+   "pivotX": 0.74558,
+   "pivotY": 0.50134,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosCompulsiva_04",
+   "pivotX": 0.74339,
+   "pivotY": 0.50023,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosCompulsiva_05",
+   "pivotX": 0.64128,
+   "pivotY": 0.50013,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosFrontal_00",
+   "pivotX": 0.50644,
+   "pivotY": 0.50073,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosFrontal_01",
+   "pivotX": 0.48099,
+   "pivotY": 0.50123,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosFrontal_02",
+   "pivotX": 0.67084,
+   "pivotY": 0.5001,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosFrontal_03",
+   "pivotX": 0.69322,
+   "pivotY": 0.50091,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosFrontal_04",
+   "pivotX": 0.61973,
+   "pivotY": 0.50115,
+   "ppu": 95.4545
+  },
+  {
+   "name": "TosFrontal_05",
+   "pivotX": 0.50369,
+   "pivotY": 0.50057,
+   "ppu": 95.4545
+  }
+ ]
+}

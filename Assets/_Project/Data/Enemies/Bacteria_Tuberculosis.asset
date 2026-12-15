@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Bacteria_Tuberculosis
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: M. tuberculosis (resistente)
+  threat: 0
+  weaknesses:
+  - medication: {fileID: 11400000, guid: 851430933c273f64a9c834155cca7b5b, type: 2}
+    result: 0
+  - medication: {fileID: 11400000, guid: 36dedd86ef1a2b4498ad737540d71226, type: 2}
+    result: 0
+  - medication: {fileID: 11400000, guid: 1950d64e7754f4c4fb08bba9c03c70fb, type: 2}
+    result: 0
+  biologia: "Pared gruesa y cerosa (\xE1cido mic\xF3lico): solo la da\xF1a su antibi\xF3tico. El cuerpo la encierra en granulomas (se vuelve dura un rato) y de lejos tose gotitas que contagian."
+  behavior: 9
+  jumpHeight: 2
+  specialCooldown: 8
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 80
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 0.75
+  hurtStunTime: 0.2
+  movement: 0
+  moveSpeed: 1.6
+  flyHeight: 2.2
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 1.4
+  attackWindup: 0.6
+  attackCooldown: 2.2
+  attackDamage: 15
+  attackKnockback: 6
+  projectileSpeed: 7
+  projectileRange: 9
+  projectileColor: {r: 0.85, g: 0.75, b: 0.6, a: 1}
+  spreadShots: 3
+  spreadDegrees: 20
+  burstCount: 1
+  projectileGravity: 12
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 1
+  linfocitoCharge: 3
+  tint: {r: 0.75, g: 0.55, b: 0.45, a: 1}
+  visualScale: 1.4

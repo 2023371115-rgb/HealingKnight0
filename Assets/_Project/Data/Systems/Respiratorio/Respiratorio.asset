@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 893ae3ec4b871844c8ed3c9f7ef71a29, type: 3}
+  m_Name: Respiratorio
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Progression.SystemData
+  id: respiratorio
+  displayName: Sistema Respiratorio
+  mapNumber: II
+  description: "La mucosidad atrapa a los pat\xF3genos y los protege del medicamento."
+  regionalMedication: {fileID: 11400000, guid: 36dedd86ef1a2b4498ad737540d71226, type: 2}
+  mapColor: {r: 0.45, g: 0.75, b: 1, a: 1}
+  backgroundTint: {r: 1, g: 1, b: 1, a: 1}
+  music: {fileID: 0}
+  mapPosition: {x: 0.5, y: 0.6}
+  levels:
+  - {fileID: 11400000, guid: fa8adb084e745b64080a2321a29c8f09, type: 2}
+  - {fileID: 11400000, guid: 206b2672f7058134dbfc6a01ab3e2953, type: 2}
+  - {fileID: 11400000, guid: c843907dae5cea74ea36d5abff3f6643, type: 2}
+  - {fileID: 11400000, guid: d7387aa04b0f0224a93a67cad79c2bf0, type: 2}

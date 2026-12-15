@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Virus_Rabia
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: Virus de la rabia
+  threat: 1
+  weaknesses:
+  - medication: {fileID: 11400000, guid: 0d93596f85e19a44da63bdde45c84d3b, type: 2}
+    result: 1
+  - medication: {fileID: 11400000, guid: e1e046c749f04294da181aab4b63555e, type: 2}
+    result: 2
+  biologia: "Viaja por los nervios hasta el cerebro y vuelve agresivo al que infecta: muerde varias veces seguidas. Con s\xEDntomas, los antivirales casi no sirven; lo que se intenta es calmar el cerebro con sedantes (protocolo de Milwaukee). Por eso el Anticonvulsivo es su debilidad."
+  behavior: 20
+  jumpHeight: 3.2
+  specialCooldown: 5
+  specialDuration: 2.5
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 16
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 0
+  hurtStunTime: 0.2
+  movement: 1
+  moveSpeed: 4.7
+  flyHeight: 1
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 1.2
+  attackWindup: 0.3
+  attackCooldown: 1.8
+  attackDamage: 8
+  attackKnockback: 3
+  projectileSpeed: 7
+  projectileRange: 9
+  projectileColor: {r: 0.7, g: 1, b: 0.3, a: 1}
+  spreadShots: 1
+  spreadDegrees: 24
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 1
+  tint: {r: 0.95, g: 0.85, b: 0.4, a: 1}
+  visualScale: 1

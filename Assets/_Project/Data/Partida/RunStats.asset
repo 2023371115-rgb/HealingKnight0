@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a7197a2df42bbc4880ef571ccf6a9f9, type: 3}
+  m_Name: RunStats
+  m_EditorClassIdentifier: HealingKnight.Core::HealingKnight.Core.Progression.RunStats
+  startingLives: 3
+  maxLives: 5
+  extraLifeEvery: 10000
+  pointsPerEnemyHealth: 3
+  minEnemyPoints: 50
+  maxEnemyPoints: 5000
+  secretPoints: 1000
+  levelClearBonus: 1500
+  bonusPerLife: 500
+  scoreChanged: {fileID: 11400000, guid: 0ba7e45f2561e0f42a3ddfe8700f6194, type: 2}
+  livesChanged: {fileID: 11400000, guid: 57546cc8332913a4db22bcd0129731cb, type: 2}
+  gameOver: {fileID: 11400000, guid: 318da92588ffaeb47ad557b9dfdc8fed, type: 2}
+  pointsPopup: {fileID: 11400000, guid: 22fb0dbc00a04134c805c3cb7865d9b8, type: 2}

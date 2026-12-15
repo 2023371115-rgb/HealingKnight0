@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea96166ab370a242943a27f0ddaa390, type: 3}
+  m_Name: Bacteria_CDifficile
+  m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Enemies.EnemyData
+  displayName: C. difficile
+  threat: 0
+  weaknesses:
+  - medication: {fileID: 11400000, guid: 851430933c273f64a9c834155cca7b5b, type: 2}
+    result: 0
+  - medication: {fileID: 11400000, guid: 1950d64e7754f4c4fb08bba9c03c70fb, type: 2}
+    result: 0
+  biologia: "Forma esporas que aguantan antibi\xF3ticos, calor y desinfectantes; aparece cuando los antibi\xF3ticos acaban con la flora buena. Herida, se vuelve espora (todo rebota) y luego despierta. Solo su antibi\xF3tico la da\xF1a."
+  behavior: 5
+  jumpHeight: 3.2
+  specialCooldown: 7
+  specialDuration: 3
+  lifetime: 0
+  childPrefab: {fileID: 0}
+  childData: {fileID: 0}
+  childCount: 2
+  maxHealth: 30
+  meleeDamageTakenMultiplier: 1
+  knockbackResistance: 0
+  hurtStunTime: 0.2
+  movement: 0
+  moveSpeed: 3.1
+  flyHeight: 2.2
+  aggroRange: 14
+  attackType: 0
+  attackDistance: 1.1
+  attackWindup: 0.4
+  attackCooldown: 1.4
+  attackDamage: 12
+  attackKnockback: 4
+  projectileSpeed: 7
+  projectileRange: 9
+  projectileColor: {r: 0.7, g: 1, b: 0.3, a: 1}
+  spreadShots: 1
+  spreadDegrees: 24
+  burstCount: 1
+  projectileGravity: 0
+  slowOnHit: 0
+  slowDuration: 1.5
+  rangedPoseIdle: 0
+  linfocitoCharge: 1
+  tint: {r: 0.45, g: 0.65, b: 0.35, a: 1}
+  visualScale: 1.1

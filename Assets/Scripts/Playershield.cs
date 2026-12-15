@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -113,6 +113,10 @@ public class PlayerShield : MonoBehaviour
         if (!other.CompareTag("EnemyProjectile")) return;
         if (!isBlocking) return;
 
+        // Solo detiene los proyectiles que llegan por el frente; los de la espalda siguen
+        // y golpean al jugador (donde TryBlock vuelve a comprobar el arco).
+        if (!IsInFrontArc(other.transform.position)) return;
+
         RegisterBlock(projectileCost);
         Destroy(other.gameObject);
     }
@@ -141,8 +145,17 @@ public class PlayerShield : MonoBehaviour
         Vector2 toSource = sourcePosition - (Vector2)transform.position;
         if (toSource.sqrMagnitude < 0.0001f) return true;
 
-        Transform reference = facingReference != null ? facingReference : transform;
-        Vector2 facing = new Vector2(reference.lossyScale.x >= 0f ? 1f : -1f, 0f);
+        // El jugador se voltea con sr.flipX (PlayerShooting), no con la escala,
+        // así que la dirección se toma de PlayerShooting.FacingRight.
+        float facingSign;
+        if (facingReference != null)
+            facingSign = facingReference.lossyScale.x >= 0f ? 1f : -1f;
+        else if (shooting != null)
+            facingSign = shooting.FacingRight ? 1f : -1f;
+        else
+            facingSign = transform.lossyScale.x >= 0f ? 1f : -1f;
+
+        Vector2 facing = new Vector2(facingSign, 0f);
 
         return Vector2.Angle(facing, toSource) <= arcDegrees * 0.5f;
     }

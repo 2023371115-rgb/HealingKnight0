@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using TMPro;
 
 public class PlayerShooting : MonoBehaviour
@@ -11,6 +11,9 @@ public class PlayerShooting : MonoBehaviour
 
     [Header("UI")]
     public TextMeshProUGUI medicationLabel;
+
+    // Hacia dÃ³nde mira el jugador (lo usa PlayerShield para orientar el arco de bloqueo)
+    public bool FacingRight { get; private set; } = true;
 
     private float cooldownTimer;
     private SpriteRenderer sr;
@@ -59,10 +62,11 @@ public class PlayerShooting : MonoBehaviour
         float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
         firePoint.rotation = Quaternion.Euler(0f, 0f, angle);
 
-        // El cuerpo solo se voltea izquierda/derecha; el FirePoint es el que apunta en 360°
+        // El cuerpo solo se voltea izquierda/derecha; el FirePoint es el que apunta en 360Â°
+        FacingRight = dir.x >= 0f;
         if (sr != null)
         {
-            sr.flipX = dir.x < 0f;
+            sr.flipX = !FacingRight;
         }
     }
 
@@ -87,14 +91,14 @@ public class PlayerShooting : MonoBehaviour
             case MedicationType.Antiviral: return new Color(0.8f, 0.9f, 1f);        // cristalino/blanco azulado
             case MedicationType.Antiinflamatorio: return new Color(1f, 0.5f, 0.7f); // rosa
             case MedicationType.Antihistaminico: return new Color(0.7f, 0.5f, 1f);  // violeta
-            case MedicationType.Antiparasitario: return new Color(1f, 0.7f, 0.1f);  // ámbar
+            case MedicationType.Antiparasitario: return new Color(1f, 0.7f, 0.1f);  // Ã¡mbar
             default: return Color.white;
         }
     }
 
     void Shoot()
     {
-        Debug.Log("Disparo t=" + Time.time.ToString("F2")); // TEMPORAL (P08): bórrala al terminar las pruebas
+        Debug.Log("Disparo t=" + Time.time.ToString("F2")); // TEMPORAL (P08): bÃ³rrala al terminar las pruebas
 
         GameObject proj = Instantiate(projectilePrefab, firePoint.position, firePoint.rotation);
         Projectile p = proj.GetComponent<Projectile>();

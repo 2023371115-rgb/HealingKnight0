@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class EnemyProjectile : MonoBehaviour
@@ -17,7 +17,7 @@ public class EnemyProjectile : MonoBehaviour
 
     void Start()
     {
-        // La dirección viene de la rotación con la que se instanció
+        // La direcciÃ³n viene de la rotaciÃ³n con la que se instanciÃ³
         rb.linearVelocity = (Vector2)transform.right * speed;
         Destroy(gameObject, lifeTime);
     }
@@ -34,10 +34,10 @@ public class EnemyProjectile : MonoBehaviour
         {
             PlayerHealth playerHealth = other.GetComponent<PlayerHealth>();
             if (playerHealth != null)
-                playerHealth.TakeDamage(damage);
+                playerHealth.TakeDamage(damage, transform.position, true, true);
         }
 
-        // Se destruye al tocar al jugador o cualquier superficie sólida (suelo)
+        // Se destruye al tocar al jugador o cualquier superficie sÃ³lida (suelo)
         Destroy(gameObject);
     }
 }

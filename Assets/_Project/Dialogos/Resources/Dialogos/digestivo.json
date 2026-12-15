@@ -1,0 +1,625 @@
+{
+  "conversaciones": [
+    {
+      "id": "bezoar_presentacion",
+      "personaje": "bezoar",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "¿Comida? ¿Comida brillante?",
+          "emocion": "sorprendido"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Caballero, creo que te acaba de confundir con un bocadillo."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡No soy ningún bocadillo! ¡Soy un caballero!"
+        },
+        {
+          "texto": "¡VEN A MI BARRIGA!",
+          "emocion": "feliz",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_rodar",
+      "personaje": "bezoar",
+      "evento": "rodar",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 14,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡ÑAAAAAM!",
+          "emocion": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_fase2",
+      "personaje": "bezoar",
+      "evento": "fase2",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡YA ME ENOJÉ! ¡Te voy a aplastar como a una uva!",
+          "emocion": "enojado"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_final",
+      "personaje": "bezoar",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Uff... uff... ya no puedo rodar... ¡pero todavía me quedan DULCES!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "bezoar_derrota",
+      "personaje": "bezoar",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Pero... todavía tenía hambre...",
+          "emocion": "derrotado",
+          "efecto": "ninguno",
+          "velocidad": 14
+        },
+        {
+          "quien": "caballero",
+          "texto": "Te lo advertí: los caballeros somos indigestos."
+        }
+      ]
+    },
+    {
+      "id": "tenia_presentacion",
+      "personaje": "tenia",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Bienvenido a mis dominios, pequeño insecto de metal!",
+          "emocion": "neutral",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Vil serpiente! ¡Has usurpado estas tierras y robado el sustento de sus habitantes!"
+        },
+        {
+          "texto": "¿Robado? Yo prefiero llamarlo impuesto territorial.",
+          "emocion": "sarcasmo",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Técnicamente, es parasitismo."
+        },
+        {
+          "texto": "¡Silencio, esfera flotante!",
+          "emocion": "irritado",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Por mi honor, liberarás este reino o conocerás el poder de mi espada!"
+        },
+        {
+          "quien": "nodo",
+          "texto": "No tienes espada."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Es una metáfora, NODO!"
+        }
+      ]
+    },
+    {
+      "id": "tenia_muerde",
+      "personaje": "tenia",
+      "evento": "muerde",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Fuera de mi propiedad!",
+          "emocion": "grito",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_segmento",
+      "personaje": "tenia",
+      "evento": "segmento",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Oye! ¡Eso era parte de mí!",
+          "emocion": "herido",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_varios",
+      "personaje": "tenia",
+      "evento": "varios",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Te voy a cobrar los daños!",
+          "emocion": "disgusto",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_regenera",
+      "personaje": "tenia",
+      "evento": "regenera",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Contempla mi magnífica capacidad de renovación!",
+          "emocion": "sonriente",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "El cuello sigue produciendo segmentos. Concéntrate en esa región."
+        }
+      ]
+    },
+    {
+      "id": "tenia_absorbe",
+      "personaje": "tenia",
+      "evento": "absorbe",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Ah, las ventajas de vivir a costa de los demás!",
+          "emocion": "risa",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_interrumpe",
+      "personaje": "tenia",
+      "evento": "interrumpe",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Ni siquiera puedo comer tranquila!",
+          "emocion": "irritado",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_medicamento_incorrecto",
+      "personaje": "tenia",
+      "evento": "medicamento_incorrecto",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Eso era un ataque o una cortesía?",
+          "emocion": "burla",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Usa el antiparasitario. Toma distancia y apunta a la cabeza o al cuello."
+        }
+      ]
+    },
+    {
+      "id": "tenia_aturdida",
+      "personaje": "tenia",
+      "evento": "aturdida",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Por qué hay tres caballeros...?",
+          "emocion": "aturdido",
+          "retrato": "tenia_anillos"
+        }
+      ]
+    },
+    {
+      "id": "tenia_fase2",
+      "personaje": "tenia",
+      "evento": "fase2",
+      "pausa": true,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Has destruido parte de mi magnífico cuerpo!",
+          "emocion": "sorprendido",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "texto": "¡No importa! ¡Puedo fabricar más!",
+          "emocion": "sonriente",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "La región del cuello continúa activa. Destruir únicamente los segmentos no será suficiente."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Entonces atacaré el origen de esta maldición!"
+        }
+      ]
+    },
+    {
+      "id": "tenia_final",
+      "personaje": "tenia",
+      "evento": "final",
+      "pausa": true,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡MI CUERPO! ¡MIS ANILLOS! ¡MI PROPIEDAD!",
+          "emocion": "terror",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "texto": "¡TE ARREPENTIRÁS DE HABER ENTRADO AQUÍ!",
+          "emocion": "furia",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Tu reinado de injusticia termina hoy!"
+        }
+      ]
+    },
+    {
+      "id": "tenia_derrota",
+      "personaje": "tenia",
+      "evento": "derrota",
+      "pausa": true,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Exijo... hablar... con el propietario de este intestino...",
+          "emocion": "desesperado",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "texto": "Pésimo servicio... una estrella...",
+          "emocion": "derrotado",
+          "retrato": "tenia_anillos"
+        },
+        {
+          "quien": "nodo",
+          "texto": "Escólex neutralizado. La tenia ya no puede continuar produciendo segmentos."
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Otro reino liberado en nombre de la justicia!"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_presentacion_intestinodelgado",
+      "personaje": "lombriz",
+      "evento": "presentacion",
+      "escena": "IntestinoDelgado",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "quien": "caballero",
+          "texto": "¡Huir no te salvará, gusano! ¡Te seguiré hasta el final del intestino!"
+        },
+        {
+          "texto": "¡Fuera de mi camino!",
+          "emocion": "furioso",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_persecucion",
+      "personaje": "lombriz",
+      "evento": "persecucion",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 6,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡Nunca podrás alcanzarme!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_escapa",
+      "personaje": "lombriz",
+      "evento": "escapa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡Te espero en el intestino grueso... si te atreves!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_presentacion_intestinogrueso",
+      "personaje": "lombriz",
+      "evento": "presentacion",
+      "escena": "IntestinoGrueso",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Has perseguido mi cola durante demasiado tiempo.",
+          "emocion": "enojado"
+        },
+        {
+          "quien": "caballero",
+          "texto": "¡Por fin dejas de huir, gusano! Aquí termina tu viaje."
+        },
+        {
+          "texto": "¡Ahora yo te perseguiré a ti!",
+          "emocion": "furioso",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_embestida",
+      "personaje": "lombriz",
+      "evento": "embestida",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 12,
+      "maxPorPelea": 3,
+      "lineas": [
+        {
+          "texto": "¡APÁRTATE!",
+          "emocion": "furioso",
+          "efecto": "golpe"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_invoca",
+      "personaje": "lombriz",
+      "evento": "invoca",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 15,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡Salgan, pequeños! ¡Tenemos visita!",
+          "emocion": "sonriente"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_final",
+      "personaje": "lombriz",
+      "evento": "final",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "¡TODO ESTE INTESTINO ME PERTENECE!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "lombriz_derrota",
+      "personaje": "lombriz",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "No... puedo... escapar...",
+          "emocion": "derrotado",
+          "velocidad": 14
+        },
+        {
+          "quien": "caballero",
+          "texto": "Fin del recorrido. ¡Y lávense las manos, ciudadanos!"
+        }
+      ]
+    },
+    {
+      "id": "sarro_presentacion",
+      "personaje": "sarro",
+      "evento": "presentacion",
+      "pausa": true,
+      "unaVez": true,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 0,
+      "lineas": [
+        {
+          "texto": "Sarro fuerte. Sarro duro.",
+          "emocion": "orgulloso"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Ningún muro resiste a un buen hilo dental. ¡En guardia, piedra!"
+        },
+        {
+          "texto": "¡Sarro indestructible!",
+          "emocion": "furioso"
+        }
+      ]
+    },
+    {
+      "id": "sarro_placa",
+      "personaje": "sarro",
+      "evento": "placa",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 6,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¿Eh?",
+          "emocion": "sorprendido",
+          "efecto": "ninguno"
+        }
+      ]
+    },
+    {
+      "id": "sarro_desnudo",
+      "personaje": "sarro",
+      "evento": "desnudo",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡SARRO DESNUDO!",
+          "emocion": "asustado",
+          "efecto": "temblor"
+        }
+      ]
+    },
+    {
+      "id": "sarro_recupera",
+      "personaje": "sarro",
+      "evento": "recupera",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 10,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "Sarro fuerte otra vez.",
+          "emocion": "orgulloso"
+        }
+      ]
+    },
+    {
+      "id": "sarro_derrota",
+      "personaje": "sarro",
+      "evento": "derrota",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 1,
+      "lineas": [
+        {
+          "texto": "Sarro... no tan fuerte...",
+          "emocion": "derrotado",
+          "efecto": "ninguno"
+        },
+        {
+          "quien": "caballero",
+          "texto": "Recuérdenlo: cepillo dos veces al día, con pasta con flúor."
+        }
+      ]
+    }
+  ]
+}

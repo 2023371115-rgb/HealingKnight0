@@ -1,24 +1,24 @@
-using UnityEngine;
+Ôªøusing UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movimiento")]
     public float moveSpeed = 7f;
-    public float acceleration = 60f;   // quÈ tan r·pido alcanza la velocidad m·xima
-    public float deceleration = 80f;   // quÈ tan r·pido frena al soltar la tecla
+    public float acceleration = 60f;   // qu√© tan r√°pido alcanza la velocidad m√°xima
+    public float deceleration = 80f;   // qu√© tan r√°pido frena al soltar la tecla
 
     [Header("Salto")]
     public float jumpForce = 14f;
     public int maxJumps = 2; // doble salto (botas jet)
 
-    [Header("Botas jet - caÌda suave")]
+    [Header("Botas jet - ca√≠da suave")]
     public float slowFallGravityScale = 0.4f;
     public float normalGravityScale = 3f;
     public float jetFuelMax = 1.5f; // segundos de combustible disponible
     private float jetFuelRemaining;
 
-    [Header("DetecciÛn de suelo")]
+    [Header("Detecci√≥n de suelo")]
     public Transform groundCheck;
     public float groundCheckRadius = 0.15f;
     public LayerMask groundLayer;
@@ -26,12 +26,13 @@ public class PlayerMovement : MonoBehaviour
     private Rigidbody2D rb;
     private int jumpsRemaining;
     private float moveInput;
+    private float controlLockedUntil;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
 
-        // ConfiguraciÛn que evita el movimiento "trabado"
+        // Configuraci√≥n que evita el movimiento "trabado"
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         rb.freezeRotation = true;
@@ -59,7 +60,7 @@ public class PlayerMovement : MonoBehaviour
             jumpsRemaining--;
         }
 
-        // CaÌda suave: solo mientras cae, manteniendo el botÛn y con combustible disponible
+        // Ca√≠da suave: solo mientras cae, manteniendo el bot√≥n y con combustible disponible
         bool wantsSlowFall = !isGrounded
             && rb.linearVelocity.y < 0f
             && Input.GetButton("Jump")
@@ -76,8 +77,17 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    /// <summary>Suspende el control horizontal un instante (lo usa el empuje al recibir da√±o).</summary>
+    public void LockMovement(float seconds)
+    {
+        controlLockedUntil = Mathf.Max(controlLockedUntil, Time.time + seconds);
+    }
+
     void FixedUpdate()
     {
+        // Durante el empuje no se sobrescribe la velocidad horizontal
+        if (Time.time < controlLockedUntil) return;
+
         float targetSpeed = moveInput * moveSpeed;
         float rate = Mathf.Abs(moveInput) > 0.01f ? acceleration : deceleration;
 

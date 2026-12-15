@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -37,6 +37,8 @@ public class PlayerHealth : MonoBehaviour
     public float knockbackHorizontal = 6f;
     public float knockbackVertical = 3f;
     public float maxKnockbackVertical = 4f;
+    [Tooltip("Segundos sin control horizontal tras el empuje (si no, PlayerMovement lo cancela al instante).")]
+    public float knockbackLockTime = 0.2f;
 
     [Header("Muerte y reaparicion")]
     [Tooltip("Si esta activo, al morir reaparece en el ultimo checkpoint con salud completa (GDD). Si no, usa Game Over.")]
@@ -66,6 +68,7 @@ public class PlayerHealth : MonoBehaviour
     private bool invulnerable;
     private Vector3 checkpointPosition;
     private Coroutine invulnerabilityRoutine;
+    private PlayerMovement movement;
 
     void Awake()
     {
@@ -73,8 +76,16 @@ public class PlayerHealth : MonoBehaviour
         Time.timeScale = 1f; // por si veniamos de un Game Over anterior
 
         if (body == null) body = GetComponent<Rigidbody2D>();
+        movement = GetComponent<PlayerMovement>();
+
         if (blinkRenderers == null || blinkRenderers.Length == 0)
-            blinkRenderers = GetComponentsInChildren<SpriteRenderer>();
+        {
+            // Excluye la burbuja del escudo: su sprite no debe parpadear con el jugador
+            var found = new System.Collections.Generic.List<SpriteRenderer>();
+            foreach (var r in GetComponentsInChildren<SpriteRenderer>(true))
+                if (r.GetComponentInParent<ShieldBubble>() == null) found.Add(r);
+            blinkRenderers = found.ToArray();
+        }
 
         checkpointPosition = transform.position;
     }
@@ -101,19 +112,20 @@ public class PlayerHealth : MonoBehaviour
     /// <summary>Version simple (compatible con el codigo anterior). Sin empuje.</summary>
     public void TakeDamage(float damage)
     {
-        ApplyDamage(damage, null, false, true);
+        ApplyDamage(damage, null, false, true, true);
     }
 
     /// <summary>
     /// Version completa: con la posicion de la fuente para el arco del escudo y el empuje.
     /// Pon blockable = false para dano que el escudo no detiene (acido, rayos, caidas).
+    /// Pon applyKnockback = false para dano que no debe empujar (por ejemplo el acido).
     /// </summary>
-    public void TakeDamage(float damage, Vector2 sourcePosition, bool isProjectile = false, bool blockable = true)
+    public void TakeDamage(float damage, Vector2 sourcePosition, bool isProjectile = false, bool blockable = true, bool applyKnockback = true)
     {
-        ApplyDamage(damage, sourcePosition, isProjectile, blockable);
+        ApplyDamage(damage, sourcePosition, isProjectile, blockable, applyKnockback);
     }
 
-    private void ApplyDamage(float damage, Vector2? source, bool isProjectile, bool blockable)
+    private void ApplyDamage(float damage, Vector2? source, bool isProjectile, bool blockable, bool applyKnockback = true)
     {
         if (isDead || invulnerable || damage <= 0f) return;
 
@@ -142,7 +154,7 @@ public class PlayerHealth : MonoBehaviour
             return;
         }
 
-        if (source.HasValue) ApplyKnockback(source.Value);
+        if (source.HasValue && applyKnockback) ApplyKnockback(source.Value);
         StartInvulnerability();
     }
 
@@ -153,6 +165,7 @@ public class PlayerHealth : MonoBehaviour
         float dir = transform.position.x >= source.x ? 1f : -1f;
         float vy = Mathf.Min(knockbackVertical, maxKnockbackVertical);
         body.linearVelocity = new Vector2(dir * knockbackHorizontal, vy);
+        if (movement != null) movement.LockMovement(knockbackLockTime);
         // Unity 2022 o anterior: usa body.velocity en lugar de body.linearVelocity
     }
 

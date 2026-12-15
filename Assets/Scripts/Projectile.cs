@@ -1,4 +1,4 @@
-using UnityEngine;
+Ôªøusing UnityEngine;
 
 public enum MedicationType
 {
@@ -6,19 +6,19 @@ public enum MedicationType
     Antiviral,
     Antiinflamatorio,
     Antihistaminico,
-    Antiparasitario // c·psula ˙nica del estÛmago
+    Antiparasitario // c√°psula √∫nica del est√≥mago
 }
 
 public class Projectile : MonoBehaviour
 {
     public float speed = 12f;
     public float lifeTime = 2.5f;
-    public float baseDamage = 10f; // daÒo base del GDD (5.6)
+    public float baseDamage = 10f; // da√±o base del GDD (5.6)
 
     [Header("Rebote (medicamento ineficaz)")]
     public float bounceSpeedMultiplier = 0.5f;
     public float bounceLifeTime = 0.4f;
-    public float bounceAngleVariation = 40f; // grados de desvÌo aleatorio
+    public float bounceAngleVariation = 40f; // grados de desv√≠o aleatorio
 
     [HideInInspector] public MedicationType type;
 
@@ -42,7 +42,7 @@ public class Projectile : MonoBehaviour
         Destroy(gameObject, lifeTime);
     }
 
-    // NUEVO: pÈgalo debajo de Start()
+    // NUEVO: p√©galo debajo de Start()
     void OnDestroy()
     {
         Debug.Log("Alcance: " + Vector2.Distance(startPos, transform.position).ToString("F1"));
@@ -53,7 +53,7 @@ public class Projectile : MonoBehaviour
         if (hasHit) return;
         if (other.CompareTag("Player")) return;
 
-        // El escenario destruye la c·psula (GDD 5.6). Requiere una capa llamada "Ground".
+        // El escenario destruye la c√°psula (GDD 5.6). Requiere una capa llamada "Ground".
         if (other.gameObject.layer == LayerMask.NameToLayer("Ground"))
         {
             Destroy(gameObject);
@@ -61,6 +61,11 @@ public class Projectile : MonoBehaviour
         }
 
         Enemy enemy = other.GetComponent<Enemy>();
+
+        // Ignora los triggers que no son enemigos (burbuja del escudo, proyectiles enemigos, zonas...).
+        // Sin esto la c√°psula se destruye al instante si disparas con el escudo activo.
+        if (enemy == null && other.isTrigger) return;
+
         if (enemy != null)
         {
             Effectiveness result = enemy.ReceiveHit(type, baseDamage);
@@ -82,7 +87,7 @@ public class Projectile : MonoBehaviour
         // Evita que el proyectil rebotado vuelva a golpear al enemigo
         if (col != null) col.enabled = false;
 
-        // Sale en direcciÛn contraria con un pequeÒo desvÌo aleatorio
+        // Sale en direcci√≥n contraria con un peque√±o desv√≠o aleatorio
         Vector2 back = -rb.linearVelocity.normalized;
         float angle = Random.Range(-bounceAngleVariation, bounceAngleVariation);
         Vector2 dir = Quaternion.Euler(0f, 0f, angle) * back;
