@@ -147,6 +147,10 @@ namespace HealingKnight.EditorTools
             AssignSounds(Anticonvulsivo, "Anticonvulsivo");
             AssignSounds(Anticoagulante, "Anticoagulante");
 
+            // Ajustes de la música adaptativa (intensidad, estados, remates, biología): se editan en el Inspector.
+            SetupUtils.LoadOrCreate<HealingKnight.Gameplay.Audio.MusicTuning>(
+                $"{DataFolder}/Resources/{HealingKnight.Gameplay.Audio.MusicTuning.ResourcePath}.asset", t => { });
+
             var audio = SetupUtils.LoadOrCreate<HealingKnight.Gameplay.Audio.CombatAudio>(
                 $"{DataFolder}/Resources/{HealingKnight.Gameplay.Audio.CombatAudio.ResourcePath}.asset", a => { });
             if (audio.resistSound == null)

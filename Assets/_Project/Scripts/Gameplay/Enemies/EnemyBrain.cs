@@ -95,6 +95,11 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>¿Está pegada al jugador? (Giardia, anisakis: Latcher).</summary>
         public bool IsLatched => latchedTo != null;
 
+        /// <summary>Para la música adaptativa: 0 tranquilo, 1 te persigue, 2 te está atacando (preparando o lanzando).</summary>
+        public int Aggression =>
+            state == State.Windup || state == State.Attack || state == State.Special ? 2 :
+            state == State.Approach || state == State.Recover ? 1 : 0;
+
         /// <summary>Pose para el dibujo (EnemyPoseArt): quieto, moviéndose, atacando, lastimado o muerto.</summary>
         public enum Pose { Idle, Move, Attack, Hurt, Dead }
 

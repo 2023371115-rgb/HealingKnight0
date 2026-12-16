@@ -9,6 +9,8 @@ namespace HealingKnight.Gameplay.Audio
     /// Para un nivel con fondo propio, crea un archivo con el nombre completo de la escena:
     /// "Ambiente_Nervioso_Hipocampo" gana sobre "Ambiente_Nervioso".
     /// Si no hay archivo (menús), se apaga con un fundido.
+    /// Su volumen: el base (CombatAudio) × el del jugador (AudioPrefs) × el estado de la música (baja en peleas y
+    /// mientras suena un remate: AdaptiveMusic.AmbienceLevel).
     /// </summary>
     public static class Ambience
     {
@@ -36,7 +38,8 @@ namespace HealingKnight.Gameplay.Audio
             string name = Music.AudioSceneFor(scene.name ?? "");
             int cut = name.IndexOf('_');
             string system = cut > 0 ? name.Substring(0, cut) : name;
-            target = Sfx.LoadFirst("Ambiente_" + name, "Ambiente_" + system);
+            // Primero el de la escena tal cual (p. ej. Ambiente_Final_Homunculo), luego el de su nivel de audio y el del sistema.
+            target = Sfx.LoadFirst("Ambiente_" + (scene.name ?? ""), "Ambiente_" + name, "Ambiente_" + system);
             EnsureSource();
             if (target != null && (source.clip != target || !source.isPlaying))
             {
@@ -71,7 +74,8 @@ namespace HealingKnight.Gameplay.Audio
         internal static void Tick()
         {
             if (source == null) return;
-            float goal = target != null && source.clip == target ? CombatAudio.Ambience : 0f;
+            // Baja un poco en las peleas y mientras suena un remate (AdaptiveMusic.AmbienceLevel; 1 sin música adaptativa).
+            float goal = target != null && source.clip == target ? CombatAudio.Ambience * AdaptiveMusic.AmbienceLevel : 0f;
             source.volume = Mathf.MoveTowards(source.volume, goal, Time.unscaledDeltaTime * 0.5f);
             if (goal == 0f && source.volume <= 0f && source.isPlaying) source.Stop();
         }

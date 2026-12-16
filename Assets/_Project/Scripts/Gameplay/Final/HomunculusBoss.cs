@@ -190,6 +190,7 @@ namespace HealingKnight.Gameplay.Final
             floorY = transform.position.y;
             homeX = transform.position.x;
             phase = Mathf.Clamp(startPhase, 1, 4);
+            AdaptiveMusic.SetBossPhase(phase);   // la canción de esta fase (sonará al empezar la pelea)
             if (phase >= 4) atMetastasis = false;
             health.SetHealth01(atMetastasis ? PhaseFloor[phase - 1] : PhaseTop[phase - 1]);
             health.HealthFloor01 = PhaseFloor[phase - 1];
@@ -343,6 +344,8 @@ namespace HealingKnight.Gameplay.Final
             health.Invulnerable = true;
             health.SetTint(Color.white, 0f);
             Sprite[] frames = phase == 1 ? change1 : phase == 2 ? change2 : change3;
+            // La música de la fase siguiente entra con su subida mientras se transforma (cae en un compás).
+            AdaptiveMusic.SetBossPhase(phase + 1);
             Vector4 f = changeFit != null && changeFit.Length >= phase ? changeFit[phase - 1] : new Vector4(1f, 1f, 0f, 0f);
             Sfx.Effect("Lombriz_Ruge", 1f);
             FinalFX.Shake(0.3f, 1.2f);

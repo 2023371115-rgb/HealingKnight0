@@ -82,7 +82,7 @@ namespace HealingKnight.Gameplay.Hazards
                     return;
                 }
                 timer -= dt;
-                if (timer <= warning && timer + dt > warning) { Sfx.Effect("Lombriz_Retumbo", 1f); Shake(0.15f, warning); }
+                if (timer <= warning && timer + dt > warning) { Sfx.Effect("Lombriz_Retumbo", 1f); Shake(0.15f, warning); AdaptiveMusic.OnContraction(warning + 1.5f, true); }
                 if (timer > 0f) return;
                 running = true;
                 hitThisWave = false;

@@ -148,7 +148,7 @@ namespace HealingKnight.UI
             controlsButton = CartoonUI.Button(column.transform, "Controles", () => ControlsScreen.Open(() => UIFactory.Select(controlsButton)),
                 new Vector2(420f, 62f), new Color(0.95f, 0.6f, 0.25f), 30f);
             Button voicesButton = null;
-            voicesButton = CartoonUI.Button(column.transform, "Diálogos y voces", () => DialogueOptionsScreen.Open(() => UIFactory.Select(voicesButton)),
+            voicesButton = CartoonUI.Button(column.transform, "Sonido y diálogos", () => DialogueOptionsScreen.Open(() => UIFactory.Select(voicesButton)),
                 new Vector2(420f, 62f), new Color(0.3f, 0.62f, 0.55f), 28f);
             slotsButton = CartoonUI.Button(column.transform, SlotsLabel(), ShowSlots, new Vector2(420f, 62f), new Color(0.75f, 0.35f, 0.55f), 28f);
             CartoonUI.Button(column.transform, "Salir", Quit, new Vector2(420f, 62f), new Color(0.55f, 0.3f, 0.5f), 30f);

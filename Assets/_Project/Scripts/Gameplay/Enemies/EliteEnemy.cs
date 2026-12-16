@@ -183,6 +183,7 @@ namespace HealingKnight.Gameplay.Enemies
                 SpeedBanner.Show("¡ÉLITE!", aura, 1.1f);
                 if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
                 Sfx.Effect("Lombriz_Ruge", 0.35f);
+                AdaptiveMusic.EliteAppeared(health);   // remate corto en el compás y la música sube
             }
             if (!engaged) return;
             AbilityUpdate(dt);
@@ -198,6 +199,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void OnDied(EnemyHealth _)
         {
+            if (announced) AdaptiveMusic.EliteDefeated(health);
             AbilityOnDied();
             if (skipReward) return;
             GiveReward(transform.position);

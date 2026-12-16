@@ -44,9 +44,23 @@ Sale en: Assets/_Project/Audio/Resources/MusicAdaptive/<NombreDeLaEscena>/<Capa>
 con un manifest.json (BPM, compases y largo en muestras: con eso Unity sincroniza las capas
 y cambia de canción justo al terminar un compás).
 
+Versión 6 (solo canciones nuevas, o al pedirla con --v6; las 21 de la v5 salen IGUALITAS con esta misma versión
+del script, así que se pueden regenerar sin cambiar nada):
+  - Pregunta y respuesta: en la parte B otra voz contesta la frase (o canta el motivo sobre el arpegio).
+  - Ghost notes de hi-hat desiguales, caja fantasma y "stutter" en el neurofunk, clave en 3 contra 4 en el tribal,
+    metales a contratiempo en el industrial, cencerro en el acid; platillo al revés antes de cada parte (tensión).
+  - Todo eso se mezcla a un nivel FIJO por debajo de la capa (NIVEL_EXTRA): adorna, no tapa.
+  - Pelea final (Final_*): una canción por fase del Homúnculo con su leitmotiv, latido, respiración, burbujas y
+    chispas (los cuatro sistemas) y "contagio" de géneros entre fases (ver extras_final).
+Remates extra por nivel: Elite / EliteVencido (élites), Minijefe_Victoria (en las de jefe).
+Y la pista del MAPA (Music/Musica_Mapa.ogg, no adaptativa): --mapa.
+
 Uso:
     python generar_musica_adaptativa.py --nivel Digestivo_Estomago --preview
     python generar_musica_adaptativa.py --todos
+    python generar_musica_adaptativa.py --remates          (solo los remates que falten; no toca las capas)
+    python generar_musica_adaptativa.py --nivel Digestivo_Boca --v6 --solo-preview   (escuchar la v6 sin tocar nada)
+    python generar_musica_adaptativa.py --mapa
 Necesita: numpy, scipy y ffmpeg (para .ogg). Tarda ~1 min por nivel.
 
 Por qué .ogg y no .wav: en WAV las 6 capas de los 15 niveles pesarían cientos de MB en GitHub;
@@ -78,6 +92,9 @@ VOLUMEN_CAPA = {"Ambiente": -25, "Armonia": -24, "Melodia": -25, "Bajo": -22, "P
 REVERB = {"Ambiente": (4.0, 4500), "Armonia": (3.2, 6000), "Melodia": (2.3, 7500),
           "Bajo": (0.8, 1500), "Percusion": (1.1, 8000), "Combate": (1.8, 7000)}
 
+# v6: los adornos ("extras") de cada capa suenan este tanto (dB) por debajo de lo que ya tiene la capa.
+NIVEL_EXTRA = {"Ambiente": -4.0, "Armonia": -9.0, "Melodia": -6.0, "Bajo": -12.0, "Percusion": -11.0, "Combate": -6.0}
+
 # ---------------------------------------------------------------- escalas (semitonos desde la tónica)
 MENOR = [0, 2, 3, 5, 7, 8, 10]
 FRIGIO = [0, 1, 3, 5, 7, 8, 10]        # oscuro, "árabe": acidez
@@ -100,6 +117,7 @@ class Nivel:
     genero: str          # acid, trance, psy, neuro, liquid, synth, tribal, industrial
     sabor: str = ""      # variante dentro del género (ver NIVELES)
     swing: float = 0.0   # cuánto se atrasan los dieciseisavos impares (0 recto, 0.2 = shuffle de house)
+    version: int = 5     # 5 = como quedaron las 21 canciones; 6 = con los extras de groove (ver arriba)
 
 
 # Las claves son los nombres de las escenas (así el juego encuentra la carpeta sola).
@@ -130,6 +148,17 @@ NIVELES = {
     "Circulatorio_Rinon":         Nivel(108, 47, DORICO,           [0, 3, 5, 4], [4, 2, 0, 2, 4, 6], [0, 4, 7, 8, 11, 14], "industrial", "planta"),
     "Circulatorio_GranTrombo":    Nivel(130, 38, LOCRIO,           [0, 1, 5, 4], [0, 1, 4, 3, 1, 0], [0, 3, 6, 8, 11, 14], "industrial", "maquina"),
     "Circulatorio_Jefe":          Nivel(140, 40, FRIGIO_DOMINANTE, [0, 1, 0, 6], [0, 4, 1, 6, 4, 1], [0, 2, 6, 8, 10, 14], "tribal", "guerra"),
+    # ---- PACIENTE 000 (pelea final contra el Homúnculo). Todas en Re y con el MISMO motivo (su leitmotiv).
+    #      El tumor está hecho del propio paciente: cada fase suena al jefe de un sistema "contagiado", el tempo sube
+    #      fase con fase y en todas laten pedazos de los cuatro sistemas (extras_final).
+    #      Paciente000: antes y después de la pelea (triste y misterioso, liquid). Fase1 PROLIFERACIÓN (acid oscuro,
+    #      crece), Fase2 MUTACIÓN (psytrance, frenético), Fase3 ANGIOGÉNESIS (tribal + máquina: la sangre),
+    #      Fase4 COLAPSO CELULAR (neurofunk roto, arritmia).
+    "Final_Paciente000":          Nivel(160, 38, MENOR_ARMONICA,   [0, 5, 3, 4], [0, 1, 0, 4, 3, 1], [0, 3, 6, 8, 11, 14], "liquid", "sigilo", 0.08, 6),
+    "Final_Fase1":                Nivel(132, 38, FRIGIO,           [0, 1, 0, 6], [0, 1, 0, 4, 3, 1], [0, 3, 6, 8, 11, 14], "acid", "oscuro", 0.0, 6),
+    "Final_Fase2":                Nivel(142, 38, FRIGIO,           [0, 1, 5, 6], [0, 1, 0, 4, 3, 1], [0, 3, 6, 8, 11, 14], "psy", "jefe", 0.0, 6),
+    "Final_Fase3":                Nivel(146, 38, FRIGIO_DOMINANTE, [0, 1, 0, 4], [0, 1, 0, 4, 3, 1], [0, 3, 6, 8, 11, 14], "tribal", "guerra", 0.0, 6),
+    "Final_Fase4":                Nivel(174, 38, LOCRIO_TENSO,     [0, 1, 4, 6], [0, 1, 0, 4, 3, 1], [0, 3, 6, 8, 11, 14], "neuro", "jefe", 0.0, 6),
 }
 
 
@@ -743,12 +772,13 @@ class Pista:
             self.buses[(capa, tipo)] = np.zeros((self.n, 2), np.float32)
         return self.buses[(capa, tipo)]
 
-    def poner(self, capa, senal, paso, g=1.0, pan=0.0, rev=0.0, eco=0.0, bombeo=False, recto=False):
+    def poner(self, capa, senal, paso, g=1.0, pan=0.0, rev=0.0, eco=0.0, bombeo=False, recto=False, extra=False):
         """Pega una señal en la capa en el dieciseisavo 'paso'. pan: -1 izquierda, +1 derecha.
-        rev / eco: cuánto se manda a la reverb / al eco. bombeo: baja con cada bombo."""
+        rev / eco: cuánto se manda a la reverb / al eco. bombeo: baja con cada bombo.
+        extra (v6): va a un bus aparte que al final se mezcla NIVEL_EXTRA dB por debajo de la capa."""
         x = estereo(np.asarray(senal, np.float32) * np.float32(g), pan)
         i = (int(round(paso * self.paso * SR)) if recto else self.muestra(paso)) % self.n
-        pre = "b" if bombeo else ""
+        pre = "x" if extra else "b" if bombeo else ""
         _sumar(self.bus(capa, pre + "seco"), x, i)
         if rev:
             _sumar(self.bus(capa, pre + "rev"), x * np.float32(rev), i)
@@ -832,6 +862,7 @@ class Ctx:
         self.rng = np.random.default_rng(zlib.crc32(nombre.encode()))
         self.raiz = 33 + (nivel.tonica - 33) % 12          # la tónica entre La1 y Sol#2 (55 a 104 Hz)
         self.semilla = zlib.crc32(nombre.encode()) % 1000
+        self.v6 = getattr(nivel, "version", 5) >= 6
 
     def grado(self, g):
         e = self.nv.escala
@@ -1865,12 +1896,16 @@ def componer(nombre, nivel, compases):
     c = Ctx(nombre, nivel, compases)
     for capa in (ambiente, armonia, melodia, bajo, percusion, combate):
         capa(p, c)
+    if c.v6:
+        extras_v6(p, c)
+    if nombre.startswith("Final_"):
+        extras_final(p, c)
 
     bombeo = envolvente_bombeo(p, *BOMBEO[c.g])
     capas = {}
     for capa in CAPAS:
         total = np.zeros((p.n, 2))
-        for pre in ("", "b"):
+        for pre in ("", "b", "x"):
             seco = p.buses.get((capa, pre + "seco"))
             if seco is None:
                 continue
@@ -1886,6 +1921,8 @@ def componer(nombre, nivel, compases):
                 y = p.despues[capa](y)
             if pre == "b":
                 y *= bombeo[:, None]
+            if pre == "x":   # adornos v6: a un nivel fijo por debajo de lo que ya tiene la capa
+                y *= 10 ** ((rms_db(total) + NIVEL_EXTRA[capa] - rms_db(y)) / 20)
             total += y
         corte = {"Bajo": 28.0, "Percusion": 30.0, "Ambiente": 50.0, "Combate": 40.0}.get(capa, 120.0)
         total = filtro_bucle(total, corte, "highpass")
@@ -1897,16 +1934,24 @@ def componer(nombre, nivel, compases):
     for capa, objetivo in VOLUMEN_CAPA.items():
         capas[capa] *= 10 ** ((objetivo - rms_db(capas[capa])) / 20)
     pico = np.max(np.abs(sum(capas.values())))
+    k = min(1.0, 0.9 / max(pico, 1e-9))
+    if c.v6:
+        # v6: igualar el volumen de la mezcla completa al de las canciones v5 (~-17 dB RMS). Con solo bajar por el
+        # pico, los golpes sueltos de los adornos (stutter, platillo al revés) dejaban la canción 2-4 dB más baja.
+        # En el juego la música va a 0.45 de volumen, así que un pico de 1.3 en la mezcla nunca satura; cada capa
+        # sola sí queda abajo de 0.98.
+        k = 10 ** ((-16.9 - rms_db(sum(capas.values()))) / 20)
+        k = min(k, 1.3 / max(pico, 1e-9), min(0.98 / max(np.max(np.abs(x)), 1e-9) for x in capas.values()))
     for capa in capas:
-        capas[capa] = (capas[capa] * min(1.0, 0.9 / max(pico, 1e-9))).astype(np.float32)
+        capas[capa] = (capas[capa] * k).astype(np.float32)
     p.capas = capas
     return p
 
 
 # ---------------------------------------------------------------- remates (no se repiten)
 
-def _mezcla_remate(n, eventos, rev_s=2.2):
-    """eventos: (segundo, señal, ganancia, paneo, envío a reverb). Devuelve estéreo normalizado a 0.85."""
+def _mezcla_remate(n, eventos, rev_s=2.2, pico=0.85):
+    """eventos: (segundo, señal, ganancia, paneo, envío a reverb). Devuelve estéreo normalizado a 'pico'."""
     x = np.zeros((n, 2))
     envio = np.zeros((n, 2))
     for seg, sig, g, pan, rv in eventos:
@@ -1917,7 +1962,7 @@ def _mezcla_remate(n, eventos, rev_s=2.2):
     x = x + reverb(envio, rev_s, 6000, lineal=True)
     x = filtro(x, 30.0, "highpass")
     x[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
-    return x * (0.85 / max(np.max(np.abs(x)), 1e-9))
+    return x * (pico / max(np.max(np.abs(x)), 1e-9))
 
 
 def remate_victoria(c, nivel):
@@ -1982,6 +2027,305 @@ def remate_entrada(c, nivel):
     return _mezcla_remate(n, ev, 2.6)
 
 
+def voz_genero(c, nota, dur):
+    """Instrumento corto "de la casa" de cada género (para remates y respuestas)."""
+    if c.g == "acid":
+        return burbuja(nota, dur)
+    if c.g == "trance":
+        return pluck_trance(nota, dur, 1.1)
+    if c.g == "psy":
+        return bajo_pluck(nota, dur, 2.5, 18.0)
+    if c.g == "synth":
+        return pluck(nota, dur)
+    if c.g == "tribal":
+        return marimba(nota, dur)
+    if c.g == "industrial":
+        return campana(nota, dur, 1.41, 2.0, 3.0)
+    return campana(nota + 12, dur, 2.0 if c.g == "liquid" else 3.5, 2.0, 2.0)
+
+
+def remate_elite(c, nivel, vencido=False):
+    """ÉLITE (1 compás, más discreto que la victoria). Al APARECER: tres notas que suben a la 2a menor/4a
+    aumentada (amenaza) y un golpe grave en el tiempo 3. Al VENCERLO: cuatro notas que bajan y resuelven en la
+    tónica con un platillo (alivio). Con el instrumento y en la tonalidad del nivel."""
+    paso = 60 / nivel.bpm / 4
+    n = int(16 * paso * SR + 1.6 * SR)
+    base = c.raiz + 36
+    ev = []
+    if not vencido:
+        for k, g in enumerate((0, 1, 4)):
+            ev.append((k * 2 * paso, voz_genero(c, base + c.grado(g), paso * 3), 0.5, (k - 1) * 0.4, 0.35))
+        ev.append((8 * paso, golpe_grave(c.raiz + 12, 1.2, 5), 0.5, 0.0, 0.3))
+        ev.append((8 * paso, tom(-3), 0.5, 0.0, 0.3))
+        ev.append((12 * paso, tom(-6), 0.4, 0.2, 0.3))
+        return _mezcla_remate(n, ev, 1.8, 0.6)
+    for k, g in enumerate((7, 4, 2, 0)):
+        ev.append((k * 2 * paso, voz_genero(c, base + c.grado(g), paso * 3), 0.5, (k % 2 - 0.5) * 0.5, 0.35))
+    for j in (0, 2, 4):
+        ev.append((8 * paso, voz_genero(c, base + c.grado(j), paso * 6), 0.35, (j - 2) * 0.2, 0.45))
+    ev.append((8 * paso, platos("crash"), 0.3, 0.0, 0.3))
+    return _mezcla_remate(n, ev, 2.0, 0.6)
+
+
+def remate_minijefe(c, nivel):
+    """MINIJEFE vencido: entre la victoria de una arena y la de un jefe. Arpegio de 5 notas que sube (1 compás),
+    acorde, bombo y platillo. Va en la carpeta del jefe del sistema (sale en su tonalidad)."""
+    paso = 60 / nivel.bpm / 4
+    n = int(24 * paso * SR + 1.6 * SR)
+    base = c.raiz + 36
+    ev = []
+    for k, g in enumerate((0, 2, 4, 7, 9)):
+        ev.append((k * 2 * paso, voz_genero(c, base + c.grado(g), paso * 3), 0.5, (k % 2 - 0.5) * 0.6, 0.3))
+    golpe = 10 * paso
+    for j in (0, 4, 7):
+        ev.append((golpe, voz_genero(c, base + c.grado(j), paso * 10), 0.35, (j - 3) * 0.15, 0.5))
+    tipo = {"acid": "house", "trance": "trance", "psy": "psy", "neuro": "dnb", "liquid": "liquid", "synth": "synth",
+            "tribal": "tribal", "industrial": "industrial"}[c.g]
+    ev.append((golpe, bombo(tipo), 0.8, 0.0, 0.0))
+    ev.append((golpe, platos("crash"), 0.35, 0.0, 0.3))
+    return _mezcla_remate(n, ev, 2.2, 0.75)
+
+
+# ---------------------------------------------------------------- v6: groove y partes más distintas
+
+def voz_respuesta(c, nota, dur):
+    """La segunda voz (la que contesta): distinta de la melodía principal de cada género."""
+    if c.g == "acid":
+        return organo(nota, dur)
+    if c.g in ("trance", "psy"):
+        return pluck_trance(nota, dur, 0.8)
+    if c.g in ("neuro", "liquid"):
+        return rhodes(nota, dur)
+    if c.g == "tribal":
+        return flauta(nota, dur)
+    if c.g == "industrial":
+        return campana(nota, dur, 1.41, 1.6, 2.2)
+    return pluck(nota, dur)
+
+
+def extras_v6(p, c):
+    """Versión 6: más groove y más diferencia entre las partes (A, A', B, B'). Todo va a los buses "extra"
+    (se mezclan NIVEL_EXTRA dB por debajo de la capa) y con su propio azar (no cambia lo demás)."""
+    rng = np.random.default_rng(zlib.crc32((c.nombre + "v6").encode()))
+    pa = p.paso
+    motivo_es_melodia = c.g in ("acid", "neuro", "liquid")
+    for compas in range(c.compases):
+        ini, sec, ac = compas * 16, c.seccion(compas), c.acorde(compas)
+
+        # 1) Pregunta y respuesta (solo en la parte B: así la B se distingue de la A).
+        if sec >= 2:
+            if motivo_es_melodia:
+                if compas % 2 == 1:   # otra voz contesta la frase del compás anterior, una octava abajo
+                    for s, g, largo, fuerza in frase(c, compas - 1)[:4]:
+                        if s + 6 >= 16:
+                            break
+                        nota = c.raiz + 24 + c.grado(ac + g)
+                        p.poner("Melodia", voz_respuesta(c, nota, pa * min(largo, 3) + 0.2), ini + s + 6, 0.25 * fuerza,
+                                0.35, rev=0.35, eco=0.25, extra=True)
+            elif not (c.g == "tribal" and c.s in ("aldea", "guerra")):   # esas ya cantan la frase con flauta
+                for s, g, largo, fuerza in frase(c, compas):   # el motivo canta encima del arpegio
+                    nota = c.raiz + 48 + c.grado(ac + g)
+                    p.poner("Melodia", voz_respuesta(c, nota, pa * min(largo, 4) + 0.15), ini + s, 0.25 * fuerza, -0.2,
+                            rev=0.4, eco=0.3, extra=True)
+
+        # 2) Ghost notes: hi-hats suaves y desiguales en los contratiempos (desde la A').
+        if sec >= 1 and c.g not in ("tribal",):
+            for s in range(1, 16, 2):
+                if rng.random() < 0.55:
+                    p.poner("Percusion", platos("cerrado"), ini + s, float(rng.uniform(0.35, 1.0)), float(rng.uniform(-0.3, 0.3)),
+                            extra=True)
+
+        # 3) Groove de cada género.
+        if c.g == "acid" and sec == 3 and compas % 2 == 1:   # cencerro juguetón en la B'
+            for s in (3, 6, 11):
+                p.poner("Percusion", cencerro(), ini + s, float(rng.uniform(0.5, 0.9)), 0.3, eco=0.2, extra=True)
+        if c.g in ("neuro", "liquid"):   # caja fantasma y, al final de cada frase de la B, un "stutter" en 32avos
+            for s in (7, 13):
+                if rng.random() < 0.6:
+                    p.poner("Percusion", caja("dnb", 3), ini + s, float(rng.uniform(0.25, 0.5)), 0.0, extra=True)
+            if sec >= 2 and compas % 4 == 3:
+                for k in range(6):
+                    p.poner("Percusion", caja("dnb", 5), ini + 13 + k * 0.5, 0.3 + 0.1 * k, 0.0, rev=0.2, extra=True)
+        if c.g == "tribal" and sec >= 1:   # clave en 3 contra 4 (tres golpes repartidos en el compás)
+            for j in range(3):
+                p.poner("Percusion", tambor("palo", j), ini + j * 16 / 3, 0.8 if j == 0 else 0.6, -0.4, extra=True)
+        if c.g == "industrial" and sec >= 1:   # metales a contratiempo
+            for s in (2, 6, 10, 14):
+                f0 = 300.0 + 40.0 * ((ac + s) % 5)
+                p.poner("Combate", metal(f0, 7.0, s % 3), ini + s, 0.4 if s in (6, 14) else 0.25, 0.5 * np.sin(s), rev=0.2,
+                        extra=True)
+
+        # 4) Tensión antes de cada parte nueva: platillo al revés que termina justo en el compás siguiente.
+        if compas % 8 == 7:
+            r = platillo_al_reves(pa * 8)
+            p.poner("Combate", r, ini + 16 - len(r) / SR / pa, 0.6, 0.0, rev=0.3, extra=True)
+
+
+def _golpe_corazon(fuerza=1.0):
+    m = int(0.18 * SR)
+    tt = np.arange(m) / SR
+    return (np.sin(2 * np.pi * (50 * tt + 30 * (1 - np.exp(-tt * 25)) / 25)) * np.exp(-tt * 18) * fuerza).astype(np.float32)
+
+
+def extras_final(p, c):
+    """PACIENTE 000. El tumor está hecho del propio paciente, así que en su música suenan pedazos de los cuatro
+    sistemas: latido (circulatorio, más rápido en cada fase y con arritmia en el colapso), respiración
+    (respiratorio), burbujas (digestivo) y chispas (nervioso). Su LEITMOTIV (el motivo de NIVELES) suena cada 8
+    compases en una campana que MUTA: cada fase más metálica, y desde la 2 con notas que se desafinan.
+    En Combate cada fase "contagia" piezas de otro sistema: taiko del corazón (1 y 4), acid (2 y 4),
+    supersaw del trance (3 y 4) y en el colapso metal que se rompe."""
+    fase = 0 if c.nombre.endswith("Paciente000") else int(c.nombre[-1])
+    rng = np.random.default_rng(zlib.crc32((c.nombre + "final").encode()))
+    total = c.compases * 16
+
+    # 1) Latido.
+    cada = {0: 16, 1: 8, 2: 8, 3: 4, 4: 4}[fase]
+    s = 0.0
+    while s < total:
+        p.poner("Ambiente", _golpe_corazon(1.0), s, 0.9, 0.0, rev=0.2, extra=True)
+        p.poner("Ambiente", _golpe_corazon(0.6), s + (1.6 if cada > 4 else 1.0), 0.9, 0.0, rev=0.2, extra=True)
+        s += cada + (float(rng.uniform(-1.2, 1.2)) if fase == 4 else 0.0)
+
+    # 2) Respiración: aire que entra y sale cada 2 compases.
+    if fase in (0, 2, 3):
+        m = int(32 * p.paso * SR)
+        t = np.arange(m) / m
+        for compas in range(0, c.compases, 2):
+            aire = filtro(rng.normal(0, 1, m), [500, 3500], "bandpass") * np.sin(np.pi * t) ** 2
+            p.poner("Ambiente", aire.astype(np.float32), compas * 16, 0.5, float(rng.uniform(-0.3, 0.3)), rev=0.4, extra=True)
+
+    # 3) Burbujas y 4) chispas, sueltas.
+    for _ in range(int(c.compases * (1.5 if fase in (0, 1) else 0.6))):
+        nota = c.raiz + 36 + c.grado(int(rng.integers(0, 7)))
+        p.poner("Ambiente", burbuja(nota, 0.18), float(rng.uniform(0, total)), 0.25, float(rng.uniform(-0.7, 0.7)), rev=0.3,
+                extra=True)
+    for _ in range(int(c.compases * (1.2 if fase in (0, 4) else 0.5))):
+        nota = c.raiz + 60 + c.grado(int(rng.integers(0, 7)))
+        p.poner("Ambiente", campana(nota, 0.25, 3.5, 1.5, 9.0), float(rng.uniform(0, total)), 0.12, float(rng.uniform(-0.8, 0.8)),
+                rev=0.5, eco=0.3, extra=True)
+
+    # 5) Leitmotiv del Homúnculo en la campana que muta.
+    razon = (2.0, 1.41, 3.17, 2.76, 4.53)[fase]
+    indice = (1.2, 2.0, 2.8, 3.4, 4.5)[fase]
+    for bloque in range(0, c.compases, 8):
+        ini = (bloque + 4) * 16
+        for j, (g, st) in enumerate(zip(c.nv.motivo, c.nv.ritmo)):
+            muta = int(rng.choice([-1, 0, 0, 1])) if fase >= 2 else 0
+            x = campana(c.raiz + 48 + c.grado(g) + muta, 1.6, razon, indice, 1.8)
+            p.poner("Ambiente", x, ini + st, 0.5 if j == 0 else 0.4, (j % 2 - 0.5) * 0.5, rev=0.5, eco=0.25, extra=True)
+
+    # 6) Contagio de otros sistemas en Combate.
+    if fase == 0:
+        return
+    for compas in range(c.compases):
+        ini, sec, ac = compas * 16, c.seccion(compas), c.acorde(compas)
+        if fase in (1, 4) and sec >= 1:
+            for s in (0, 8):
+                p.poner("Combate", tambor("taiko", compas % 3), ini + s, 0.5, 0.0, rev=0.2, extra=True)
+        if fase in (2, 4):
+            for s in range(0, 16, 2):
+                if rng.random() < 0.6:
+                    nota = c.raiz + 24 + c.grado(ac + int(rng.choice([0, 2, 4, 7])))
+                    p.poner("Combate", burbuja(nota, p.paso * 1.6), ini + s + (1 if s % 4 == 2 else 0), 0.35,
+                            float(rng.uniform(-0.4, 0.4)), eco=0.2, extra=True)
+        if fase in (3, 4) and sec >= 1:
+            for s in ((2, 6, 10, 14) if fase == 3 else (6, 14)):
+                for j in (0, 2, 4):
+                    x = supersaw(c.raiz + 36 + c.grado(ac + j), p.paso * 1.5, 5, 0.15, 4000.0, 0.002, 0.05, 2)
+                    p.poner("Combate", x, ini + s, 0.18, 0.0, rev=0.3, extra=True)
+        if fase == 4 and compas % 4 == 3:
+            for s in (12, 13, 14, 15):
+                p.poner("Combate", metal(300.0 + 60 * s, 9.0, s % 3), ini + s, 0.25, float(rng.uniform(-0.6, 0.6)), rev=0.3,
+                        extra=True)
+
+
+# ---------------------------------------------------------------- la pista del MAPA (no adaptativa)
+
+def cancion_mapa(compases=32):
+    """MAPA DEL CUERPO (menú principal y mapa): tranquila, misteriosa y grande. Una sola pista de 32 compases a
+    84 BPM en Re menor (i – VI – III – VII). El tema (motivo que sube, heroico) pasa por los cuatro sistemas:
+      A  Digestivo:    burbujas y órgano suave.
+      A' Respiratorio: pads que respiran, arpegio de pluck y flauta.
+      B  Nervioso:     rhodes y campanitas (chispas).
+      B' Circulatorio: marimba, coro y taikos: la parte más grande; al final se calma y vuelve a empezar.
+    Debajo de todo late el corazón del paciente, muy bajito."""
+    nv = Nivel(84, 38, MENOR, [0, 5, 2, 6], [0, 2, 4, 7, 6, 4], [0, 4, 6, 8, 12, 14], "trance", "respira", 0.0, 6)
+    p = Pista(nv, compases)
+    c = Ctx("Mapa", nv, compases)
+    rng = np.random.default_rng(84)
+    pa = p.paso
+    base = c.raiz + 36
+    for compas in range(compases):
+        ini, sec, ac = compas * 16, c.seccion(compas), c.acorde(compas)
+        crece = 1.0 + 0.3 * (sec == 3)
+        if compas % 2 == 0:   # pad de fondo (todo el tiempo)
+            for j in (0, 2, 4):
+                x = supersaw(c.raiz + 24 + c.grado(ac + j), pa * 32 + 0.8, 7, 0.16, 1300.0 + 700.0 * (sec == 3), 1.4, 1.6, j)
+                p.poner("Armonia", x, ini, 0.14 * crece, (j - 2) * 0.25, rev=0.7)
+        p.poner("Ambiente", _golpe_corazon(1.0), ini, 0.5, 0.0, rev=0.3)     # latido del paciente
+        p.poner("Ambiente", _golpe_corazon(0.6), ini + 1.4, 0.5, 0.0, rev=0.3)
+        notas = frase(c, compas)
+        if sec == 0:     # digestivo
+            for s in range(0, 16, 2):
+                if rng.random() < 0.6:
+                    nota = base + 12 + c.grado(ac + int(rng.choice([0, 2, 4])))
+                    p.poner("Ambiente", burbuja(nota, pa * 1.5), ini + s, 0.2, float(rng.uniform(-0.6, 0.6)), rev=0.4)
+            for s, g, largo, f in notas:
+                p.poner("Melodia", organo(base + c.grado(ac + g), pa * min(largo, 3)), ini + s, 0.3 * f, -0.15, rev=0.5, eco=0.2)
+        elif sec == 1:   # respiratorio
+            if compas % 2 == 0:
+                m = int(32 * pa * SR)
+                t = np.arange(m) / m
+                aire = filtro(rng.normal(0, 1, m), [400, 3000], "bandpass") * np.sin(np.pi * t) ** 2
+                p.poner("Ambiente", aire.astype(np.float32), ini, 0.35, 0.0, rev=0.5)
+            for s in range(0, 16, 2):
+                p.poner("Melodia", pluck_trance(base + c.grado(ac + ARPEGIO[s]), pa * 2, 0.7), ini + s, 0.09, 0.4 * np.sin(s), rev=0.4, eco=0.3)
+            for s, g, largo, f in notas:
+                p.poner("Melodia", flauta(base + 12 + c.grado(ac + g), pa * min(largo, 4) + 0.1), ini + s, 0.2 * f, 0.0, rev=0.55, eco=0.2)
+        elif sec == 2:   # nervioso
+            for s in (0, 8):
+                for j in (0, 2, 4, 6):
+                    p.poner("Armonia", rhodes(base + c.grado(ac + j), pa * 8), ini + s, 0.07, 0.0, rev=0.5)
+            for _ in range(3):
+                nota = c.raiz + 60 + c.grado(int(rng.integers(0, 7)))
+                p.poner("Ambiente", campana(nota, 0.4, 3.5, 1.2, 6.0), ini + float(rng.uniform(0, 16)), 0.08, float(rng.uniform(-0.8, 0.8)),
+                        rev=0.6, eco=0.4)
+            for s, g, largo, f in notas:
+                p.poner("Melodia", campana(base + 12 + c.grado(ac + g), pa * largo + 0.8, 2.0, 1.1, 1.4), ini + s, 0.22 * f, 0.2,
+                        rev=0.55, eco=0.4)
+        else:            # circulatorio: lo más grande
+            for s in range(0, 16, 2):
+                p.poner("Melodia", marimba(base + c.grado(ac + ARPEGIO_TRIBAL[s]), pa * 3), ini + s, 0.12, 0.5 * np.sin(s * 0.9), rev=0.3)
+            if compas % 2 == 0:
+                for j in (0, 2, 4):
+                    p.poner("Armonia", canto(c.raiz + 36 + c.grado(ac + j), pa * 32, "a", 3, 0.6), ini, 0.07, (j - 2) * 0.3, rev=0.6)
+            if compas < compases - 1:   # el último compás se calma para que el loop regrese suave
+                for s in (0, 8):
+                    p.poner("Percusion", tambor("taiko", compas % 3), ini + s, 0.4, 0.0, rev=0.3)
+            for s, g, largo, f in notas:
+                p.poner("Melodia", flauta(base + 12 + c.grado(ac + g), pa * min(largo, 4) + 0.1), ini + s, 0.22 * f, 0.0, rev=0.5, eco=0.2)
+
+    niveles = {"Ambiente": -27, "Armonia": -23, "Melodia": -23, "Percusion": -27}
+    mezcla = np.zeros((p.n, 2))
+    for capa, objetivo in niveles.items():
+        seco = p.buses.get((capa, "seco"))
+        if seco is None:
+            continue
+        y = seco.astype(np.float64)
+        rv = p.buses.get((capa, "rev"))
+        if rv is not None:
+            y += reverb(rv, 4.5 if capa != "Percusion" else 2.0, 5000, semilla=11)
+        ec = p.buses.get((capa, "eco"))
+        if ec is not None:
+            e = eco(ec, pa, 6)
+            y += e + 0.3 * reverb(e, 3.0, 5000, semilla=12)
+        y = filtro_bucle(y, 35.0, "highpass")
+        mezcla += y * 10 ** ((objetivo - rms_db(y)) / 20)
+    mezcla *= 10 ** ((-18 - rms_db(mezcla)) / 20)
+    y = limitador_suave(mezcla, 0.5)
+    return y * min(1.0, 0.89 / max(np.max(np.abs(y)), 1e-9))
+
+
 def latido():
     """Corazón (lub-dub) a ~70 por minuto, en loop."""
     n = int(SR * .86)
@@ -2009,25 +2353,66 @@ def guardar(ruta_sin_ext, x, usar_ogg):
         wav.unlink()   # solo queda el .ogg (dos archivos con el mismo nombre confunden a Unity)
 
 
+def es_de_jefe(nombre):
+    """Canciones que suenan con un jefe: llevan Entrada (subida al empezar)."""
+    return nombre.endswith("_Jefe") or nombre.startswith("Final_Fase") or nombre == "Circulatorio_GranTrombo"
+
+
+def remates_de(nombre, nivel, compases):
+    """Los remates de una canción: (archivo, función). Victoria (menos en las fases del Homúnculo: su final es el
+    silencio), Entrada (jefes), Elite / EliteVencido (niveles) y Minijefe_Victoria (las de jefe de sistema)."""
+    c = Ctx(nombre, nivel, compases)
+    lista = []
+    if not nombre.startswith("Final_Fase"):
+        lista.append(("Victoria", lambda: remate_victoria(c, nivel)))
+    if es_de_jefe(nombre):
+        lista.append(("Entrada", lambda: remate_entrada(c, nivel)))
+    if nombre.endswith("_Jefe"):
+        lista.append(("Minijefe_Victoria", lambda: remate_minijefe(c, nivel)))
+    if not es_de_jefe(nombre):
+        lista.append(("Elite", lambda: remate_elite(c, nivel, False)))
+        lista.append(("EliteVencido", lambda: remate_elite(c, nivel, True)))
+    return lista
+
+
 def generar_nivel(trabajo):
-    nombre, compases, preview, usar_ogg = trabajo
+    nombre, compases, preview, usar_ogg, v6, solo_preview = trabajo
     nivel = NIVELES[nombre]
+    if v6 and nivel.version < 6:
+        nivel = Nivel(**{**nivel.__dict__, "version": 6})
     pista = componer(nombre, nivel, compases)
+    if solo_preview:   # para escuchar sin tocar los archivos del juego
+        (AQUI / "preview").mkdir(exist_ok=True)
+        guardar(AQUI / "preview" / f"{nombre}_v{nivel.version}", sum(pista.capas.values()), usar_ogg)
+        return nombre
     carpeta = SALIDA / nombre
     carpeta.mkdir(parents=True, exist_ok=True)
     for capa, x in pista.capas.items():
         guardar(carpeta / capa, x, usar_ogg)
-    c = Ctx(nombre, nivel, compases)
-    guardar(carpeta / "Victoria", remate_victoria(c, nivel), usar_ogg)
-    if nombre.endswith("_Jefe"):
-        guardar(carpeta / "Entrada", remate_entrada(c, nivel), usar_ogg)
-    (carpeta / "manifest.json").write_text(json.dumps({
-        "level": nombre, "bpm": nivel.bpm, "bars": compases, "sampleRate": SR,
-        "samples": pista.n, "layers": list(CAPAS)}, indent=2), encoding="utf-8")
+    for archivo, hacer in remates_de(nombre, nivel, compases):
+        guardar(carpeta / archivo, hacer(), usar_ogg)
+    datos = {"level": nombre, "bpm": nivel.bpm, "bars": compases, "sampleRate": SR, "samples": pista.n, "layers": list(CAPAS)}
+    if nivel.version >= 6:
+        datos["generator"] = nivel.version
+    (carpeta / "manifest.json").write_text(json.dumps(datos, indent=2), encoding="utf-8")
     if preview:
         (AQUI / "preview").mkdir(exist_ok=True)
         guardar(AQUI / "preview" / nombre, sum(pista.capas.values()), usar_ogg)
     return nombre
+
+
+def generar_remates(nombre, compases, usar_ogg):
+    """Solo los remates que FALTAN en una carpeta que ya existe (no toca capas ni remates que ya estén)."""
+    carpeta = SALIDA / nombre
+    if not (carpeta / "manifest.json").exists():
+        return []
+    hechos = []
+    for archivo, hacer in remates_de(nombre, NIVELES[nombre], compases):
+        if any(carpeta.glob(archivo + ".*")):
+            continue
+        guardar(carpeta / archivo, hacer(), usar_ogg)
+        hechos.append(archivo)
+    return hechos
 
 
 def main():
@@ -2038,6 +2423,11 @@ def main():
     ap.add_argument("--preview", action="store_true", help="además guarda la mezcla completa en Tools/Audio/preview")
     ap.add_argument("--latido", action="store_true", help="vuelve a hacer el Latido (corazón)")
     ap.add_argument("--procesos", type=int, default=2, help="cuántos niveles a la vez")
+    ap.add_argument("--nuevas", action="store_true", help="genera las canciones de NIVELES que todavía no tienen carpeta")
+    ap.add_argument("--remates", action="store_true", help="solo los remates que falten (Elite, EliteVencido, Minijefe_Victoria, Entrada)")
+    ap.add_argument("--v6", action="store_true", help="usa la versión 6 aunque el nivel sea de la 5")
+    ap.add_argument("--solo-preview", action="store_true", help="solo la mezcla en Tools/Audio/preview (no toca el juego)")
+    ap.add_argument("--mapa", action="store_true", help="hace la pista del mapa: Resources/Music/Musica_Mapa.ogg")
     args = ap.parse_args()
     if args.compases < 8 or args.compases % 8:
         ap.error("--compases debe ser múltiplo de 8")
@@ -2049,8 +2439,29 @@ def main():
     if args.latido or not any(SALIDA.glob("Latido.*")):
         guardar(SALIDA / "Latido", latido(), usar_ogg)
 
-    nombres = list(NIVELES) if args.todos else [args.nivel]
-    trabajos = [(n, args.compases, args.preview, usar_ogg) for n in nombres]
+    if args.mapa:
+        destino = (AQUI / "preview" / "Musica_Mapa") if args.solo_preview else SALIDA.parent / "Music" / "Musica_Mapa"
+        destino.parent.mkdir(exist_ok=True)
+        guardar(destino, cancion_mapa(), usar_ogg)
+        print(destino.name, "listo", flush=True)
+        if args.solo_preview:
+            return
+    if args.remates:
+        for n in NIVELES:
+            hechos = generar_remates(n, args.compases, usar_ogg)
+            if hechos:
+                print(n, "->", ", ".join(hechos), flush=True)
+        return
+    if args.mapa and not (args.todos or args.nuevas):
+        return
+
+    if args.todos:
+        nombres = list(NIVELES)
+    elif args.nuevas:
+        nombres = [n for n in NIVELES if not (SALIDA / n / "manifest.json").exists()]
+    else:
+        nombres = [args.nivel]
+    trabajos = [(n, args.compases, args.preview, usar_ogg, args.v6, args.solo_preview) for n in nombres]
     if len(trabajos) > 1 and args.procesos > 1:
         with Pool(args.procesos) as pool:
             for nombre in pool.imap_unordered(generar_nivel, trabajos):

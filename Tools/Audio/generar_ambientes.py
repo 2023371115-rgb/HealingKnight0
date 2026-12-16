@@ -3,7 +3,8 @@ AMBIENTE de cada nivel de Healing Knight: un bucle estéreo que suena bajito de 
 Cada órgano suena distinto: el estómago burbujea con ácido, la nariz respira, la médula zumba con electricidad...
 
 Sale en Assets/_Project/Audio/Resources/SFX/Ambiente_<NombreDeLaEscena>.ogg. El juego (Gameplay/Audio/Ambience.cs)
-usa ese archivo si existe; si no, el del sistema (Ambiente_Digestivo, _Respiratorio, _Nervioso).
+usa ese archivo si existe; si no, el del sistema (Ambiente_Digestivo, _Respiratorio, _Nervioso, _Circulatorio).
+Los nuevos van al FINAL de AMBIENTES: la semilla de cada uno es su lugar en la lista, así los de antes no cambian.
 Casi todo es ruido filtrado y "eventos" sueltos (burbujas, gotas, chispas), sin notas musicales: así no choca
 con la tonalidad de la música.
 
@@ -258,6 +259,83 @@ def ojo(b):
     return b.terminar(3.0, 4000, rms=-27)   # más bajito: es un nivel de sigilo
 
 
+def corazon(b):
+    # Dentro del corazón: el lub-dub fuerte (68 por minuto), la sangre que entra después de cada latido y un retumbo.
+    latido(b, 0.882, 0.9)
+    k = 0.0
+    while k < b.T:   # la sangre entra (diástole) después de cada latido
+        m = int(0.5 * SR)
+        t = np.arange(m) / SR
+        x = filtro_movil(b.rng.normal(0, 1, m), 250 + 500 * t / t[-1], 1.4, "bp") * np.sin(np.pi * t / t[-1]) ** 2
+        b.evento(x, k + 0.3, 0.35, 0.0, 0.3)
+        for d, g in ((0.0, 0.5), (0.24, 0.35)):   # el "clic" de las válvulas: así el latido se oye en un celular
+            m2 = int(0.04 * SR)
+            clic = filtro(b.rng.normal(0, 1, m2), [700, 2400], "bandpass") * np.exp(-np.arange(m2) / SR * 120)
+            b.evento(clic, k + d, g, 0.0, 0.2)
+        k += 0.882
+    b.textura(lambda m: filtro(b.rng.normal(0, 1, m), 80.0) * 6, 0.4)
+    return b.terminar(1.6, 3000)
+
+
+def arterias_venas(b):
+    # Un tubo con sangre que corre a pulsos (cada latido empuja) y resuena como tubería; células que chocan.
+    b.textura(lambda m: filtro(b.rng.normal(0, 1, m), 300.0) * 3 * (0.45 + 0.55 * b.ciclo(18, 0, m) ** 3), 0.7, rev=0.2)
+    for f, g in ((180, 0.25), (430, 0.15)):
+        b.textura(lambda m, f=f: filtro_movil(b.rng.normal(0, 1, m), f, 8.0, "bp") * (0.5 + 0.5 * b.ciclo(18, 0, m)), g, rev=0.4)
+    latido(b, 0.889, 0.3)
+    b.eventos(10, lambda r: gota(r, (300, 600), 150), (0.15, 0.3), rev=0.5)
+    return b.terminar(2.2, 3500)
+
+
+def bazo(b):
+    # Pulpa roja: sangre espesa que pasa despacito, glóbulos que se aprietan (burbujas graves) y el corazón lejos.
+    b.textura(lambda m: filtro_movil(b.rng.normal(0, 1, m), 260 + 240 * b.ciclo(2, 0, m), 1.0, "bp") * 1.4, 0.6, rev=0.3)
+    b.eventos(9, lambda r: racimo(r, (2, 4), f0=(70, 120), f1=(160, 300), largo=(0.12, 0.25)), (0.3, 0.6), rev=0.6)
+    latido(b, 0.93, 0.25)
+    return b.terminar(3.0, 3000)
+
+
+def rinon(b):
+    # Planta de agua: agua que corre por los filtros, goteo y un zumbido de máquina muy bajito.
+    b.textura(lambda m: filtro_movil(b.rng.normal(0, 1, m), 1400 + 900 * b.ciclo(3, 0, m), 0.8, "bp") * 0.9, 0.6, rev=0.3)
+    b.eventos(16, lambda r: gota(r, (900, 1800), 400), (0.2, 0.45), rev=0.6)
+    b.textura(lambda m: zumbido(m, 60.0, 300.0), 0.12)
+    return b.terminar(2.5, 5000)
+
+
+def circulatorio(b):
+    # El del sistema (por si una escena no tiene el suyo): sangre que corre y el corazón lejos.
+    b.textura(lambda m: filtro(b.rng.normal(0, 1, m), 260.0) * 3 * (0.5 + 0.5 * b.ciclo(17, 0, m) ** 2), 0.6, rev=0.2)
+    latido(b, 0.94, 0.35)
+    return b.terminar(2.0, 3500)
+
+
+def final_homunculo(b):
+    # Pelea final: un cuerpo enfermo. Latido IRREGULAR, respiración cansada, gorgoteos y chispas: los 4 sistemas mal.
+    k = 0.0
+    while k < b.T:
+        latido_suelto = filtro(np.sin(2 * np.pi * 46 * np.arange(int(0.2 * SR)) / SR) * np.exp(-np.arange(int(0.2 * SR)) / SR * 18), 160.0)
+        b.evento(latido_suelto, k, 0.8)
+        b.evento(latido_suelto * 0.6, k + 0.22, 0.8)
+        k += float(b.rng.uniform(0.6, 1.3))
+    b.textura(lambda m: aire(b, m, 220, 0.25, b.ciclo(3, 0, m), 0.6, 1200), 0.5, rev=0.3)
+    b.textura(lambda m: filtro(b.rng.normal(0, 1, m), 85.0) * 7 * (0.5 + 0.5 * b.ciclo(5, 0, m)), 0.5)
+    b.eventos(6, lambda r: racimo(r, (2, 4), f0=(60, 100), f1=(140, 260), largo=(0.15, 0.3)), (0.3, 0.6), rev=0.6)
+    b.eventos(5, lambda r: chispa(r) * 1.5, (0.3, 0.6), rev=0.5)
+    return b.terminar(3.0, 3000, rms=-24)
+
+
+def mundo_nuevo(b):
+    # El planeta vivo (secreto): viento raro que cambia de color, cristales que tintinean y "algo" que se comunica.
+    b.textura(lambda m: filtro_movil(b.rng.normal(0, 1, m), 500 + 1500 * b.ciclo(2, 0.2, m), 3.0, "bp") * 0.8, 0.5, rev=0.5)
+    escala = [74, 76, 79, 81, 83, 86, 88]
+    for _ in range(12):
+        nota = int(b.rng.choice(escala))
+        b.evento(campana(nota, 2.0, 2.76, 1.4, 1.6), b.rng.uniform(0, b.T), b.rng.uniform(0.06, 0.15), b.rng.uniform(-0.9, 0.9), 0.8)
+    b.eventos(20, lambda r: blip(r, (600, 1400)) * 0.5, (0.08, 0.2), rev=0.6)
+    return b.terminar(4.0, 6000, rms=-24)
+
+
 AMBIENTES = {   # escena: (segundos del bucle, receta)
     "Digestivo_Estomago": (16.0, estomago),
     "Digestivo_IntestinoDelgado": (16.0, intestino_delgado),
@@ -271,6 +349,14 @@ AMBIENTES = {   # escena: (segundos del bucle, receta)
     "Nervioso_Cerebro": (16.0, cerebro),
     "Nervioso_Hipocampo": (16.0, hipocampo),
     "Nervioso_Ojo": (16.0, ojo),
+    # Agregados en la revisión de la música (antes el circulatorio no tenía ambiente):
+    "Circulatorio_Corazon": (15.876, corazon),          # 18 latidos exactos de 0.882 s: el bucle empata
+    "Circulatorio_ArteriasVenas": (16.0, arterias_venas),
+    "Circulatorio_Bazo": (16.0, bazo),
+    "Circulatorio_Rinon": (16.0, rinon),
+    "Circulatorio": (16.0, circulatorio),
+    "Final_Homunculo": (16.0, final_homunculo),
+    "Secreto_MundoNuevo": (16.0, mundo_nuevo),
 }
 
 

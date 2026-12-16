@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HealingKnight.Gameplay.Dialogue
 {
     /// <summary>
-    /// Opciones de los diálogos (se guardan solas en PlayerPrefs y se cambian en "Diálogos y voces"):
+    /// Opciones de los diálogos (se guardan solas en PlayerPrefs y se cambian en "Sonido y diálogos"):
     /// volumen de las voces, velocidad del texto, efectos de las letras y avance automático.
     /// </summary>
     public static class DialogueSettings

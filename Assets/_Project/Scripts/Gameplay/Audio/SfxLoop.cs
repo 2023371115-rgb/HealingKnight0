@@ -43,7 +43,7 @@ namespace HealingKnight.Gameplay.Audio
                 float d = Vector2.Distance(player.Position, transform.position);
                 k = 1f - Mathf.Clamp01((d - near) / Mathf.Max(0.01f, far - near));
             }
-            source.volume = Mathf.MoveTowards(source.volume, volume * CombatAudio.Effects * k * k, Time.deltaTime * 2f);
+            source.volume = Mathf.MoveTowards(source.volume, volume * CombatAudio.Effects * AudioPrefs.Effects * k * k, Time.deltaTime * 2f);
         }
     }
 }

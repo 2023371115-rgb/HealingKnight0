@@ -1054,6 +1054,7 @@ namespace HealingKnight.Gameplay.Level
                     boostTimer = 1.1f;
                     ParticleFX.Electric(o.pos, 14);
                     Sfx.Effect("Jugador_Dash", 0.5f);
+                    AdaptiveMusic.OnImpulse();   // el impulso salta: acento en la música
                     SpeedBanner.Show(chain > 1 ? $"¡SALTATORIA x{chain}!" : "¡SALTA EL IMPULSO!", new Color(0.4f, 1f, 1f), 0.6f);
                     AddScore(30 * chain, o.pos);
                     continue;

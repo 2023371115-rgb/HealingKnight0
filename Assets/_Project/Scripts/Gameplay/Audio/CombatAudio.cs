@@ -47,8 +47,10 @@ namespace HealingKnight.Gameplay.Audio
 
         public static float Effects => Instance != null ? Instance.effectsVolume : 0.7f;
         public static float Enemies => Instance != null ? Instance.enemyVolume : 0.4f;
-        public static float MusicLevel => Instance != null ? Instance.musicVolume : 0.45f;
-        public static float Ambience => Instance != null ? Instance.ambienceVolume : 0.3f;
+        /// <summary>Volumen de la música: el base (aquí) por el que eligió el jugador (AudioPrefs).</summary>
+        public static float MusicLevel => (Instance != null ? Instance.musicVolume : 0.45f) * AudioPrefs.Music;
+        /// <summary>Volumen del ambiente: el base (aquí) por el que eligió el jugador (AudioPrefs).</summary>
+        public static float Ambience => (Instance != null ? Instance.ambienceVolume : 0.3f) * AudioPrefs.Ambience;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()

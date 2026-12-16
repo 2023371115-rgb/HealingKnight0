@@ -1164,29 +1164,64 @@ trae varias clases `MonoBehaviour`, solo la primera funciona y las demás quedan
 
 ## Música adaptativa (por capas)
 
-**Menú y mapa:** suenan con `Musica_Mapa` (si no existe, `Musica_Digestivo`). Al entrar ahí se apaga de golpe la canción
-del nivel (y los remates), y al entrar a un nivel se apaga la del mapa: nunca se oyen dos canciones encimadas.
+**Menú, mapa y mundo secreto:** suenan con `Musica_Mapa` (tranquila, misteriosa y grande: el tema pasa por los cuatro
+sistemas). Al entrar ahí se apaga de golpe la canción del nivel (y los remates), y al entrar a un nivel se apaga la del
+mapa: nunca se oyen dos canciones encimadas.
 
-Cada nivel tiene su canción separada en 6 capas que suenan sincronizadas; el juego sube o baja cada una según lo
-que pasa (`Scripts/Gameplay/Audio/AdaptiveMusic.cs`):
+Cada nivel tiene su canción separada en 6 capas que suenan sincronizadas; el juego sube o baja cada una según la
+**intensidad** (`Scripts/Gameplay/Audio/AdaptiveMusic.cs`). La intensidad no es el volumen: decide qué capas suenan.
 
-| Situación | Qué suena |
+| Estado | Intensidad | Qué suena |
+|---|---|---|
+| Exploración | 0 – 0.2 | Ambiente + Armonía + Melodía suave |
+| Peligro (enemigos cerca) | 0.2 – 0.5 | + Bajo |
+| Combate (arena, élite, varios enemigos atacando) | 0.5 – 0.8 | + Percusión, Melodía completa |
+| Combate intenso (última oleada, jefe) | 0.8 – 1 | + Combate |
+| Jefe | 1 | canción de jefe (ver abajo) |
+| Victoria | — | el remate suena y la canción baja mientras tanto |
+
+**Cómo se calcula la intensidad** (todos los números están en `Data/Resources/MusicTuning.asset` y se pueden mover en
+el Inspector con el juego corriendo):
+enemigos a menos de 11 u (los cercanos cuentan más) + los que te persiguen o atacan + un golpe al recibir daño →
+con arena cerrada mínimo 0.7 (más en la última oleada) → con un élite revelado cerca mínimo 0.78 → minijefe 0.9 →
+jefe 1 (en la Médula sube por tramo: 0.75 en el tramo 1 hasta 1 en el 5). Sube en ~1 s, espera 3 s y baja en ~4 s;
+los estados usan histéresis (para bajar hay que quedar 0.08 abajo del umbral) y duran mínimo 1.5 s.
+
+| Momento | Qué pasa |
 |---|---|
-| Explorando | Ambiente + Armonía + Melodía suave |
-| Enemigos a menos de 11 unidades | + Bajo |
-| Arena en pelea | + Percusión, Melodía completa |
-| Muchos enemigos / jefe | + Combate |
-| Arena limpiada | remate "Victoria" en el siguiente tiempo del compás (la canción baja mientras suena), y luego se calma |
-| Poca vida (35 % o menos) | todo "bajo el agua" (filtro) + latido de corazón |
-| Jefe | cambia a la canción `<Sistema>_Jefe` al empezar un compás, con una subida ("Entrada"); al vencerlo, la del nivel regresa cuando acaba el remate |
+| Arena limpiada | remate `Victoria` del nivel en el siguiente tiempo del compás |
+| Élite aparece / vencido | remate corto `Elite` / `EliteVencido` (la canción baja poquito) |
+| Minijefe | versión REDUCIDA del tema de jefe del sistema (sin la melodía principal, sin Entrada), en el siguiente compás; al vencerlo, `Minijefe_Victoria` |
+| Jefe | `<Sistema>_Jefe` (o su tema propio si existe: el Gran Trombo usa `Circulatorio_GranTrombo`) con la subida `Entrada` que cae justo en un compás; al **morir** suena su `Victoria` y la canción del nivel regresa cuando acaba |
+| Paciente 000 | `Final_Paciente000` antes y después; en la pelea, una canción por fase (`Final_Fase1..4`) que entra con su Entrada mientras el Homúnculo se transforma; en las salas de metástasis su tema se oye lejos (filtro) |
+| Poca vida (35 % → 15 %) | todo "bajo el agua" (filtro) + latido que se acelera; nadando también se filtra |
+| Morir | la música sigue (no se reinicia ni se duplica); si había jefe, regresa la del nivel |
+| Biología (se puede apagar) | circulatorio: cada latido acentúa la percusión; pulmones: los pads respiran (5.5 s); estómago: las contracciones suben la intensidad; médula: los nodos de Ranvier dan un acento |
+| Variaciones | vuelta 2 de cada 3: la melodía descansa en la parte A (explorando); vuelta 3: el bajo se aparta 4 compases |
 
-La intensidad sube en ~1 s, espera 3 s y baja en ~4 s (para que no "parpadee").
+**Volumen:** en "Sonido y diálogos" (menú y pausa) el jugador mueve música, efectos, ambiente y voces por separado
+(`AudioPrefs` + `DialogueSettings`); se multiplican sobre los volúmenes base de `Data/Resources/CombatAudio`.
+El ambiente baja un poco en las peleas y mientras suena un remate.
 
-- Archivos: `Assets/_Project/Audio/Resources/MusicAdaptive/<NombreDeLaEscena>/` con `Ambiente, Armonia, Melodia,
-  Bajo, Percusion, Combate, Victoria` (y `Entrada` en las de jefe) + `manifest.json` (BPM, compases, largo).
-- Los genera `Tools/Audio/generar_musica_adaptativa.py` (v5) (`--todos`, o `--nivel Digestivo_Estomago --preview`
-  para oír la mezcla completa en `Tools/Audio/preview/`). Cada capa queda a un volumen fijo para que ninguna tape a
-  las demás, y todas juntas nunca pasan de 0.9.
+- Archivos: `Assets/_Project/Audio/Resources/MusicAdaptive/<Clave>/` con `Ambiente, Armonia, Melodia, Bajo,
+  Percusion, Combate` + remates (`Victoria`, `Entrada`, `Elite`, `EliteVencido`, `Minijefe_Victoria`) + `manifest.json`
+  (BPM, compases, largo). La clave es el nombre de la escena, `<Sistema>_Jefe`, `Final_Fase1..4` o `Final_Paciente000`.
+- Memoria: al cambiar de nivel (o de fase del Homúnculo) la canción anterior se suelta de la memoria. En Android el
+  importador guarda la música a 32 000 Hz (pesa ~27 % menos).
+- Los genera `Tools/Audio/generar_musica_adaptativa.py`. **Siempre sale igual** (misma canción con el mismo script):
+  | Comando | Qué hace |
+  |---|---|
+  | `--nivel Digestivo_Estomago --preview` | una canción + su mezcla en `Tools/Audio/preview/` |
+  | `--todos` | todas (las de la v5 salen idénticas a las que ya están) |
+  | `--nuevas` | solo las que todavía no tienen carpeta |
+  | `--remates` | solo los remates que falten (no toca las capas) |
+  | `--nivel X --v6 --solo-preview` | escuchar la versión 6 de una canción vieja sin tocar el juego |
+  | `--mapa` | `Resources/Music/Musica_Mapa.ogg` |
+  Necesita numpy, scipy y ffmpeg; tarda ~40 s por canción.
+- **Versión 6** (las canciones nuevas: Paciente 000 y mapa): pregunta y respuesta en la parte B, ghost notes,
+  caja fantasma y stutter (neurofunk), clave 3 contra 4 (tribal), metales a contratiempo (industrial), cencerro (acid)
+  y platillo al revés antes de cada parte. Las 21 canciones de antes siguen en la v5 hasta que se aprueben las
+  muestras de la v6.
 - Cada nivel sigue el género de su sistema:
 
 | Nivel | Género | BPM | Qué la hace distinta |
@@ -1210,9 +1245,16 @@ La intensidad sube en ~1 s, espera 3 s y baja en ~4 s (para que no "parpadee").
 | Arterias y venas | Industrial (tubería) | 124 | Bombo saturado, bajo EBM en dieciseisavos, metales, pistones de vapor, campanas metálicas |
 | Corazón | Tribal (latido) | 136 | El taiko hace lub-dub cada 2 tiempos (= 68 latidos por minuto), coro "uuu", didgeridoo |
 | Riñón (secreto) | Industrial (planta de agua) | 108 | Más tranquilo: bajo limpio, agua que corre por los tubos, gotas |
-| El gran trombo | Industrial (máquina) | 130 | Locrio, retumbo de máquina grande, lead saturado |
-| Jefe circulatorio | Tribal + industrial (guerra) | 140 | Tambores de guerra con caja de fierro, bajo de máquina y lead saturado (todos los jefes del sistema) |
+| El gran trombo (jefe) | Industrial (máquina) | 130 | Locrio, retumbo de máquina grande, lead saturado: el tema propio del Gran Trombo |
+| Jefe circulatorio | Tribal + industrial (guerra) | 140 | Tambores de guerra con caja de fierro, bajo de máquina y lead saturado (los demás jefes del sistema) |
+| Paciente 000 | Liquid (v6) | 160 | Antes y después de la pelea: triste y misterioso, con latido, respiración, burbujas y chispas |
+| Fase 1 · Proliferación | Acid oscuro (v6) | 132 | Crece; el taiko del corazón se le contagia |
+| Fase 2 · Mutación | Psytrance (v6) | 142 | Frenético; burbujas de acid |
+| Fase 3 · Angiogénesis | Tribal + máquina (v6) | 146 | La sangre: tambores de guerra y stabs de trance |
+| Fase 4 · Colapso celular | Neurofunk roto (v6) | 174 | Todo junto, latido con arritmia y metal que se rompe |
 
+  Las cinco del Paciente 000 están en Re y comparten el mismo motivo (su leitmotiv), que suena en una campana que
+  muta de fase en fase.
 - Producción v5: arreglo de 32 compases (A, A', B, B') con la melodía que cambia, redobles al final de cada 8,
   subidas de ruido y platillo antes de cada parte nueva, reverb y eco que dan la vuelta al loop (no se nota el corte),
   bombeo con el bombo (sidechain), swing en el house y un limitador suave en la batería.
@@ -1221,6 +1263,31 @@ La intensidad sube en ~1 s, espera 3 s y baja en ~4 s (para que no "parpadee").
 - Si una escena no tiene carpeta, suena la pista normal de `Resources/Music` como antes.
 - El importador (`Editor/MusicAdaptiveImporter.cs`) pone esos audios en "Decompress On Load" para que las capas
   no se desfasen.
+
+### Probar la música (sin jugar todo el nivel)
+
+En el Editor (o en una build de desarrollo) aparece el **panel de música** con **F8**: canción, estado, intensidad,
+peligro, capas, vuelta / compás / tiempo y qué remates tiene. Atajos:
+
+| Tecla | Qué hace |
+|---|---|
+| F8 | muestra u oculta el panel |
+| F9 | fuerza la intensidad: auto → 0 → 0.35 → 0.6 → 0.85 → 1 → auto |
+| F10 | fuerza poca vida: auto → 0.5 → 1 → auto (filtro + latido) |
+| F11 | remate de victoria de la canción que suena |
+| F7 / Shift+F7 | remate de élite / élite vencido |
+
+Pruebas (anota qué se oyó y la consola):
+1. **Capas en sincronía:** en cualquier nivel, F9 hasta 1 y de regreso a 0: las capas entran y salen sin desfase.
+2. **Intensidad:** acércate a enemigos (Peligro), entra a una arena (Combate), espera la última oleada (Combate intenso).
+3. **Transiciones en compás:** F11 varias veces: el remate cae en un tiempo; la canción baja y regresa.
+4. **Élite:** Estómago o Grueso: al salir "¡ÉLITE!" suena su remate; al vencerlo, el de vencido.
+5. **Minijefe:** H. pylori, Candida o C. difficile: tema de jefe sin melodía principal y sin subida; al vencerlo, `Minijefe_Victoria`.
+6. **Jefe:** subida de un compás y golpe justo al empezar; al vencerlo, su victoria y luego la canción del nivel.
+7. **Poca vida y agua:** F10 (o déjate pegar) y nada en el Riñón: filtro y latido más rápido.
+8. **Muerte:** muere en un nivel y en un jefe: la música no se reinicia ni se encima.
+9. **Cambio de escena:** nivel → mapa → otro nivel: nunca dos canciones a la vez ni errores en la consola.
+10. **Paciente 000:** las 4 fases cambian de canción al transformarse; en las salas de metástasis el tema se oye lejos.
 
 ## Rúbrica (SA / DE / AU): dónde está cada cosa
 
@@ -1293,7 +1360,7 @@ Cada sistema tiene un género electrónico que suena a lo que pasa en ese órgan
 
 Los niveles secretos tienen su propia música adaptativa: **Amígdalas** (`Respiratorio_Amigdalas`, trance aireado, 136 BPM, dórico) y **Ojo** (`Nervioso_Ojo`, liquid drum & bass, 160 BPM, menor armónica, más misterioso para el sigilo). Sus jefes usan la canción de jefe de su sistema.
 
-Van en `Assets/_Project/Audio/Resources/Music` y el juego las elige por el nombre de la escena: `Musica_<Escena>` (p. ej. `Musica_Nervioso_Hipocampo`) le gana a `Musica_<Sistema>`. Cuando empieza un jefe cambia con fundido a `..._Jefe` y al terminar regresa. Al morir no se reinicia. El volumen está en `Data/Resources/CombatAudio` (Music Volume).
+Van en `Assets/_Project/Audio/Resources/Music` y el juego las elige por el nombre de la escena: `Musica_<Escena>` (p. ej. `Musica_Nervioso_Hipocampo`) le gana a `Musica_<Sistema>`. Cuando empieza un jefe cambia con fundido a `..._Jefe` y al terminar regresa. Al morir no se reinicia. El volumen base está en `Data/Resources/CombatAudio` (Music Volume) y el jugador lo ajusta en "Sonido y diálogos". Estas pistas solo suenan si un nivel no tiene música adaptativa (hoy todos la tienen). `Musica_Mapa` (menú, mapa y mundo secreto) la hace `generar_musica_adaptativa.py --mapa`.
 
 Las actuales son de ejemplo, hechas con `Tools/Audio/generar_musica.py` (secuenciador en Python). Para poner otra: guárdala en `.ogg` con el mismo nombre; que sea un loop que empate al final y que no tenga demasiados graves, para que se oigan los efectos.
 

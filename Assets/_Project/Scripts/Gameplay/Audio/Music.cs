@@ -12,6 +12,8 @@ namespace HealingKnight.Gameplay.Audio
     /// Al morir y recargar la escena, la música sigue sin reiniciarse.
     /// Si el nivel tiene música ADAPTATIVA (Resources/MusicAdaptive/&lt;escena&gt;), se usa esa (ver AdaptiveMusic).
     /// El menú y el mapa usan Musica_Mapa (o la del digestivo si no existe).
+    /// Con música adaptativa: los MINIJEFES usan la versión reducida del tema de jefe y, al MORIR un jefe o
+    /// minijefe (su vida llega a cero), suena su remate de victoria.
     /// </summary>
     public static class Music
     {
@@ -22,6 +24,10 @@ namespace HealingKnight.Gameplay.Audio
         private static AudioSource current;
         private static AudioClip levelTrack;
         private static string baseName;
+        private static Enemies.EnemyHealth watchedBoss;   // para oír cuándo muere (remate de victoria)
+
+        /// <summary>Canción adaptativa de la pelea final (Paciente 000). Si no existe, se usa la del Ojo, como antes.</summary>
+        public const string FinalMusicKey = "Final_Paciente000";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -29,6 +35,7 @@ namespace HealingKnight.Gameplay.Audio
             a = b = current = null;
             levelTrack = null;
             baseName = null;
+            watchedBoss = null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -56,6 +63,7 @@ namespace HealingKnight.Gameplay.Audio
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (mode == LoadSceneMode.Additive) return;
+            WatchBoss(null);
             string name = AudioSceneFor(scene.name ?? "");
             int cut = name.IndexOf('_');
             string system = cut > 0 ? name.Substring(0, cut) : name;
@@ -74,8 +82,9 @@ namespace HealingKnight.Gameplay.Audio
             }
 
             // Si el nivel tiene música adaptativa (por capas), esa manda y la pista normal se apaga de inmediato
-            // (con fundido se oían las dos un momento).
-            if (AdaptiveMusic.TryPlayLevel(name))
+            // (con fundido se oían las dos un momento). La pelea final tiene la suya (si falta, la del Ojo).
+            bool final = scene.name != null && scene.name.StartsWith("Final_");
+            if ((final && AdaptiveMusic.TryPlayLevel(FinalMusicKey)) || AdaptiveMusic.TryPlayLevel(name))
             {
                 StopAll();
                 return;
@@ -84,12 +93,21 @@ namespace HealingKnight.Gameplay.Audio
             AudioClip specific = Load("Musica_" + name);
             baseName = specific != null ? "Musica_" + name : "Musica_" + system;
             levelTrack = specific != null ? specific : Load(baseName);
+            // El mundo secreto no tenía música (se oía en silencio): usa la pista del mapa, misteriosa.
+            if (levelTrack == null && system == "Secreto")
+            {
+                baseName = "Musica_Mapa";
+                levelTrack = Load(baseName);
+            }
             PlayTrack(levelTrack);
         }
 
         private static void OnBossStarted(string bossName, Enemies.EnemyHealth health)
         {
-            if (AdaptiveMusic.TryBoss()) return;
+            WatchBoss(health);
+            bool mini = health != null && health.GetComponent<Enemies.MiniBossBase>() != null;
+            string id = health != null && health.Data != null ? health.Data.name : null;
+            if (mini ? AdaptiveMusic.TryMiniBoss() : AdaptiveMusic.TryBoss(id)) return;
             AudioClip boss = Load(baseName + "_Jefe");
             if (boss == null && baseName != null)
             {
@@ -98,6 +116,20 @@ namespace HealingKnight.Gameplay.Audio
                 if (cut > 0) boss = Load(baseName.Substring(0, cut) + "_Jefe");
             }
             if (boss != null) PlayTrack(boss);
+        }
+
+        /// <summary>Escucha la muerte del jefe que empezó (solo uno a la vez).</summary>
+        private static void WatchBoss(Enemies.EnemyHealth health)
+        {
+            if (watchedBoss != null) watchedBoss.Died -= OnBossDied;
+            watchedBoss = health;
+            if (health != null) health.Died += OnBossDied;
+        }
+
+        private static void OnBossDied(Enemies.EnemyHealth health)
+        {
+            WatchBoss(null);
+            if (AdaptiveMusic.IsActive) AdaptiveMusic.BossDefeated();
         }
 
         private static void OnBossEnded()

@@ -116,7 +116,7 @@ namespace HealingKnight.Gameplay.Audio
             AudioSource s = NextSource();
             if (s == null) return;
             s.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
-            s.PlayOneShot(clip, volume);
+            s.PlayOneShot(clip, volume * AudioPrefs.Effects);   // volumen de efectos que eligió el jugador
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HealingKnight.Core.Flow;
+using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Dialogue;
 using TMPro;
 using UnityEngine;
@@ -11,9 +12,10 @@ using UnityEngine.UI;
 namespace HealingKnight.UI
 {
     /// <summary>
-    /// Opciones de DIÁLOGOS Y VOCES (se abre desde el menú principal o la pausa): volumen de las voces (aparte de
-    /// la música), velocidad del texto, letras animadas y avance automático. "Probar voz" escribe una línea de
-    /// muestra con la voz de cada personaje que ya conociste. Todo se guarda solo.
+    /// Opciones de SONIDO Y DIÁLOGOS (se abre desde el menú principal o la pausa). Izquierda: volumen de la música,
+    /// los efectos, el ambiente y las voces (cada uno aparte; ver AudioPrefs y DialogueSettings). Derecha: velocidad
+    /// del texto, letras animadas y avance automático. "Probar voz" escribe una línea de muestra con la voz de cada
+    /// personaje que ya conociste. Todo se guarda solo.
     /// </summary>
     public class DialogueOptionsScreen : MonoBehaviour
     {
@@ -32,7 +34,7 @@ namespace HealingKnight.UI
         private int openedFrame;
         private readonly Dictionary<Selectable, Navigation> frozen = new Dictionary<Selectable, Navigation>();
 
-        private TextMeshProUGUI volumeText, previewName, previewText;
+        private TextMeshProUGUI volumeText, musicText, effectsText, ambienceText, previewName, previewText;
         private Button speedButton, effectsButton, autoButton, testButton, firstButton;
         private Image previewBand;
         private int sample = -1;
@@ -47,7 +49,7 @@ namespace HealingKnight.UI
         public static DialogueOptionsScreen Open(Action closed = null)
         {
             if (IsOpen) return null;
-            var go = new GameObject("DialogosYVoces");
+            var go = new GameObject("SonidoYDialogos");
             var screen = go.AddComponent<DialogueOptionsScreen>();
             screen.onClosed = closed;
             return screen;
@@ -62,6 +64,7 @@ namespace HealingKnight.UI
             Build();
             Refresh();
             DialogueSettings.Changed += Refresh;
+            AudioPrefs.Changed += Refresh;
             UIFactory.Select(firstButton);
         }
 
@@ -69,6 +72,7 @@ namespace HealingKnight.UI
         {
             IsOpen = false;
             DialogueSettings.Changed -= Refresh;
+            AudioPrefs.Changed -= Refresh;
             foreach (KeyValuePair<Selectable, Navigation> pair in frozen)
                 if (pair.Key != null) pair.Key.navigation = pair.Value;
             frozen.Clear();
@@ -101,7 +105,7 @@ namespace HealingKnight.UI
             Image glow = CartoonUI.Image(MobileSafeArea.Content(canvas), "Luz", CartoonUI.Glow, new Color(0.45f, 0.85f, 1f, 0.12f));
             UIFactory.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(2400f, 1400f));
 
-            TextMeshProUGUI head = CartoonUI.Text(MobileSafeArea.Content(canvas), "DIÁLOGOS Y VOCES", 60f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
+            TextMeshProUGUI head = CartoonUI.Text(MobileSafeArea.Content(canvas), "SONIDO Y DIÁLOGOS", 60f, CartoonUI.Cream, true, TextAlignmentOptions.Left, 0.2f);
             UIFactory.Place(head.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -22f), new Vector2(1000f, 80f));
             TextMeshProUGUI sub = CartoonUI.Text(MobileSafeArea.Content(canvas),
                 "Cada criatura tiene su propia voz: nadie dice palabras, pero todos se entienden.", 24f, Dim, false, TextAlignmentOptions.Left, 0f);
@@ -110,28 +114,26 @@ namespace HealingKnight.UI
             Button back = CartoonUI.Button(MobileSafeArea.Content(canvas), "Volver", Close, new Vector2(220f, 76f), new Color(0.42f, 0.25f, 0.4f), 30f);
             UIFactory.Place((RectTransform)back.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -30f), new Vector2(220f, 76f));
 
-            Image card = CartoonUI.Blob(MobileSafeArea.Content(canvas), "Opciones", Panel, new Vector2(1180f, 540f), 7f, 1f, true, false);
-            UIFactory.Place((RectTransform)card.transform.parent, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(1180f, 540f));
+            Image card = CartoonUI.Blob(MobileSafeArea.Content(canvas), "Opciones", Panel, new Vector2(1720f, 450f), 7f, 1f, true, false);
+            UIFactory.Place((RectTransform)card.transform.parent, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(1720f, 450f));
             Transform t = card.transform;
 
-            // Volumen.
-            Label(t, "Volumen de las voces", -70f);
-            Button minus = CartoonUI.Button(t, "-", () => Nudge(-0.1f), new Vector2(84f, 72f), new Color(0.42f, 0.25f, 0.45f), 40f);
-            UIFactory.Place((RectTransform)minus.transform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(720f, -70f), new Vector2(84f, 72f));
-            volumeText = CartoonUI.Text(t, "80 %", 34f, CartoonUI.Cream, true, TextAlignmentOptions.Center, 0.15f);
-            UIFactory.Place(volumeText.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(850f, -70f), new Vector2(160f, 60f));
-            Button plus = CartoonUI.Button(t, "+", () => Nudge(0.1f), new Vector2(84f, 72f), new Color(0.42f, 0.25f, 0.45f), 40f);
-            UIFactory.Place((RectTransform)plus.transform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(980f, -70f), new Vector2(84f, 72f));
-            firstButton = plus;
+            // Izquierda: volúmenes (cada uno aparte).
+            musicText = VolumeRow(t, "Música", -70f, d => AudioPrefs.Music = Step(AudioPrefs.Music, d), null, out firstButton);
+            effectsText = VolumeRow(t, "Efectos", -170f, d => AudioPrefs.Effects = Step(AudioPrefs.Effects, d), () => Sfx.Effect("Secuencia_Correcta", 0.8f), out _);
+            ambienceText = VolumeRow(t, "Ambiente", -270f, d => AudioPrefs.Ambience = Step(AudioPrefs.Ambience, d), null, out _);
+            volumeText = VolumeRow(t, "Voces", -370f, d => DialogueSettings.VoiceVolume = Step(DialogueSettings.VoiceVolume, d),
+                () => VoicePlayer.Blip(DialogueLibrary.Voice("nodo")), out _);
 
-            Label(t, "Velocidad del texto", -170f);
-            speedButton = Toggle(t, -170f, () => DialogueSettings.TextSpeed = (DialogueSettings.TextSpeed + 1) % DialogueSettings.SpeedNames.Length, CartoonUI.Red);
-            Label(t, "Letras animadas", -270f);
-            effectsButton = Toggle(t, -270f, () => DialogueSettings.LetterEffects = !DialogueSettings.LetterEffects, new Color(0.35f, 0.55f, 0.6f));
-            Label(t, "Avance automático", -370f);
-            autoButton = Toggle(t, -370f, () => DialogueSettings.AutoAdvance = !DialogueSettings.AutoAdvance, new Color(0.57f, 0.34f, 0.61f));
-            Label(t, "Probar una voz", -470f);
-            testButton = Toggle(t, -470f, NextSample, CartoonUI.Mint);
+            // Derecha: diálogos.
+            Label(t, "Velocidad del texto", RightX, -70f);
+            speedButton = Toggle(t, -70f, () => DialogueSettings.TextSpeed = (DialogueSettings.TextSpeed + 1) % DialogueSettings.SpeedNames.Length, CartoonUI.Red);
+            Label(t, "Letras animadas", RightX, -170f);
+            effectsButton = Toggle(t, -170f, () => DialogueSettings.LetterEffects = !DialogueSettings.LetterEffects, new Color(0.35f, 0.55f, 0.6f));
+            Label(t, "Avance automático", RightX, -270f);
+            autoButton = Toggle(t, -270f, () => DialogueSettings.AutoAdvance = !DialogueSettings.AutoAdvance, new Color(0.57f, 0.34f, 0.61f));
+            Label(t, "Probar una voz", RightX, -370f);
+            testButton = Toggle(t, -370f, NextSample, CartoonUI.Mint);
 
             // Muestra.
             previewBand = CartoonUI.Blob(MobileSafeArea.Content(canvas), "Muestra", new Color(0.3f, 0.15f, 0.25f, 0.98f), new Vector2(1400f, 190f), 7f, 1f, true, false);
@@ -149,34 +151,52 @@ namespace HealingKnight.UI
             pr.offsetMax = new Vector2(-40f, -62f);
         }
 
-        private static void Label(Transform parent, string text, float y)
+        private const float RightX = 900f;   // dónde empieza la columna derecha (diálogos)
+
+        private static void Label(Transform parent, string text, float x, float y)
         {
             TextMeshProUGUI l = CartoonUI.Text(parent, text, 30f, CartoonUI.Cream, false, TextAlignmentOptions.MidlineLeft, 0.1f);
-            UIFactory.Place(l.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(60f, y), new Vector2(620f, 60f));
+            UIFactory.Place(l.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(x, y), new Vector2(380f, 60f));
         }
 
         private static Button Toggle(Transform parent, float y, Action click, Color color)
         {
             Button b = CartoonUI.Button(parent, "", click, new Vector2(400f, 72f), color, 30f);
-            UIFactory.Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(850f, y), new Vector2(400f, 72f));
+            UIFactory.Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(RightX + 560f, y), new Vector2(400f, 72f));
             return b;
         }
 
+        /// <summary>Fila de volumen: nombre, "-", porcentaje y "+". 'sample' suena después de cambiarlo (opcional).</summary>
+        private static TextMeshProUGUI VolumeRow(Transform t, string name, float y, Action<float> change, Action sample, out Button plusButton)
+        {
+            Label(t, name, 60f, y);
+            Color c = new Color(0.42f, 0.25f, 0.45f);
+            Button minus = CartoonUI.Button(t, "-", () => { change(-0.1f); sample?.Invoke(); }, new Vector2(84f, 72f), c, 40f);
+            UIFactory.Place((RectTransform)minus.transform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(470f, y), new Vector2(84f, 72f));
+            TextMeshProUGUI value = CartoonUI.Text(t, "100 %", 34f, CartoonUI.Cream, true, TextAlignmentOptions.Center, 0.15f);
+            UIFactory.Place(value.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(600f, y), new Vector2(160f, 60f));
+            Button plus = CartoonUI.Button(t, "+", () => { change(0.1f); sample?.Invoke(); }, new Vector2(84f, 72f), c, 40f);
+            UIFactory.Place((RectTransform)plus.transform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(730f, y), new Vector2(84f, 72f));
+            plusButton = plus;
+            return value;
+        }
+
+        private static float Step(float value, float delta) => Mathf.Clamp01(Mathf.Round((value + delta) * 10f) / 10f);
+
+        private static string Percent(float v) => Mathf.RoundToInt(v * 100f) + " %";
+
         private void Refresh()
         {
-            volumeText.text = Mathf.RoundToInt(DialogueSettings.VoiceVolume * 100f) + " %";
+            volumeText.text = Percent(DialogueSettings.VoiceVolume);
+            musicText.text = Percent(AudioPrefs.Music);
+            effectsText.text = Percent(AudioPrefs.Effects);
+            ambienceText.text = Percent(AudioPrefs.Ambience);
             UIFactory.SetButtonLabel(speedButton, DialogueSettings.SpeedNames[DialogueSettings.TextSpeed]);
             UIFactory.SetButtonLabel(effectsButton, DialogueSettings.LetterEffects ? "SÍ" : "NO");
             UIFactory.SetButtonLabel(autoButton, DialogueSettings.AutoAdvance ? "SÍ" : "NO");
             string next = PeekSample();
             UIFactory.SetButtonLabel(testButton, next != null ? "Escuchar: " + NameOf(next) : "Escuchar");
             if (previewText != null) TextFx.Attach(previewText, TextFx.Parse(sample >= 0 && sample < Order.Length ? EffectOf(Order[sample]) : null));
-        }
-
-        private void Nudge(float delta)
-        {
-            DialogueSettings.VoiceVolume = Mathf.Round((DialogueSettings.VoiceVolume + delta) * 10f) / 10f;
-            VoicePlayer.Blip(DialogueLibrary.Voice("nodo"));
         }
 
         // ---------- Voces de muestra ----------

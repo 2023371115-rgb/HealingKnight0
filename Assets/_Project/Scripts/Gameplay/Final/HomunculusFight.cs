@@ -197,6 +197,7 @@ namespace HealingKnight.Gameplay.Final
             activePortal = portal;
             activeRoom = portal.Room;
             activeRoom.Enter(true);
+            AdaptiveMusic.SetMuffled(true);   // en la metástasis el tema del Homúnculo se oye lejos
             fade.FadeTo(0f, 0.35f);
             busy = false;
         }
@@ -216,6 +217,7 @@ namespace HealingKnight.Gameplay.Final
             fade.FadeTo(1f, 0.3f);
             while (!fade.Done) yield return null;
             room.Leave();
+            AdaptiveMusic.SetMuffled(false);
             activeRoom = null;
             Vector2 spot = activePortal != null ? (Vector2)activePortal.transform.position : new Vector2(SafeX, floorY);
             if (activePortal != null) { portals.Remove(activePortal); activePortal.Close(); }

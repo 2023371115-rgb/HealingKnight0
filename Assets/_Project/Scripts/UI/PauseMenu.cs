@@ -8,7 +8,7 @@ using TMPro;
 namespace HealingKnight.UI
 {
     /// <summary>
-    /// Menú de pausa (Esc / Start): Reanudar, Bestiario, Controles, Diálogos y voces, Reiniciar nivel, Mapa del
+    /// Menú de pausa (Esc / Start): Reanudar, Bestiario, Controles, Sonido y diálogos, Reiniciar nivel, Mapa del
     /// cuerpo, Menú principal. No se abre mientras hay una conversación en pantalla (ahí Esc la salta).
     /// </summary>
     public class PauseMenu : MonoBehaviour
@@ -48,7 +48,7 @@ namespace HealingKnight.UI
             controls = CartoonUI.Button(column.transform, "Controles", () => ControlsScreen.Open(() => UIFactory.Select(controls)),
                 size, new Color(0.35f, 0.55f, 0.6f), 32f);
             Button voices = null;
-            voices = CartoonUI.Button(column.transform, "Diálogos y voces", () => DialogueOptionsScreen.Open(() => UIFactory.Select(voices)),
+            voices = CartoonUI.Button(column.transform, "Sonido y diálogos", () => DialogueOptionsScreen.Open(() => UIFactory.Select(voices)),
                 size, new Color(0.3f, 0.62f, 0.55f), 32f);
             CartoonUI.Button(column.transform, "Reiniciar nivel", RestartLevel, size, CartoonUI.Red, 34f);
             CartoonUI.Button(column.transform, "Mapa del cuerpo", GameSession.GoToBodyMap, size, new Color(0.35f, 0.62f, 0.82f), 34f);

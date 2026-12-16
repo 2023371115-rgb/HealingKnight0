@@ -61,6 +61,7 @@ namespace HealingKnight.Gameplay.Hazards
                         visual.gameObject.SetActive(true);
                         GameplayEvents.RaiseMessage(startMessage);
                         Sfx.Effect("Peristalsis_Ola", 1f);
+                        AdaptiveMusic.OnContraction(1.5f, true);   // la música acentúa la contracción
                         Shake(0.25f, 0.6f);
                     }
                     break;
@@ -77,6 +78,7 @@ namespace HealingKnight.Gameplay.Hazards
                     if (rumbleTimer <= 0f)
                     {
                         rumbleTimer = 1.1f;
+                        AdaptiveMusic.OnContraction(1.5f, false);  // mientras te persigue, la música no baja
                         Sfx.EffectAt("Lombriz_Retumbo", new Vector2(front, transform.position.y), 0.5f);
                         Shake(0.08f, 0.4f);
                     }
