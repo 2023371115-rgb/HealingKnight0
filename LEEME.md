@@ -1264,6 +1264,16 @@ El ambiente baja un poco en las peleas y mientras suena un remate.
 - El importador (`Editor/MusicAdaptiveImporter.cs`) pone esos audios en "Decompress On Load" para que las capas
   no se desfasen.
 
+### Canciones compuestas (v7, en prueba)
+
+`Tools/Audio/compositor_v7.py` compone canciones nota por nota (tema escrito, armonía por secciones, forma
+intro · tema · segunda sección · clímax · resolución con pausa dramática, exploración con música propia, bajos y
+batería escritos). Por ahora solo hay 4 de prueba (Estómago, Pulmones, Médula y Arterias y venas) y **no tocan el
+juego**: salen en `Tools/Audio/preview/v7/<nivel>/` con sus escuchas (explorar, pelear y una partida simulada al lado
+de la versión de hoy). `python compositor_v7.py --revisar` revisa los temas contra los acordes sin sintetizar nada.
+Cuando se apruebe la dirección se extiende al resto y se instala (con las curvas de capas v7: el Ambiente, que lleva la
+música de explorar, se retira al pelear).
+
 ### Probar la música (sin jugar todo el nivel)
 
 En el Editor (o en una build de desarrollo) aparece el **panel de música** con **F8**: canción, estado, intensidad,
