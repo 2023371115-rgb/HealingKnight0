@@ -89,6 +89,8 @@ namespace HealingKnight.Gameplay.Enemies
         protected virtual void OnFightStart() { }
         protected virtual void OnPhaseChanged(int newPhase) { }
         protected virtual void OnResetFight() { }
+        /// <summary>Justo al morir, antes de limpiar lo que soltó (para efectos de derrota propios).</summary>
+        protected virtual void OnDefeated() { }
         protected virtual void DefeatUpdate(float k) { if (art != null) art.localScale = Vector3.one * Mathf.Max(0f, 1f - k); }
         protected virtual void Animate(float dt) { }
 
@@ -181,6 +183,7 @@ namespace HealingKnight.Gameplay.Enemies
             stageTime = 0f;
             WalkableArea.Unlock();
             GameplayEvents.RaiseBossEnded();
+            OnDefeated();
             ClearSpawned();
             if (!string.IsNullOrEmpty(defeatMessage)) GameplayEvents.RaiseMessage(defeatMessage);
             SpeedBanner.Show("¡MINIJEFE VENCIDO!", new Color(1f, 0.85f, 0.35f), 1.6f);

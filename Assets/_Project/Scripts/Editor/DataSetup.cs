@@ -282,11 +282,11 @@ namespace HealingKnight.EditorTools
             });
             EliteSMutans = EliteOf("Elite_SMutans", SMutans, 4f, "S. mutans glotón", e =>
                 e.biologia = "Élite. Se comió tanto azúcar que creció. Escupe ÁCIDO LÁCTICO que deja CARIES (charcos que queman) y se cubre de PLACA pegajosa (glucanos): todo rebota hasta que el HILO DENTAL se la arranca.");
-            EliteGiardia = EliteOf("Elite_Giardia", Giardia, 4f, "Giardia élite", e =>
+            EliteGiardia = EliteOf("Elite_Giardia", Giardia, 3f, "Giardia élite", e =>
                 e.biologia = "Élite. Se ANCLA con su disco adhesivo y absorbe nutrientes (se cura); despégala de un golpe de cerca. Pegada a ti, lo que te cura te cura la mitad. Con poca vida se ENQUISTA y huye hacia el intestino grueso.");
-            EliteRotavirus = EliteOf("Elite_Rotavirus", Rotavirus, 4f, "Rotavirus de tres capas", e =>
+            EliteRotavirus = EliteOf("Elite_Rotavirus", Rotavirus, 3f, "Rotavirus de tres capas", e =>
                 e.biologia = "Élite. El rotavirus de verdad tiene TRES capas de proteína. Cada capa que le rompes cambia su forma de pelear; al romper el núcleo suelta una ola de DIARREA.");
-            EliteEntamoeba = EliteOf("Elite_Entamoeba", Entamoeba, 3f, "Amiba élite", e =>
+            EliteEntamoeba = EliteOf("Elite_Entamoeba", Entamoeba, 2.5f, "Amiba élite", e =>
                 e.biologia = "Élite. Abre la BOCA y se TRAGA tus cápsulas (fagocitosis) para escupírtelas. A media vida se DIVIDE en dos mitades distintas (fisión binaria).");
             EliteOxiuro = EliteOf("Elite_Oxiuro", Oxiuro, 4f, "Oxiuro hembra", e =>
                 e.biologia = "Élite. La hembra sale de NOCHE a poner sus HUEVOS pegajosos cerca del ano (por eso da comezón en la noche). Rompe los huevos antes de que eclosionen.");
@@ -327,6 +327,50 @@ namespace HealingKnight.EditorTools
                 e.linfocitoCharge = 5;
                 e.tint = new Color(0.55f, 0.6f, 0.3f);
             });
+
+            TuneDigestiveSpecials();
+        }
+
+        /// <summary>
+        /// Balance y textos de los élites y minijefes del digestivo (dic 2026). Se aplican SIEMPRE, también a datos que
+        /// ya existían (LoadOrCreate solo llena los nuevos): estos valores viven aquí, no en el inspector.
+        /// La vida extra va según cuánto alarga la pelea su mecánica: si ya tiene fases, mitades o se cura, lleva menos.
+        /// </summary>
+        private void TuneDigestiveSpecials()
+        {
+            Tune(EliteAnisakis, Anisakis.maxHealth * 4f,
+                "Élite. Se ENTIERRA y sale mordiendo; si falla, queda aturdido un momento. Su nube de ALERGIA te frena: el antihistamínico calma la reacción.");
+            Tune(EliteBCereus, 90f,
+                "Élite. Viene del arroz o la pasta que se quedaron fuera del refri. Herido se encierra en ESPORA (resistencia, no ataque) y al despertar su toxina provoca una ARCADA.");
+            Tune(EliteSMutans, SMutans.maxHealth * 4f,
+                "Élite. Su ácido láctico deja CARIES. Lo cubre PLACA pegajosa (glucanos) donde todo rebota: el hilo dental se la quita un rato, porque todavía es placa blanda.");
+            Tune(EliteGiardia, Giardia.maxHealth * 3f,
+                "Élite. Se adhiere con su DISCO VENTRAL y absorbe nutrientes: despégala de cerca. Pegada a ti, te cura la mitad. Herida se enquista y huye; si escapa, la infección sigue (se divide en dos).");
+            Tune(EliteRotavirus, Rotavirus.maxHealth * 3f,
+                "Élite. TRES capas de proteína, cada una pelea distinto: rueda; gira y dispara espinas (luego se detiene); el núcleo avisa con una estela antes de lanzarse. Al final, una ola de diarrea.");
+            Tune(EliteEntamoeba, Entamoeba.maxHealth * 2.5f,
+                "Élite. Con la boca abierta se TRAGA tus cápsulas (fagocitosis) y las escupe. A media vida se DIVIDE en dos mitades distintas.");
+            Tune(EliteOxiuro, Oxiuro.maxHealth * 4f,
+                "Élite. La hembra sale de NOCHE a poner HUEVOS pegajosos cerca del ano (por eso da comezón en la noche). Rompe los huevos antes de que eclosionen.");
+            Tune(MiniHPyloriMadre, 420f,
+                "Minijefe. Su ureasa la envuelve en amoniaco que la protege (la burbuja): rómpela con bombas, disparos o un chorro de ácido. En la fase 2 la pierde y abre úlceras.");
+            Tune(MiniCandida, 380f,
+                "Minijefe. Hongo del algodoncillo. Arráncale los parches con el hilo dental. El antibiótico no daña hongos y altera la flora que la frena: crece. La saliva ayuda a mantener el equilibrio (no es una cura).");
+            Tune(MiniCDifficile, 460f,
+                "Minijefe. Aprovecha cuando falta la flora buena. Sus placas amarillas detienen tus cápsulas; la flora que liberaste la debilita (resistencia a la colonización). A media vida se dispersa en grupitos.");
+            // Sarro: distinguir la placa blanda (se quita con hilo) del sarro endurecido (solo el dentista).
+            Tune(SarroJefe, SarroJefe != null ? SarroJefe.maxHealth : 0f,
+                "Sarro (cálculo dental): placa que se endureció con los minerales de la saliva; en la vida real solo lo quita el dentista. " +
+                "En el juego, arráncale con el hilo dental la placa blanda que trae encima y luego pégale con antibiótico.");
+        }
+
+        private static void Tune(EnemyData e, float maxHealth, string biologia)
+        {
+            if (e == null) return;
+            bool dirty = false;
+            if (maxHealth > 0f && !Mathf.Approximately(e.maxHealth, maxHealth)) { e.maxHealth = maxHealth; dirty = true; }
+            if (!string.IsNullOrEmpty(biologia) && e.biologia != biologia) { e.biologia = biologia; dirty = true; }
+            if (dirty) EditorUtility.SetDirty(e);
         }
 
         private void CreateEnemies()
@@ -547,8 +591,8 @@ namespace HealingKnight.EditorTools
             {
                 e.displayName = "El Sarro";
                 e.threat = ThreatType.Bacteria;
-                e.biologia = "Sarro (cálculo dental): placa bacteriana que se endureció como piedra. Solo se quita raspando: " +
-                    "arráncale las placas con el hilo dental y luego pégale con antibiótico.";
+                e.biologia = "Sarro (cálculo dental): placa que se endureció con los minerales de la saliva; en la vida real solo lo quita el dentista. " +
+                    "En el juego, arráncale con el hilo dental la placa blanda que trae encima y luego pégale con antibiótico.";
                 e.maxHealth = 1100f;   // era 300: con el disparo constante se vencía en segundos
                 e.meleeDamageTakenMultiplier = 0.5f;
                 e.knockbackResistance = 1f; e.hurtStunTime = 0f; e.linfocitoCharge = 5;

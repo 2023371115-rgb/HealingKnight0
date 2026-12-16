@@ -41,6 +41,24 @@ namespace HealingKnight.Core.Progression
             return true;
         }
 
+        /// <summary>
+        /// Niveles en los que ya entraste alguna vez. El mapa marca "¡NUEVO!" a un nivel secreto desbloqueado mientras
+        /// no esté aquí. (Partidas viejas: la lista llega vacía y no pasa nada.)
+        /// </summary>
+        public List<string> visitedLevels = new List<string>();
+
+        public bool HasVisited(string levelId) => visitedLevels != null && !string.IsNullOrEmpty(levelId) && visitedLevels.Contains(levelId);
+
+        /// <summary>Marca el nivel como visitado. Devuelve true si es la primera vez.</summary>
+        public bool MarkVisited(string levelId)
+        {
+            if (string.IsNullOrEmpty(levelId)) return false;
+            if (visitedLevels == null) visitedLevels = new List<string>();
+            if (visitedLevels.Contains(levelId)) return false;
+            visitedLevels.Add(levelId);
+            return true;
+        }
+
         // Reservado por si después se agregan estrellas o puntaje por nivel.
         public List<LevelRecord> records = new List<LevelRecord>();
 

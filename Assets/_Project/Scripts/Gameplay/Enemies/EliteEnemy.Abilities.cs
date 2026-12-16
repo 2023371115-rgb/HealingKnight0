@@ -15,15 +15,17 @@ namespace HealingKnight.Gameplay.Enemies
     /// <summary>
     /// Habilidades de los élites (una por patógeno, cada una sacada de su biología):
     ///  - ANISAKIS: se ENTIERRA en la pared del estómago (el piso se abulta para avisar) y sale de golpe con una mordida;
-    ///    deja una nube de ALÉRGENOS (ronchas) que te frena y te lastima; el ANTIHISTAMÍNICO calma la reacción.
+    ///    si FALLA, queda aturdido un momento y recibe más daño (ventana de castigo); deja una nube de ALÉRGENOS que te
+    ///    frena y te lastima; el ANTIHISTAMÍNICO calma la reacción.
     ///  - B. CEREUS: herido se encierra en ESPORA para sobrevivir (su IA de "Sporer"); al despertar suelta su toxina y el
     ///    estómago hace una ARCADA: una ola que te regresa.
     ///  - S. MUTANS GLOTÓN: escupe ÁCIDO LÁCTICO en arco que deja CARIES (charcos que queman); lo cubre una PLACA
     ///    pegajosa (glucanos) donde todo rebota: solo el HILO DENTAL se la arranca un rato.
     ///  - GIARDIA: se ANCLA con su disco (casi no le entra nada y se cura) hasta que la golpeas de cerca; pegada a ti,
     ///    lo que te cura te cura la mitad (malabsorción); con poca vida se ENQUISTA y huye hacia el intestino grueso.
-    ///  - ROTAVIRUS: TRES CAPAS y cada una cambia su forma de pelear (rueda / gira y dispara espinas / núcleo veloz);
-    ///    al romper la última suelta una ola de DIARREA.
+    ///  - ROTAVIRUS: TRES CAPAS y cada una cambia su forma de pelear: rueda / gira, dispara una ráfaga de espinas y se
+    ///    detiene (ventana para contraatacar) / núcleo veloz que avisa cada embestida con una ESTELA. Al romper la última
+    ///    suelta una ola de DIARREA.
     ///  - AMIBA: abre su "boca" y se TRAGA tus cápsulas (crece) y luego te las escupe; a media vida se DIVIDE en dos
     ///    mitades más chicas y distintas.
     ///  - OXIURO HEMBRA: sale de NOCHE (baja la luz) y pone filas de HUEVOS pegajosos que eclosionan si no los rompes.
@@ -59,7 +61,16 @@ namespace HealingKnight.Gameplay.Enemies
         // ---- rotavirus ----
         private int layer;           // 0, 1, 2
         private readonly List<Transform> layerRings = new List<Transform>();
-        private float spikeTimer;
+        private int rotStep;         // capa 2: 0 gira, 1 ráfaga, 2 pausa · núcleo: 0 apunta, 1 embiste, 2 se recupera
+        private float rotTime, dashDir;
+        private int volley;
+        private SpriteRenderer trail;
+        private const float SpinUp = 0.7f, BurstGap = 0.3f, CounterPause = 1.7f;
+        private const float AimTime = 0.6f, DashTime = 0.4f, DashSpeed = 15f, Recover = 0.8f;
+
+        // ---- anisakis (ventana de castigo) ----
+        private Transform stars;
+        private const float StunTime = 1.4f;
 
         // ---- amiba ----
         private bool mouthOpen;
@@ -115,7 +126,10 @@ namespace HealingKnight.Gameplay.Enemies
                     if (anchored) return info.kind == DamageKind.Melee ? 1f : 0.25f;   // el disco la protege
                     return fleeing ? 0.6f : 1f;
                 case EliteKind.Rotavirus:
-                    return layer == 1 ? 0.8f : 1f;
+                    if (layer == 1) return rotStep == 2 ? 1.25f : 0.8f;   // en la pausa le entra más
+                    return 1f;
+                case EliteKind.Anisakis:
+                    return step == 5 ? 1.5f : 1f;                         // aturdido tras fallar la mordida
                 default:
                     return 1f;
             }
@@ -138,7 +152,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (visualRoot != null) visualRoot.localScale = visualBase * (1f + Mathf.Min(swallowed, 6) * 0.07f);
                 ParticleFX.Play(ParticleFX.Kind.Sparkle, transform.position + Vector3.up * bodyCenterY, new Color(1f, 0.6f, 0.8f), 5);
                 Sfx.EffectAt("Recoger_Vida", transform.position, 0.35f);
-                if (swallowed == 1) GameplayEvents.RaiseMessage("¡Se TRAGÓ tu cápsula! La amiba come lo que la toca (fagocitosis). No le dispares a la boca: espera a que la cierre.");
+                if (swallowed == 1) GameplayEvents.RaiseMessage("¡Se tragó tu cápsula (fagocitosis)! No le dispares a la boca abierta.");
             }
             if (kind == EliteKind.Giardia && anchored && result.Landed && info.kind == DamageKind.Melee) Unanchor(true);
         }
@@ -153,7 +167,7 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         float dir = Mathf.Sign(player.Position.x - transform.position.x);
                         PushWave.Spawn(transform.position.x - dir * 1.5f, GroundY, dir, 8f, 1.5f, 5f, new Color(0.85f, 0.75f, 0.35f), 0.7f, 8f);
-                        GameplayEvents.RaiseMessage("¡Ola de DIARREA! El rotavirus aplana las vellosidades y el intestino ya no absorbe el agua. Por eso se toma SUERO ORAL.");
+                        GameplayEvents.RaiseMessage("¡Ola de diarrea! Sin vellosidades no se absorbe el agua: por eso se toma suero oral.");
                     }
                     break;
             }
@@ -165,6 +179,8 @@ namespace HealingKnight.Gameplay.Enemies
             if (player != null && player.Health != null) player.Health.HealScale = 1f;
             if (bulge != null) Destroy(bulge.gameObject);
             bulge = null;
+            if (trail != null) Destroy(trail.gameObject);
+            trail = null;
             if (night != null) night.FadeOut();   // la noche se apaga sola, poco a poco
             night = null;
             foreach (GameObject go in owned) if (go != null) Destroy(go);
@@ -201,8 +217,19 @@ namespace HealingKnight.Gameplay.Enemies
                     PlaceBulge(1.2f + Mathf.Sin(stepTime * 40f) * 0.15f);
                     if (stepTime >= 0.6f) EruptAnisakis();
                     break;
-                case 4:   // brinco de salida
+                case 4:   // brinco de salida (mordió): sigue normal
                     if (stepTime >= 0.5f) { SetBrain(true); step = 0; abilityTimer = Random.Range(5f, 7f); }
+                    break;
+                case 5:   // falló: aturdido un momento (ventana de castigo). No se encadena: luego espera 5-7 s.
+                    if (stars != null) stars.localRotation = Quaternion.Euler(0f, 0f, stepTime * 360f);
+                    if (stepTime >= StunTime)
+                    {
+                        if (stars != null) Destroy(stars.gameObject);
+                        stars = null;
+                        SetBrain(true);
+                        step = 0;
+                        abilityTimer = Random.Range(5f, 7f);
+                    }
                     break;
             }
         }
@@ -214,15 +241,24 @@ namespace HealingKnight.Gameplay.Enemies
             SetBodyVisible(true);
             if (visualRoot != null) visualRoot.localScale = visualBase;
             health.Invulnerable = false;
-            if (motor != null) motor.SetVelocity(new Vector2(0f, 8f));
-            HurtPlayerAt(at + Vector2.up * 0.8f, 1.2f, 14f, 6f);
+            bool bit = HurtPlayerAt(at + Vector2.up * 0.8f, 1.2f, 14f, 6f);
+            if (motor != null) motor.SetVelocity(new Vector2(0f, bit ? 8f : 5f));
             ParticleFX.Play(ParticleFX.Kind.Burst, at, new Color(0.95f, 0.6f, 0.6f), 12);
             Sfx.EffectAt("Lombriz_Ruge", at, 0.45f);
             if (bulge != null) Destroy(bulge.gameObject);
             bulge = null;
             AllergenCloud cloud = AllergenCloud.Spawn(at + Vector2.up * 1.3f, 2.2f, 7f, counter);
             owned.Add(cloud.gameObject);
-            step = 4; stepTime = 0f;
+            stepTime = 0f;
+            if (bit) { step = 4; return; }
+            // Falló: se queda mareado (estrellitas) y le entra más daño.
+            step = 5;
+            stars = new GameObject("Mareo").transform;
+            stars.SetParent(transform, false);
+            stars.localPosition = new Vector3(0f, barTop + 0.25f, 0f);
+            for (int i = 0; i < 3; i++)
+                CodeSprites.Add(stars, CodeSprites.Circle, new Color(1f, 0.95f, 0.5f), 45, new Vector2(Mathf.Cos(i * 2.1f) * 0.45f, Mathf.Sin(i * 2.1f) * 0.18f), new Vector2(0.18f, 0.18f), "Estrella");
+            SpeedBanner.Show("¡FALLÓ!", aura, 0.7f);
         }
 
         private Transform MakeBulge(Color color)
@@ -280,7 +316,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (!explained)
                 {
                     explained = true;
-                    GameplayEvents.RaiseMessage("¡ALERGIA! El anisakis causa reacciones alérgicas fuertes. Dentro de la nube te frenas y te lastimas. Dispara ANTIHISTAMÍNICO a la nube para calmar la reacción.");
+                    GameplayEvents.RaiseMessage("¡Alergia! La nube te frena. Dispárale ANTIHISTAMÍNICO para calmar la reacción.");
                 }
                 return c;
             }
@@ -292,7 +328,7 @@ namespace HealingKnight.Gameplay.Enemies
                     calmed = true;
                     life = Mathf.Min(life, 1.2f);
                     ParticleFX.Play(ParticleFX.Kind.Sparkle, transform.position, new Color(0.6f, 0.85f, 1f), 14);
-                    GameplayEvents.RaiseMessage("¡El antihistamínico calmó la reacción alérgica!");
+                    GameplayEvents.RaiseMessage("¡Reacción calmada!");
                 }
                 return HitResult.Ignored;   // las cápsulas la atraviesan
             }
@@ -335,9 +371,9 @@ namespace HealingKnight.Gameplay.Enemies
             if (shelled && !wasShelled)
             {
                 SpeedBanner.Show("¡ESPORA!", aura, 0.8f);
-                if (step == 0) { step = 1; GameplayEvents.RaiseMessage("Se encerró en una ESPORA para sobrevivir (por eso aguanta el arroz recalentado). Mientras está así no le entra nada: espera a que despierte."); }
+                if (step == 0) { step = 1; GameplayEvents.RaiseMessage("Se encerró en una ESPORA para sobrevivir: espera a que despierte."); }
             }
-            if (!shelled && wasShelled) Arcada("¡Despertó y soltó su TOXINA: el estómago hace una ARCADA!");
+            if (!shelled && wasShelled) Arcada("¡Su toxina provoca una ARCADA!");
             wasShelled = shelled;
 
             // También provoca arcadas mientras pelea (su toxina emética).
@@ -355,7 +391,7 @@ namespace HealingKnight.Gameplay.Enemies
             PushWave.Spawn(startX, GroundY, -1f, 9f, 1.6f, 6f, new Color(0.8f, 0.85f, 0.35f), 1f, 9f);
             SpeedBanner.Show("¡ARCADA!", new Color(0.85f, 0.9f, 0.4f), 1f);
             Sfx.Effect("Lombriz_Retumbo", 0.6f);
-            if (!string.IsNullOrEmpty(message)) GameplayEvents.RaiseMessage(message + " Brinca la ola o súbete a algo.");
+            if (!string.IsNullOrEmpty(message)) GameplayEvents.RaiseMessage(message + " Brinca la ola.");
         }
 
         // ================================================================ S. MUTANS GLOTÓN
@@ -411,7 +447,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 Sfx.EffectAt("Placa_Rompe", transform.position, 0.8f);
                 ParticleFX.Play(ParticleFX.Kind.Burst, transform.position + Vector3.up * bodyCenterY, new Color(1f, 0.9f, 0.55f), 14);
-                GameplayEvents.RaiseMessage("¡Placa arrancada! Sin su capa pegajosa (glucanos) ya le entran tus cápsulas... por un rato.");
+                GameplayEvents.RaiseMessage("¡Placa fuera! Ahora le entra todo... por un rato.");
                 if (plaque != null) Destroy(plaque.gameObject);
                 plaque = null;
                 plaqueRegrow = 8f;
@@ -458,7 +494,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (step == 0)
             {
                 step = 1;
-                GameplayEvents.RaiseMessage("Se ANCLÓ con su disco adhesivo (así se pega al intestino) y absorbe nutrientes: se cura. Tus cápsulas casi no le entran: ¡despégala de un golpe de cerca!");
+                GameplayEvents.RaiseMessage("¡Se ancló con su disco y absorbe nutrientes! Golpéala de cerca para despegarla.");
             }
         }
 
@@ -489,7 +525,7 @@ namespace HealingKnight.Gameplay.Enemies
             CodeSprites.Add(disc, CodeSprites.Circle, new Color(0.35f, 0.3f, 0.15f, 0.7f), 24, Vector2.zero, Vector2.one * bodyWidth * 1.3f, "Borde");
             CodeSprites.Add(disc, CodeSprites.Circle, new Color(0.95f, 0.9f, 0.6f, 0.55f), 25, Vector2.zero, Vector2.one * bodyWidth * 1.2f, "Quiste");
             SpeedBanner.Show("¡SE ENQUISTA!", aura, 1f);
-            GameplayEvents.RaiseMessage("¡Se ENQUISTA y huye hacia el intestino grueso (ahí es donde se vuelve quiste)! Acábala antes de que se escape o saldrán más.");
+            GameplayEvents.RaiseMessage("¡Se enquista y huye hacia el intestino grueso! Acábala antes de que escape.");
         }
 
         private void UpdateGiardiaFlee(float dt)
@@ -502,8 +538,9 @@ namespace HealingKnight.Gameplay.Enemies
             if (disc != null) disc.localRotation = Quaternion.Euler(0f, 0f, age * 200f);
             if (transform.position.x < target - 0.2f) return;
 
-            // Se escapó: más adelante salen giardias.
-            GameplayEvents.RaiseMessage("Se escapó el quiste... más adelante salen giardias nuevas.");
+            // Se escapó: siguió la infección. (La Giardia se multiplica por división binaria; el quiste no la reproduce,
+            // solo la protege para salir y contagiar.)
+            GameplayEvents.RaiseMessage("Escapó... y la infección siguió: las giardias se dividen en dos. Más adelante hay más.");
             if (spawnPrefab != null)
                 for (int i = 0; i < 2; i++)
                 {
@@ -548,27 +585,86 @@ namespace HealingKnight.Gameplay.Enemies
             float floor = layer == 0 ? 0.67f : layer == 1 ? 0.34f : 0f;
             if (layer < 2 && health.Health01 <= floor + 0.002f) BreakLayer();
 
-            if (layer == 1)
+            rotTime += dt;
+            if (layer == 1) UpdateMiddleLayer(dt);
+            else if (layer == 2) UpdateCore(dt);
+        }
+
+        /// <summary>Capa intermedia: GIRA (se acerca despacio) → RÁFAGA de espinas (dos tandas) → PAUSA (ventana).</summary>
+        private void UpdateMiddleLayer(float dt)
+        {
+            Transform ring = layerRings.Count > 1 ? layerRings[1] : null;
+            float vy = motor != null ? motor.Body.linearVelocity.y : 0f;
+            switch (rotStep)
             {
-                // Capa media: se detiene, gira y dispara espinas en estrella; se acerca despacio.
-                if (PlayerAlive)
-                {
-                    float dir = Mathf.Sign(player.Position.x - transform.position.x);
-                    if (motor != null) motor.SetVelocity(new Vector2(dir * 1.2f, motor.Body.linearVelocity.y));
-                }
-                spikeTimer -= dt;
-                if (spikeTimer <= 0f)
-                {
-                    spikeTimer = 1.7f;
+                case 0:   // gira cada vez más rápido (aviso)
+                    if (ring != null) ring.localScale = Vector3.one * (1f + Mathf.Sin(rotTime * 30f) * 0.05f);
+                    if (PlayerAlive && motor != null)
+                        motor.SetVelocity(new Vector2(Mathf.Sign(player.Position.x - transform.position.x) * 1.2f, vy));
+                    if (rotTime >= SpinUp) { rotStep = 1; rotTime = 0f; volley = 0; }
+                    break;
+                case 1:   // ráfaga: dos tandas de 8 espinas
+                    if (motor != null) motor.SetVelocity(new Vector2(0f, vy));
+                    if (rotTime < volley * BurstGap) break;
                     Vector2 c = (Vector2)transform.position + Vector2.up * bodyCenterY;
                     for (int k = 0; k < 8; k++)
                     {
-                        float a = k / 8f * Mathf.PI * 2f + age;
+                        float a = (k + volley * 0.5f) / 8f * Mathf.PI * 2f;
                         EliteShot.Fire(c, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 6.5f, 7f, new Color(0.95f, 0.75f, 0.3f), 0f, 0.32f);
                     }
                     Sfx.EffectAt("Virus_Poliovirus_Disparo", c, 0.4f);
-                }
+                    if (++volley >= 2) { rotStep = 2; rotTime = 0f; SpeedBanner.Show("¡AHORA!", new Color(0.95f, 0.75f, 0.3f), 0.6f); }
+                    break;
+                case 2:   // pausa: quieto y mareado, le entra más daño
+                    if (motor != null) motor.SetVelocity(new Vector2(0f, vy));
+                    if (ring != null) ring.localScale = Vector3.one * 0.92f;
+                    if (rotTime >= CounterPause) { rotStep = 0; rotTime = 0f; if (ring != null) ring.localScale = Vector3.one; }
+                    break;
             }
+        }
+
+        /// <summary>Núcleo: APUNTA (estela que marca hacia dónde y hasta dónde va) → EMBISTE → se RECUPERA.</summary>
+        private void UpdateCore(float dt)
+        {
+            float vy = motor != null ? motor.Body.linearVelocity.y : 0f;
+            Vector2 c = (Vector2)transform.position + Vector2.up * bodyCenterY;
+            switch (rotStep)
+            {
+                case 0:   // apunta: la estela aparece en la dirección de la embestida
+                    if (motor != null) motor.SetVelocity(new Vector2(0f, vy));
+                    if (dashDir == 0f) dashDir = PlayerAlive && player.Position.x < transform.position.x ? -1f : 1f;
+                    if (trail == null) trail = MakeTrail();
+                    float length = DashSpeed * DashTime;
+                    trail.transform.position = new Vector3(c.x + dashDir * length * 0.5f, transform.position.y + 0.25f, 0f);
+                    trail.transform.localScale = new Vector3(length, 0.35f, 1f);
+                    trail.color = new Color(1f, 0.4f, 0.45f, 0.25f + Mathf.Abs(Mathf.Sin(rotTime * 18f)) * 0.45f);
+                    if (rotTime >= AimTime) { rotStep = 1; rotTime = 0f; Sfx.EffectAt("Jugador_Dash", c, 0.5f); }
+                    break;
+                case 1:   // embiste por donde marcó la estela
+                    if (motor != null) motor.SetVelocity(new Vector2(dashDir * DashSpeed, vy));
+                    HurtPlayerAt(c, 0.8f, 9f, 6f);
+                    if (HasLeash && (transform.position.x <= leashFrom + 0.8f || transform.position.x >= leashTo - 0.8f)) rotTime = DashTime;
+                    if (rotTime >= DashTime)
+                    {
+                        if (trail != null) Destroy(trail.gameObject);
+                        trail = null;
+                        rotStep = 2; rotTime = 0f;
+                        dashDir = 0f;   // la siguiente vuelve a apuntar hacia ti
+                    }
+                    break;
+                case 2:   // se recupera (quieto): momento para pegarle
+                    if (motor != null) motor.SetVelocity(new Vector2(0f, vy));
+                    if (rotTime >= Recover) { rotStep = 0; rotTime = 0f; }
+                    break;
+            }
+        }
+
+        private SpriteRenderer MakeTrail()
+        {
+            var go = new GameObject("Estela");
+            SpriteRenderer r = CodeSprites.Add(go.transform, CodeSprites.Square, new Color(1f, 0.4f, 0.45f, 0.5f), 30, Vector2.zero, Vector2.one, "Estela");
+            r.transform.localPosition = Vector3.zero;
+            return r;
         }
 
         private void BreakLayer()
@@ -580,29 +676,24 @@ namespace HealingKnight.Gameplay.Enemies
             }
             layer++;
             Sfx.EffectAt("Placa_Rompe", transform.position, 0.7f);
+            rotStep = 0;
+            rotTime = 0f;
+            dashDir = 0f;
             if (layer == 1)
             {
                 health.HealthFloor01 = 0.34f;
                 SetBrain(false);
-                spikeTimer = 0.8f;
                 SpeedBanner.Show("CAPA 2", new Color(0.95f, 0.75f, 0.3f), 0.9f);
-                GameplayEvents.RaiseMessage("¡Rompiste su capa de afuera! El rotavirus tiene TRES capas de proteína. Ahora gira y dispara espinas.");
+                GameplayEvents.RaiseMessage("¡Capa rota! Ahora gira y dispara espinas. Ataca en la pausa.");
             }
             else
             {
                 health.HealthFloor01 = 0f;
-                // Núcleo: más chico y mucho más rápido.
-                if (brain != null && brain.Data != null)
-                {
-                    EnemyData fast = Instantiate(brain.Data);
-                    fast.moveSpeed *= 1.7f;
-                    fast.attackCooldown *= 0.6f;
-                    brain.Configure(fast);
-                }
+                // Núcleo: más chico; embiste a toda velocidad, pero siempre avisa con su estela.
                 if (visualRoot != null) { visualBase *= 0.78f; visualRoot.localScale = visualBase; }
-                SetBrain(true);
+                SetBrain(false);
                 SpeedBanner.Show("¡NÚCLEO!", new Color(1f, 0.4f, 0.45f), 0.9f);
-                GameplayEvents.RaiseMessage("¡Solo queda el núcleo con su material genético! Es chico y rapidísimo.");
+                GameplayEvents.RaiseMessage("¡Solo queda el núcleo! Su estela roja avisa hacia dónde se lanza.");
             }
         }
 
@@ -670,7 +761,7 @@ namespace HealingKnight.Gameplay.Enemies
             step = 9;
             skipReward = true;
             SpeedBanner.Show("¡SE DIVIDE!", aura, 1f);
-            GameplayEvents.RaiseMessage("¡Se DIVIDIÓ en dos (fisión binaria)! Una mitad es rápida y la otra estira el seudópodo más lejos.");
+            GameplayEvents.RaiseMessage("¡Se dividió en dos! Una es rápida y la otra estira más el seudópodo.");
             Vector2 at = transform.position;
             ParticleFX.Play(ParticleFX.Kind.Burst, at + Vector2.up * bodyCenterY, aura, 18);
             EnemyData baseData = spawnData != null ? spawnData : health.Data;
@@ -712,7 +803,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (night == null)
             {
                 night = NightShade.Create();
-                GameplayEvents.RaiseMessage("Es de NOCHE: la hembra del oxiuro sale a poner sus huevos cerca del ano (por eso da comezón en la noche). ¡Rompe los huevos pegajosos antes de que eclosionen!");
+                GameplayEvents.RaiseMessage("De noche la hembra sale a poner huevos (por eso da comezón). ¡Rómpelos!");
             }
             eggs.RemoveAll(e => e == null || !e.IsAlive);
             abilityTimer -= dt;

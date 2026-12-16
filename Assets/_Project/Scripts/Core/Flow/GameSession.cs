@@ -103,6 +103,8 @@ namespace HealingKnight.Core.Flow
         {
             if (level == null || !level.HasScene) return;
             CurrentLevel = level;
+            // Primera vez que entras: el "¡NUEVO!" del mapa ya no sale (y se guarda).
+            if (Save != null && Save.MarkVisited(level.id)) SaveSystem.Write(Save);
             Time.timeScale = 1f;
             SceneManager.LoadScene(level.sceneName);
         }

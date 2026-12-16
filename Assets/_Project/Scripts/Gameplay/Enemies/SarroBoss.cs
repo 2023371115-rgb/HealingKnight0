@@ -26,9 +26,11 @@ namespace HealingKnight.Gameplay.Enemies
         private enum State { Intro, Walk, Stomp, Throw, Exposed, Dead }
 
         [SerializeField] private string bossName = "EL SARRO";
-        [SerializeField, TextArea] private string introMessage = "NODO: ¡Sarro! Es placa hecha piedra: las balas no le hacen nada. Engánchale el HILO DENTAL a sus placas para arrancarlas.";
-        [SerializeField, TextArea] private string exposedMessage = "¡Sin placas! Está expuesto: ANTIBIÓTICO ahora, antes de que le vuelvan a crecer.";
-        [SerializeField, TextArea] private string defeatMessage = "NODO: Sarro eliminado. ¡Dientes limpios!";
+        // Textos (dic 2026): se renombraron los campos para que el prefab ya armado tome estos (distinguen la placa
+        // blanda, que el hilo sí quita, del sarro endurecido, que en la vida real solo quita el dentista).
+        [SerializeField, TextArea] private string introText = "NODO: ¡Sarro! Es placa endurecida: en la vida real solo la quita el dentista. Arráncale con el HILO DENTAL la placa blanda que trae encima.";
+        [SerializeField, TextArea] private string exposedText = "¡Sin placa blanda! Está expuesto: ANTIBIÓTICO ahora, antes de que le vuelva a crecer.";
+        [SerializeField, TextArea] private string defeatText = "NODO: Sarro eliminado. ¡Dientes limpios! Cepillo e hilo diario evitan que la placa se endurezca.";
         [SerializeField] private Transform visual;
         [SerializeField] private SpriteRenderer art;
         [SerializeField] private Sprite idleSprite, attackSprite, exposedSprite, deadSprite;
@@ -70,7 +72,7 @@ namespace HealingKnight.Gameplay.Enemies
             floorY = transform.position.y;
             if (projectilePrefab != null) pool = new ComponentPool<Projectile>(projectilePrefab, 6, 20);
             GameplayEvents.RaiseBossStarted(bossName, health);
-            if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
+            if (!string.IsNullOrEmpty(introText)) GameplayEvents.RaiseMessage(introText);
             GrowPlates();
             timer = 1.5f;
         }
@@ -116,7 +118,7 @@ namespace HealingKnight.Gameplay.Enemies
             timer = Mathf.Min(exposedTime, 4.5f);   // el prefab viejo traía 7 s: demasiado tiempo quieto
             exposedFrom = health.Health01;
             panicStomped = false;
-            if (!explainedExposed) { explainedExposed = true; GameplayEvents.RaiseMessage(exposedMessage); }
+            if (!explainedExposed) { explainedExposed = true; GameplayEvents.RaiseMessage(exposedText); }
         }
 
         private void Update()
@@ -175,7 +177,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f)
                     {
                         GrowPlates();
-                        GameplayEvents.RaiseMessage("¡Le volvió a crecer el sarro! Arráncalo otra vez.");
+                        GameplayEvents.RaiseMessage("¡Le volvió a crecer la placa! Arráncala otra vez.");
                         DialogueEvents.Raise(health, "recupera");
                         BeginWalk();
                     }
@@ -284,7 +286,7 @@ namespace HealingKnight.Gameplay.Enemies
             GameplayEvents.RaiseBossEnded();
             // Premio del nivel secreto: el ESMALTE (lo más duro de todo el cuerpo). Con él, el parry regresa disparos.
             bool isNew = HealingKnight.Core.Flow.GameSession.FindSecret(Player.PlayerShield.EnamelSecret);
-            GameplayEvents.RaiseMessage((string.IsNullOrEmpty(defeatMessage) ? "NODO: Sarro eliminado." : defeatMessage) +
+            GameplayEvents.RaiseMessage((string.IsNullOrEmpty(defeatText) ? "NODO: Sarro eliminado." : defeatText) +
                 (isNew ? " PREMIO: ESMALTE, lo más duro de todo tu cuerpo. Si levantas el escudo JUSTO cuando te va a pegar un disparo (parry), " +
                          "lo REGRESAS. Funciona en todos los niveles." : ""));
         }

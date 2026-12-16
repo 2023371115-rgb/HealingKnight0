@@ -19,7 +19,8 @@ namespace HealingKnight.Gameplay.Enemies
     ///  - ESPORAS: las lanza en arco; si no las rompes, brotan en hifas nuevas.
     ///  - ANTIBIÓTICO: no le hace nada y además mata a las bacterias buenas de alrededor (los puntitos de colores), que
     ///    eran las que la tenían a raya: entonces CRECE y se cura. Es real: tomar antibióticos puede causar algodoncillo.
-    ///  - La SALIVA sí la daña (SalivaWave también pega a los hongos).
+    ///  - La SALIVA le baja vida (SalivaWave también pega a los hongos). Es una licencia del juego: en la vida real la
+    ///    saliva AYUDA a mantener el equilibrio (arrastra y tiene sustancias antimicrobianas), pero no es un tratamiento.
     /// </summary>
     public class CandidaBoss : MiniBossBase
     {
@@ -32,7 +33,7 @@ namespace HealingKnight.Gameplay.Enemies
         private float actTime, nextAct = 2f, regrow;
         private int cycle;
         private float growth = 1f;
-        private bool ripping, explainedAntibiotic;
+        private bool ripping, explainedAntibiotic, explainedSaliva;
         private SpriteRenderer core;
         private readonly List<Transform> patches = new List<Transform>();
         private readonly List<SpriteRenderer> flora = new List<SpriteRenderer>();
@@ -85,6 +86,12 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void OnHit(DamageInfo info, HitResult result)
         {
+            // La ola de saliva (daño del entorno, sin medicamento).
+            if (!explainedSaliva && stage == Stage.Fight && info.kind == DamageKind.Environment && info.sourceTeam == Team.Neutral && result.Landed)
+            {
+                explainedSaliva = true;
+                GameplayEvents.RaiseMessage("¡La saliva la arrastra! Ayuda a mantener la boca en equilibrio, aunque no es una cura.");
+            }
             if (antibiotic == null || info.medication != antibiotic || stage != Stage.Fight) return;
             // El antibiótico no le hace nada... y mata a la flora buena: crece.
             growth = Mathf.Min(1.35f, growth + 0.04f);
@@ -100,7 +107,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 explainedAntibiotic = true;
                 SpeedBanner.Show("¡CRECE!", Fungus, 1f);
-                GameplayEvents.RaiseMessage("¡El antibiótico NO le hace nada a un hongo! Y mata a las bacterias buenas de la boca que la tenían a raya... por eso CRECE. (Es real: los antibióticos pueden causar algodoncillo.) Usa el hilo, otras cápsulas y la saliva.");
+                GameplayEvents.RaiseMessage("¡El antibiótico no daña hongos! Y altera la flora que la frenaba: por eso CRECE.");
             }
         }
 
@@ -132,7 +139,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         protected override void OnPhaseChanged(int newPhase)
         {
-            GameplayEvents.RaiseMessage("¡La Candida se extiende! Ahora también le salen HIFAS del techo.");
+            GameplayEvents.RaiseMessage("¡Se extiende! Ahora le salen hifas del techo.");
         }
 
         protected override void DefeatUpdate(float k)
@@ -264,7 +271,7 @@ namespace HealingKnight.Gameplay.Enemies
                     health.ApplyDamage(DamageInfo.Create(health.Data.maxHealth * 0.08f, DamageKind.Environment, Team.Player, patch.position));
                     ripping = false;
                     SpeedBanner.Show("¡PARCHE ARRANCADO!", Fungus, 0.8f);
-                    if (patches.Count == 0) GameplayEvents.RaiseMessage("¡Sin parches! Ahora sí le entra todo. ¡Rápido, antes de que le vuelvan a crecer!");
+                    if (patches.Count == 0) GameplayEvents.RaiseMessage("¡Sin parches! Ahora sí le entra todo.");
                 }
                 regrow = Mathf.Max(regrow, phase == 2 ? 8f : 11f);
                 Destroy(patch.gameObject);

@@ -235,7 +235,9 @@ namespace HealingKnight.Gameplay.Enemies
             SpriteRenderer fill = CodeSprites.Add(art, CodeSprites.Square, red, 20, new Vector2(0f, -0.1f), new Vector2(0.48f, 0.48f), "Punta");
             fill.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
             CodeSprites.Add(art, CodeSprites.Circle, new Color(1f, 1f, 1f, 0.8f), 21, new Vector2(-0.25f, 0.22f), new Vector2(0.14f, 0.1f), "Reflejo");
-            go.AddComponent<HealPickup>().Configure(art, heal, bombs, message);
+            HealPickup pickup = go.AddComponent<HealPickup>();
+            pickup.Configure(art, heal, bombs, message);
+            pickup.SetConvertExcess(true);   // con vida o bombas al máximo, esa parte se vuelve puntos
             return go;
         }
 

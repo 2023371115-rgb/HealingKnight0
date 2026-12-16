@@ -18,6 +18,11 @@ namespace HealingKnight.Gameplay.Level
         [SerializeField] private Transform visual;
         [Tooltip("Falso = está pegado a algo (el apéndice es parte del colon): no flota, solo late.")]
         [SerializeField] private bool floats = true;
+        [Tooltip("Premio de élite o minijefe: la parte que no puedas aprovechar (vida llena, bombas al máximo) se cambia por puntos.")]
+        [SerializeField] private bool convertExcess;
+
+        /// <summary>Puntos por cada punto de vida que no cabe y por cada bomba que no cabe.</summary>
+        private const int PointsPerHealth = 10, PointsPerBomb = 150;
 
         private Vector3 basePosition;
         private bool taken;
@@ -31,6 +36,9 @@ namespace HealingKnight.Gameplay.Level
         }
 
         private void Awake() => basePosition = transform.position;
+
+        /// <summary>Lo que no se pueda aprovechar se cambia por puntos (solo premios de élites y minijefes).</summary>
+        public void SetConvertExcess(bool on) => convertExcess = on;
 
         private void Update()
         {
@@ -52,13 +60,35 @@ namespace HealingKnight.Gameplay.Level
             if (Vector2.Distance(player.Position + Vector2.up * 0.9f, transform.position) > radius + 0.6f) return;
 
             taken = true;
+            // Lo que no cabe se calcula ANTES de curar (por espacio libre, no por lo curado: así la Giardia
+            // pegada, que te cura la mitad, no se puede "esquivar" cambiando la cura por puntos).
+            float wastedHealth = Mathf.Max(0f, amount - (player.Health.Max - player.Health.Current));
             player.Health.Heal(amount);
+            int wastedBombs = 0;
             if (bombs > 0)
             {
                 PlayerBombs b = player.GetComponent<PlayerBombs>();
-                if (b != null) b.Add(bombs);
+                if (b != null)
+                {
+                    wastedBombs = Mathf.Max(0, bombs - Mathf.Max(0, b.Max - b.Count));
+                    b.Add(bombs);
+                    if (wastedBombs < bombs)
+                        Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Sparkle, (Vector2)transform.position, new Color(1f, 0.6f, 0.2f), 10);
+                }
             }
-            GameplayEvents.RaiseMessage(message);
+            string text = message;
+            if (convertExcess)
+            {
+                int points = Mathf.RoundToInt(wastedHealth * PointsPerHealth / 10f) * 10 + wastedBombs * PointsPerBomb;
+                var stats = HealingKnight.Core.Flow.GameSession.Stats;
+                if (points > 0 && stats != null)
+                {
+                    stats.AddScoreAt(points, transform.position);
+                    string full = wastedHealth > 0.5f && wastedBombs > 0 ? "vida y bombas al máximo" : wastedHealth > 0.5f ? "vida llena" : "bombas al máximo";
+                    text += $" ({full}: +{points} puntos)";
+                }
+            }
+            GameplayEvents.RaiseMessage(text);
             Sfx.Effect("Recoger_Vida", 0.9f);
             gameObject.SetActive(false);
         }

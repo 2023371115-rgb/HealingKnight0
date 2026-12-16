@@ -556,6 +556,20 @@ namespace HealingKnight.UI
             }
         }
 
+        /// <summary>Etiqueta "¡NUEVO!" sobre la foto del nivel, que flota y late un poco.</summary>
+        private static void NewTag(Transform row)
+        {
+            Image fill = CartoonUI.Blob(row, "Nuevo", CartoonUI.Red, new Vector2(104f, 34f), 4f, 0.6f, false, false);
+            RectTransform tag = (RectTransform)fill.transform.parent;
+            UIFactory.Place(tag, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(44f, -2f), new Vector2(104f, 34f));
+            TextMeshProUGUI t = CartoonUI.Text(fill.transform, "¡NUEVO!", 20f, CartoonUI.Yellow, true, TextAlignmentOptions.Center, 0.2f);
+            UIFactory.Stretch(t.rectTransform);
+            UIBob bob = tag.gameObject.AddComponent<UIBob>();
+            bob.height = 3f;
+            bob.speed = 3.2f;
+            bob.tilt = 4f;
+        }
+
         /// <summary>Bolitas de avance (llenas = órganos limpios).</summary>
         private static void ProgressDots(Transform parent, int done, int total)
         {
@@ -620,6 +634,10 @@ namespace HealingKnight.UI
                 text.fontSizeMin = 15f;
                 text.fontSizeMax = 26f;
             }
+
+            // "¡NUEVO!": nivel secreto recién desbloqueado en el que todavía no entras (se quita al entrar; se guarda).
+            if (level.hidden && playable && !done && !GameSession.Save.HasVisited(level.id) && GameSession.Save.BestScore(level.id) <= 0)
+                NewTag(body);
 
             if (done)
             {

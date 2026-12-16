@@ -1633,7 +1633,7 @@ namespace HealingKnight.EditorTools
             Platform(93f, 2.6f, 2.4f);                                          // para brincar la arcada
             Platform(102f, 2.6f, 2.4f);
             EliteAt(prefabs.BCereus, data.EliteBCereus, EliteKind.BCereus, 104f, FloorY, new Color(0.98f, 0.85f, 0.35f),
-                "¡ÉLITE: Bacillus cereus! Vino en el arroz que se quedó fuera del refri. Herido se encierra en una ESPORA para sobrevivir (ahí no le entra nada) y al despertar su toxina hace que el estómago dé una ARCADA: brinca la ola.",
+                "¡Cuidado! B. cereus viene del arroz recalentado. Se protege en una ESPORA y al despertar provoca una ARCADA: ¡brinca la ola!",
                 86f, 110f);
 
             // ----- 3) Minijefe: la H. pylori madre de la colonia -----
@@ -1642,8 +1642,8 @@ namespace HealingKnight.EditorTools
             Platform(126f, 2.8f, 2.2f);
             Platform(134f, 2.8f, 2.2f);
             HPyloriMotherBoss mother = MiniBossAt<HPyloriMotherBoss>("Minijefe_HPyloriMadre", data.MiniHPyloriMadre, 136f, FloorY, 116f, 144f,
-                "¡La MADRE de la colonia! Su ureasa le arma un MICROAMBIENTE de amoniaco que la protege (la burbuja turquesa): casi no le entran tus cápsulas. Rómpelo con una BOMBA, con muchos disparos o llévala a un CHORRO DE ÁCIDO de la arena.",
-                "¡La colonia se quedó sin madre! (En la vida real se cura con dos antibióticos más un medicamento que baja el ácido.)");
+                "¡La MADRE de la colonia! Su ureasa la envuelve en amoniaco que la protege. Rompe la burbuja con BOMBAS, disparos o un CHORRO DE ÁCIDO.",
+                "¡Colonia sin madre! En la vida real se trata con antibióticos y un medicamento que baja el ácido.");
             SetupUtils.SetRef(mother, "minionPrefab", prefabs.HPylori);
             SetupUtils.SetRef(mother, "minionData", data.HPylori);
 
@@ -1664,7 +1664,7 @@ namespace HealingKnight.EditorTools
             Platform(192f, 2.6f, 2.6f);
             Platform(200f, 3.4f, 2.4f);
             EliteEnemy anisakis = EliteAt(prefabs.Anisakis, data.EliteAnisakis, EliteKind.Anisakis, 196f, FloorY, new Color(1f, 0.45f, 0.55f),
-                "¡ÉLITE: Anisakis gigante! Se ENTIERRA en la pared del estómago y sale debajo de ti: cuando el piso se abulte, ¡muévete o súbete a una plataforma! Su mordida da ALERGIA: dispárale ANTIHISTAMÍNICO a la nube para calmarla.",
+                "¡Cuidado! El anisakis se ENTIERRA en la pared del estómago. Si el piso se abulta, ¡quítate! Si falla la mordida, queda aturdido.",
                 171f, 206f);
             if (anisakis != null) SetupUtils.SetRef(anisakis, "counter", data.Antihistaminico);
 
@@ -1807,7 +1807,7 @@ namespace HealingKnight.EditorTools
             Villus(82f, FloorY, 2.8f);                                   // para esquivar
             Villus(91f, FloorY, 3.2f);
             EliteEnemy giardia = EliteAt(prefabs.Giardia, data.EliteGiardia, EliteKind.Giardia, 88f, FloorY, new Color(0.55f, 0.75f, 1f),
-                "¡ÉLITE: Giardia gigante! Se ANCLA con su disco adhesivo y se cura absorbiendo nutrientes: ahí tus cápsulas casi no le entran, ¡despégala de un golpe de cerca! Si se te pega, lo que te cura te cura la mitad.",
+                "¡Cuidado! Giardia se adhiere a las paredes intestinales mediante su disco ventral. ¡Acércate para desprenderla!",
                 77f, 97f);
             if (giardia != null)
             {
@@ -1851,7 +1851,7 @@ namespace HealingKnight.EditorTools
             Villus(188f, FloorY, 3.4f);
             Villus(198f, FloorY, 2.8f);
             EliteAt(prefabs.Rotavirus, data.EliteRotavirus, EliteKind.Rotavirus, 193f, FloorY, new Color(0.95f, 0.75f, 0.3f),
-                "¡ÉLITE: Rotavirus de tres capas! El rotavirus de verdad tiene TRES capas de proteína: cada una que le rompes cambia su forma de pelear. Cuidado al romper la última: suelta una ola de DIARREA.",
+                "¡Cuidado! Este rotavirus tiene TRES CAPAS de proteína y cada una pelea distinto. Al final suelta una ola de diarrea.",
                 174f, 204f);
 
             // ---------- 3) Tenia ----------
@@ -1973,7 +1973,7 @@ namespace HealingKnight.EditorTools
             Platform(68f, 2.6f, 2.6f);                                   // para esquivar el seudópodo
             Platform(78f, 3.2f, 2.6f);
             EliteEnemy amoeba = EliteAt(prefabs.Entamoeba, data.EliteEntamoeba, EliteKind.Entamoeba, 73f, FloorY, new Color(1f, 0.5f, 0.75f),
-                "¡ÉLITE: Amiba gigante! Cuando abre la BOCA se TRAGA tus cápsulas (fagocitosis) y te las escupe: espera a que la cierre o pégale de cerca. A media vida se DIVIDE en dos.",
+                "¡Cuidado! La amiba se TRAGA tus cápsulas cuando abre la boca. Espera a que la cierre... y a media vida se divide.",
                 62f, 84f);
             if (amoeba != null)
             {
@@ -2029,7 +2029,7 @@ namespace HealingKnight.EditorTools
             Probiotic(154.5f, top);
             Ambush(156f, top + 3f, prefabs.CDifficile, data.CDifficile, 2, 0.5f, 7f, new Vector2(0f, 2f), false);
             Ambush(162f, top + 3f, prefabs.Oxiuro, data.Oxiuro, 3, 0.5f, 7f, new Vector2(0f, 2f), false);
-            Tip(165f, "¡LIBÉRALAS!", "NODO: Cada bacteria buena que liberes debilita a la colonia de C. difficile que viene adelante. ¡Libera todas las que puedas!", top);
+            Tip(165f, "¡LIBÉRALAS!", "NODO: Una flora sana le deja poco espacio a C. difficile (resistencia a la colonización). Cada bacteria buena que liberes debilita a la colonia que viene adelante.", top);
             Platform(174f, top + 2.6f, 3f);
 
             // Minijefe: la colonia de C. difficile (arriba, en el transverso).
@@ -2038,8 +2038,8 @@ namespace HealingKnight.EditorTools
             Platform(200f, top + 2.6f, 2.6f);
             Platform(205f, top + 2.6f, 2.4f);
             CDifficileBoss colony = MiniBossAt<CDifficileBoss>("Minijefe_CDifficile", data.MiniCDifficile, 215f, top, 192f, 222f,
-                "¡La COLONIA de C. difficile! Se esconde tras sus PSEUDOMEMBRANAS (placas amarillas que detienen tus cápsulas): rómpelas. Antibiótico.",
-                "¡Colonia destruida! La flora buena vuelve a ocupar su lugar (por eso a veces se hace un trasplante de flora intestinal).");
+                "¡Colonia de C. difficile! Aprovecha cuando falta la flora buena. Sus placas amarillas detienen tus cápsulas: rómpelas. Antibiótico.",
+                "¡Colonia vencida! Una flora sana ayuda a que C. difficile no vuelva a instalarse.");
             SetupUtils.SetRef(colony, "sporePrefab", prefabs.CDifficile);
             SetupUtils.SetRef(colony, "sporeData", data.CDifficile);
 
@@ -2081,7 +2081,7 @@ namespace HealingKnight.EditorTools
             Platform(350f, 2.6f, 2.6f);
             Haustra(358f);
             EliteEnemy pinworm = EliteAt(prefabs.Oxiuro, data.EliteOxiuro, EliteKind.Oxiuro, 346f, FloorY, new Color(0.85f, 0.9f, 1f),
-                "¡ÉLITE: la hembra del oxiuro! Sale de NOCHE a poner filas de HUEVOS pegajosos (te frenan): rómpelos antes de que eclosionen.",
+                "¡Cuidado! La hembra del oxiuro sale de NOCHE a poner huevos pegajosos. ¡Rómpelos antes de que eclosionen!",
                 326f, 364f);
             if (pinworm != null)
             {
@@ -2945,11 +2945,11 @@ namespace HealingKnight.EditorTools
             Checkpoint(140f);
 
             // Muela del juicio: el élite S. mutans glotón.
-            Tip(141f, "CARIES", "Aquí el S. mutans se comió TODO el azúcar. Su ácido hace CARIES y su placa pegajosa no deja pasar nada... salvo el hilo dental.", FloorY, Signpost.Kind.Warning);
+            Tip(141f, "CARIES", "Aquí el S. mutans se comió TODO el azúcar. Su ácido hace CARIES. La placa todavía blanda sí se quita con hilo dental.", FloorY, Signpost.Kind.Warning);
             ToothStep(148f, 1.8f, 2f);
             ToothStep(166f, 2.4f, 2f);
             EliteAt(prefabs.SMutans, data.EliteSMutans, EliteKind.MutansGloton, 160f, FloorY, new Color(1f, 0.85f, 0.35f),
-                "¡ÉLITE: S. mutans glotón! Escupe ÁCIDO LÁCTICO que deja CARIES (charcos que queman). Su PLACA pegajosa hace que todo rebote: ¡arráncasela con el HILO DENTAL ({herramienta}) del gancho que tiene encima!",
+                "¡Cuidado! Su PLACA pegajosa hace rebotar todo. Arráncala con el HILO DENTAL ({herramienta}) y ataca antes de que vuelva a crecer.",
                 142f, 172f, 1.5f);
 
             // La lengua: un piso que se ondula sobre un charco de saliva (y ganchos por si te caes).
@@ -2960,12 +2960,12 @@ namespace HealingKnight.EditorTools
             Checkpoint(200f);
 
             // Dorso de la lengua: el minijefe Candida (algodoncillo). La saliva ayuda.
-            Tip(201f, "ALGODONCILLO", "Placas BLANCAS en la lengua: es un HONGO, la Candida. Ojo: el antibiótico no sirve contra los hongos.", FloorY, Signpost.Kind.Warning);
+            Tip(201f, "ALGODONCILLO", "Placas BLANCAS en la lengua: es un HONGO, la Candida. El antibiótico no sirve contra los hongos; la saliva ayuda a mantener el equilibrio.", FloorY, Signpost.Kind.Warning);
             Saliva(204f, 232f, 9f);
             ToothStep(211f, 1.8f, 2f);
             CandidaBoss candida = MiniBossAt<CandidaBoss>("Minijefe_Candida", data.MiniCandida, 224f, FloorY, 204f, 232f,
-                "¡CANDIDA ALBICANS! Arráncale los PARCHES blancos con el HILO DENTAL ({herramienta}): mientras los tenga, le entra poco. Rompe sus HIFAS a balazos. La SALIVA la daña. ¡El antibiótico NO!",
-                "¡La Candida se secó! Las bacterias buenas de la boca vuelven a tenerla a raya.");
+                "¡Candida, un HONGO! Arráncale los parches con el HILO DENTAL ({herramienta}) y rompe sus hifas. El antibiótico NO sirve contra hongos.",
+                "¡Candida bajo control! La flora de la boca vuelve a ponerle límite.");
             SetupUtils.SetRef(candida, "antibiotic", data.Antibiotico);
 
             // Encías inflamadas (gingivitis): un hueco largo que se cruza SOLO con el hilo, de diente en diente, con un

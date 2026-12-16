@@ -15,29 +15,38 @@ namespace HealingKnight.Gameplay.Enemies
     ///    juego es una burbuja turquesa: mientras la tiene, tus cápsulas le hacen muy poco. Se rompe con una BOMBA,
     ///    con muchas cápsulas seguidas o si la llevas a un CHORRO DE ÁCIDO de la arena (tres glándulas que escupen
     ///    a ritmo: brillan antes). Sin burbuja queda mareada y le entra todo un rato.
+    ///  - La burbuja muestra GRIETAS según la protección que le queda (no según su vida) y siempre se rompe con la misma
+    ///    secuencia (aro que estalla y pedazos), la rompa una bomba, los disparos o un chorro.
     ///  - LATIGAZO con el flagelo (avisa con una línea), se ENTIERRA en el moco y sale debajo de ti (el piso se
     ///    abulta), y suelta CRÍAS.
-    ///  - FASE 2 (media vida): muerde la pared y abre ÚLCERAS (charcos que queman) y todo va más rápido.
+    ///  - FASE 2 (media vida): transición (tiembla y no le entra nada), PIERDE la burbuja para siempre y abre ÚLCERAS
+    ///    en puntos fijos del piso (avisan antes, nunca se activan debajo de ti y siempre dejan piso seguro: las
+    ///    plataformas quedan encima de dos de ellas). Ataca más: latigazo doble, se entierra más rápido y los chorros
+    ///    van más seguido.
     /// </summary>
     public class HPyloriMotherBoss : MiniBossBase
     {
         [SerializeField] private EnemyHealth minionPrefab;
         [SerializeField] private EnemyData minionData;
 
-        private enum Act { Move, WhipAim, Whip, Sink, Travel, Rise, Spawn, Ulcer }
+        private enum Act { Move, WhipAim, Whip, Sink, Travel, Rise, Spawn }
 
         private Act act = Act.Move;
         private float actTime, nextAct = 2f;
         private int cycle;
         private float cloud = 100f, exposed, cloudRegrow;
-        private bool CloudUp => cloud > 0f && exposed <= 0f;
+        private bool cloudGone;          // fase 2: la perdió para siempre
+        private float transition;        // transición a la fase 2
+        private bool secondSweep;        // fase 2: el latigazo es doble
+        private bool CloudUp => !cloudGone && cloud > 0f && exposed <= 0f;
+        private static readonly float[] UlcerSpots = { 0.1f, 0.36f, 0.64f, 0.9f };   // fracción de la arena (lejos de los chorros)
         private Vector2 whipDir;
         private float whipAngle;
         private float travelX;
         private bool hidden;   // enterrada en el moco
 
         private SpriteRenderer body, bodyLine, cloudGlow, cloudRing, whipLine;
-        private Transform flagella, dizzy, bulge;
+        private Transform flagella, dizzy, bulge, cracksSmall, cracksBig;
         private readonly List<Transform> tails = new List<Transform>();
         private readonly List<Jet> jets = new List<Jet>();
 
@@ -54,6 +63,9 @@ namespace HealingKnight.Gameplay.Enemies
             Color line = new Color(0.08f, 0.2f, 0.15f);
             cloudGlow = CodeSprites.Add(art, CodeSprites.Glow, new Color(CloudColor.r, CloudColor.g, CloudColor.b, 0.45f), 2, new Vector2(0f, 1.3f), new Vector2(6.2f, 5.2f), "Microambiente");
             cloudRing = CodeSprites.Add(art, CodeSprites.Ring, new Color(CloudColor.r, CloudColor.g, CloudColor.b, 0.8f), 3, new Vector2(0f, 1.3f), new Vector2(4.6f, 3.8f), "Burbuja");
+
+            cracksSmall = Cracks("GrietasChicas", new[] { 20f, 140f, 260f }, 0.5f);
+            cracksBig = Cracks("GrietasGrandes", new[] { 60f, 100f, 190f, 230f, 310f }, 0.85f);
 
             flagella = new GameObject("Flagelos").transform;
             flagella.SetParent(art, false);
@@ -112,21 +124,52 @@ namespace HealingKnight.Gameplay.Enemies
             art.localScale = Vector3.zero;   // sale del moco en la presentación
         }
 
+        /// <summary>Grietas dibujadas sobre la burbuja (rayitas en zigzag en su orilla).</summary>
+        private Transform Cracks(string name, float[] angles, float length)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(art, false);
+            root.localPosition = new Vector3(0f, 1.3f, 0f);
+            Color c = new Color(0.1f, 0.4f, 0.45f, 0.95f);
+            foreach (float a in angles)
+            {
+                float rad = a * Mathf.Deg2Rad;
+                Vector2 edge = new Vector2(Mathf.Cos(rad) * 2.25f, Mathf.Sin(rad) * 1.85f);
+                Vector2 inward = -edge.normalized;
+                for (int k = 0; k < 2; k++)
+                {
+                    Vector2 p = edge + inward * (k * length * 0.5f + length * 0.25f);
+                    SpriteRenderer seg = CodeSprites.Add(root, CodeSprites.Square, c, 4, p, new Vector2(length * 0.55f, 0.07f), "Grieta");
+                    seg.transform.localRotation = Quaternion.Euler(0f, 0f, a + 90f + (k == 0 ? 25f : -25f));
+                }
+            }
+            root.gameObject.SetActive(false);
+            return root;
+        }
+
         private void OnHit(DamageInfo info, HitResult result)
         {
             if (!CloudUp || info.sourceTeam != Core.Combat.Team.Player) return;
             cloud -= info.fromBomb ? 999f : info.amount * 1.6f;
-            if (cloud <= 0f) BreakCloud(info.fromBomb ? "¡La BOMBA rompió su burbuja de amoniaco!" : "¡Tantas cápsulas rompieron su burbuja!");
+            if (cloud <= 0f) BreakCloud(info.fromBomb ? "¡La bomba rompió su burbuja!" : "¡Rompiste su burbuja a disparos!");
         }
 
         private void BreakCloud(string why)
         {
             cloud = 0f;
             exposed = 6f;
-            ParticleFX.Play(ParticleFX.Kind.Burst, transform.position + Vector3.up * 1.3f, CloudColor, 22);
-            Sfx.EffectAt("Placa_Rompe", transform.position, 0.8f);
+            PopBubble();
             SpeedBanner.Show("¡SIN PROTECCIÓN!", CloudColor, 1f);
-            GameplayEvents.RaiseMessage(why + " Sin su microambiente, el ácido y tus cápsulas sí le hacen daño. ¡Ahora!");
+            GameplayEvents.RaiseMessage(why + " ¡Ataca ahora!");
+        }
+
+        /// <summary>La MISMA ruptura para todas las causas: el aro se infla y estalla en pedazos.</summary>
+        private void PopBubble()
+        {
+            Vector2 c = (Vector2)transform.position + Vector2.up * 1.3f;
+            BubblePop.Spawn(c, CloudColor);
+            ParticleFX.Play(ParticleFX.Kind.Burst, c, CloudColor, 22);
+            Sfx.EffectAt("Placa_Rompe", c, 0.8f);
         }
 
         // ---------------------------------------------------------------- presentación y reinicio
@@ -155,6 +198,7 @@ namespace HealingKnight.Gameplay.Enemies
             jets.Clear();
             if (bulge != null) Destroy(bulge.gameObject);
             cloud = 100f; exposed = 0f;
+            cloudGone = false; transition = 0f; secondSweep = false;
             act = Act.Move; actTime = 0f; cycle = 0;
             art.localScale = Vector3.zero;
             SetVisible(true);
@@ -162,7 +206,30 @@ namespace HealingKnight.Gameplay.Enemies
 
         protected override void OnPhaseChanged(int newPhase)
         {
-            GameplayEvents.RaiseMessage("¡Se enojó! Ahora muerde la pared y abre ÚLCERAS: así daña la H. pylori el estómago de verdad (gastritis y úlceras).");
+            if (newPhase != 2) return;
+            // Corta lo que estuviera haciendo y vuelve a la superficie.
+            if (bulge != null) Destroy(bulge.gameObject);
+            SetVisible(true);
+            art.localScale = new Vector3(Mathf.Sign(art.localScale.x == 0f ? 1f : art.localScale.x), 1f, 1f);
+            act = Act.Move; actTime = 0f; secondSweep = false;
+            // Pierde su burbuja PARA SIEMPRE (misma ruptura de siempre).
+            if (!cloudGone && (cloud > 0f || exposed > 0f)) PopBubble();
+            cloudGone = true;
+            exposed = 0f;
+            transition = 1.6f;
+            health.Invulnerable = true;
+            foreach (Jet j in jets) if (j != null) j.SetFast();
+            // Úlceras en puntos fijos, nunca debajo del jugador.
+            int made = 0;
+            foreach (float f in UlcerSpots)
+            {
+                float x = arenaFrom + (arenaTo - arenaFrom) * f;
+                if (PlayerAlive && Mathf.Abs(player.Position.x - x) < 2.6f) continue;
+                if (made >= 3) break;
+                Own(UlcerZone.Create(new Vector2(x, floorY), 2.6f).gameObject);
+                made++;
+            }
+            GameplayEvents.RaiseMessage("¡Perdió su burbuja y abre ÚLCERAS en el piso (así daña el estómago)! Cuida dónde pisas: arriba de las plataformas estás a salvo.");
         }
 
         protected override void OnDestroy()
@@ -183,12 +250,15 @@ namespace HealingKnight.Gameplay.Enemies
 
         protected override void Animate(float dt)
         {
+            if (transition > 0f && art != null)
+                art.localPosition = new Vector3(Random.Range(-0.08f, 0.08f), Random.Range(-0.05f, 0.05f), 0f);
+            else if (art != null) art.localPosition = Vector3.zero;
             for (int i = 0; i < tails.Count; i++)
                 tails[i].localRotation = Quaternion.Euler(0f, 0f, -30f + i * 20f + Mathf.Sin(age * 9f + i) * 12f);
             if (exposed > 0f)
             {
                 exposed -= dt;
-                if (exposed <= 0f) { cloud = 100f; GameplayEvents.RaiseMessage("Volvió a armar su burbuja de amoniaco."); }
+                if (exposed <= 0f && !cloudGone) { cloud = 100f; GameplayEvents.RaiseMessage("Volvió a armar su burbuja."); }
             }
             bool up = CloudUp && !hidden;
             if (cloudGlow != null) cloudGlow.enabled = up;
@@ -197,7 +267,13 @@ namespace HealingKnight.Gameplay.Enemies
                 cloudRing.enabled = up;
                 float k = Mathf.Clamp01(cloud / 100f);
                 cloudRing.color = new Color(CloudColor.r, CloudColor.g, CloudColor.b, 0.25f + 0.6f * k);
+                // Muy dañada: tiembla (inestable).
+                float wobble = up && cloud < 34f ? 1f + Mathf.Sin(age * 28f) * 0.04f : 1f;
+                cloudRing.transform.localScale = new Vector3(4.6f * wobble, 3.8f / wobble, 1f);
             }
+            // Grietas según la PROTECCIÓN que le queda (no según su vida).
+            if (cracksSmall != null) cracksSmall.gameObject.SetActive(up && cloud < 67f);
+            if (cracksBig != null) cracksBig.gameObject.SetActive(up && cloud < 34f);
             if (dizzy != null)
             {
                 dizzy.gameObject.SetActive(exposed > 0f && stage == Stage.Fight && !hidden);
@@ -208,6 +284,17 @@ namespace HealingKnight.Gameplay.Enemies
 
         protected override void Fight(float dt)
         {
+            if (transition > 0f)
+            {
+                transition -= dt;
+                if (transition <= 0f)
+                {
+                    health.Invulnerable = false;
+                    nextAct = 0.8f;
+                    SpeedBanner.Show("¡SIN BURBUJA!", Acid, 0.9f);
+                }
+                return;
+            }
             actTime += dt;
             float speed = phase == 2 ? 1.35f : 1f;
             ContactDamage((Vector2)transform.position + Vector2.up * 1.3f, 1.4f, 10f);
@@ -245,7 +332,19 @@ namespace HealingKnight.Gameplay.Enemies
                     Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                     PlaceWhipLine(c, d, 6f, new Color(0.7f, 1f, 0.8f, 0.9f));
                     if (PlayerAlive && SegmentDistance(player.Position + Vector2.up * 0.8f, c, c + d * 6f) < 0.6f) HurtPlayer(player.Position + Vector2.up * 0.8f, 0.5f, 12f, 6f);
-                    if (actTime >= 0.35f) EndAct(1.6f);
+                    if (actTime >= 0.35f)
+                    {
+                        if (phase == 2 && !secondSweep)
+                        {
+                            // Fase 2: segundo latigazo con un aviso más corto.
+                            secondSweep = true;
+                            act = Act.WhipAim;
+                            actTime = 0.3f;
+                            break;
+                        }
+                        secondSweep = false;
+                        EndAct(phase == 2 ? 1.2f : 1.6f);
+                    }
                     break;
                 }
                 case Act.Sink:
@@ -298,18 +397,6 @@ namespace HealingKnight.Gameplay.Enemies
                         EndAct(1.4f);
                     }
                     break;
-                case Act.Ulcer:
-                    if (actTime >= 0.6f)
-                    {
-                        for (int i = 0; i < 2; i++)
-                        {
-                            float x = ClampArena(player.Position.x + (i == 0 ? 0f : Random.Range(-3f, 3f)), 1.5f);
-                            Own(FirePatch.Spawn(new Vector2(x, floorY), 2.4f, 6f, 8f, Acid).gameObject);
-                        }
-                        Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.6f);
-                        EndAct(1.4f);
-                    }
-                    break;
             }
         }
 
@@ -317,12 +404,10 @@ namespace HealingKnight.Gameplay.Enemies
         {
             cycle++;
             actTime = 0f;
-            int pick = cycle % (phase == 2 ? 4 : 3);
+            int pick = cycle % 3;
             if (pick == 0) { act = Act.WhipAim; return; }
             if (pick == 1) { act = Act.Sink; Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.5f); return; }
-            if (pick == 2) { act = Act.Spawn; return; }
-            act = Act.Ulcer;
-            SpeedBanner.Show("¡ÚLCERA!", Acid, 0.8f);
+            act = Act.Spawn;
         }
 
         private void EndAct(float wait)
@@ -375,17 +460,122 @@ namespace HealingKnight.Gameplay.Enemies
                 if (PlayerAlive && Mathf.Abs(player.Position.x - j.X) < 0.75f && player.Position.y < floorY + 5f)
                     HurtPlayer(player.Position + Vector2.up * 0.8f, 0.6f, 9f, 4f, false);
                 if (CloudUp && act != Act.Travel && Mathf.Abs(transform.position.x - j.X) < 1.6f)
-                    BreakCloud("¡La llevaste al CHORRO DE ÁCIDO y se le deshizo la burbuja!");
+                    BreakCloud("¡El chorro de ácido deshizo su burbuja!");
+            }
+        }
+
+        /// <summary>Ruptura de la burbuja: el aro se infla y se desvanece, y salen pedazos que caen.</summary>
+        private class BubblePop : MonoBehaviour
+        {
+            private SpriteRenderer ring;
+            private readonly List<Transform> shards = new List<Transform>();
+            private readonly List<Vector2> velocity = new List<Vector2>();
+            private float t;
+            private Color color;
+
+            public static void Spawn(Vector2 at, Color color)
+            {
+                var go = new GameObject("BurbujaRota");
+                go.transform.position = at;
+                BubblePop p = go.AddComponent<BubblePop>();
+                p.color = color;
+                p.ring = CodeSprites.Add(go.transform, CodeSprites.Ring, color, 40, Vector2.zero, new Vector2(4.6f, 3.8f), "Aro");
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = i / 9f * Mathf.PI * 2f;
+                    SpriteRenderer s = CodeSprites.Add(go.transform, CodeSprites.Square, color, 41,
+                        new Vector2(Mathf.Cos(a) * 2.2f, Mathf.Sin(a) * 1.8f), new Vector2(0.5f, 0.12f), "Pedazo");
+                    s.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg + 90f);
+                    p.shards.Add(s.transform);
+                    p.velocity.Add(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(3f, 5f));
+                }
+            }
+
+            private void Update()
+            {
+                float dt = Time.deltaTime;
+                t += dt;
+                float k = Mathf.Clamp01(t / 0.6f);
+                ring.transform.localScale = new Vector3(4.6f, 3.8f, 1f) * (1f + k * 0.6f);
+                ring.color = new Color(color.r, color.g, color.b, 1f - k);
+                for (int i = 0; i < shards.Count; i++)
+                {
+                    velocity[i] += Vector2.down * 9f * dt;
+                    shards[i].localPosition += (Vector3)(velocity[i] * dt);
+                    shards[i].Rotate(0f, 0f, 400f * dt);
+                    SpriteRenderer s = shards[i].GetComponent<SpriteRenderer>();
+                    s.color = new Color(color.r, color.g, color.b, 1f - k);
+                }
+                if (t >= 0.6f) Destroy(gameObject);
+            }
+        }
+
+        /// <summary>
+        /// ÚLCERA de la fase 2: un cráter en un punto fijo del piso. Primero avisa (borde que parpadea, sin daño); si
+        /// estás parado encima cuando termina el aviso, espera a que te quites. Activa, quema mientras la pisas.
+        /// </summary>
+        private class UlcerZone : MonoBehaviour
+        {
+            private float width, warn = 1.6f, tick;
+            private bool active;
+            private SpriteRenderer edge, crater, glow;
+
+            public static UlcerZone Create(Vector2 at, float width)
+            {
+                var go = new GameObject("Ulcera");
+                go.transform.position = at;
+                UlcerZone u = go.AddComponent<UlcerZone>();
+                u.width = width;
+                u.edge = CodeSprites.Add(go.transform, CodeSprites.Circle, new Color(0.9f, 0.2f, 0.2f, 0f), 7, new Vector2(0f, 0.05f), new Vector2(width + 0.3f, 0.6f), "Borde");
+                u.crater = CodeSprites.Add(go.transform, CodeSprites.Circle, new Color(0.35f, 0.04f, 0.06f, 0f), 8, new Vector2(0f, 0.05f), new Vector2(width, 0.45f), "Crater");
+                u.glow = CodeSprites.Add(go.transform, CodeSprites.Glow, new Color(Acid.r, Acid.g, Acid.b, 0f), 9, new Vector2(0f, 0.35f), new Vector2(width * 1.2f, 1f), "Acido");
+                return u;
+            }
+
+            private bool PlayerInside(out Player.PlayerController p)
+            {
+                p = Player.PlayerController.Current;
+                if (p == null || !p.Health.IsAlive) return false;
+                Vector2 d = p.Position - (Vector2)transform.position;
+                return Mathf.Abs(d.x) < width * 0.5f - 0.15f && d.y < 0.5f && d.y > -0.5f;
+            }
+
+            private void Update()
+            {
+                float dt = Time.deltaTime;
+                if (!active)
+                {
+                    warn -= dt;
+                    edge.color = new Color(0.9f, 0.2f, 0.2f, 0.3f + Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.6f);
+                    if (warn > 0f || PlayerInside(out _)) return;   // nunca se activa debajo de ti
+                    active = true;
+                    crater.color = new Color(0.35f, 0.04f, 0.06f, 0.95f);
+                    edge.color = new Color(0.9f, 0.25f, 0.25f, 0.9f);
+                    ParticleFX.Play(ParticleFX.Kind.Burst, transform.position, new Color(0.8f, 0.2f, 0.2f), 10);
+                    return;
+                }
+                glow.color = new Color(Acid.r, Acid.g, Acid.b, 0.35f + Mathf.Sin(Time.time * 6f) * 0.12f);
+                if (Random.value < 0.15f) ParticleFX.Play(ParticleFX.Kind.Sparkle, (Vector2)transform.position + new Vector2(Random.Range(-width * 0.4f, width * 0.4f), 0.2f), Acid, 1);
+                tick -= dt;
+                if (tick > 0f || !PlayerInside(out Player.PlayerController player)) return;
+                tick = 0.8f;
+                DamageInfo info = DamageInfo.Create(8f, DamageKind.Environment, Core.Combat.Team.Enemy, transform.position);
+                info.blockable = false;
+                info.knockback = 3f;
+                player.Health.ApplyDamage(info);
             }
         }
 
         /// <summary>Glándula del estómago que escupe un chorro de ácido a ritmo (brilla antes de disparar).</summary>
         private class Jet : MonoBehaviour
         {
-            private float height, timer, cycleTime = 4.8f;
+            private float height, timer, cycleTime = 4.8f, warnAt = 2.4f, fireAt = 3.4f;
             private SpriteRenderer column, glow, mouth;
             public bool Firing { get; private set; }
             public float X => transform.position.x;
+
+            /// <summary>Fase 2: mismo aviso de 1 s, pero menos descanso entre chorros.</summary>
+            public void SetFast() { cycleTime = 3.8f; warnAt = 1.4f; fireAt = 2.4f; }
 
             public static Jet Create(Vector2 at, float height, float phase)
             {
@@ -406,8 +596,8 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 timer += Time.deltaTime;
                 float t = timer % cycleTime;
-                bool warn = t > 2.4f && t < 3.4f;
-                Firing = t >= 3.4f && t < 4.8f;
+                bool warn = t > warnAt && t < fireAt;
+                Firing = t >= fireAt && t < cycleTime;
                 glow.color = new Color(Acid.r, Acid.g, Acid.b, warn ? 0.3f + Mathf.Abs(Mathf.Sin(timer * 16f)) * 0.5f : Firing ? 0.6f : 0f);
                 column.enabled = Firing;
                 if (Firing)
