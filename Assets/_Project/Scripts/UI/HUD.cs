@@ -26,6 +26,7 @@ namespace HealingKnight.UI
         private NodoBubble nodo;
         private PlayerPanel panel;
         private BossBar bossBar;
+        private SecretUnlockCard secretCard;
         private TextMeshProUGUI goText;
         private TextMeshProUGUI levelText;
         private TextMeshProUGUI controlsText;
@@ -169,6 +170,9 @@ namespace HealingKnight.UI
             bossBar = BossBar.Create(root);
             bossRoot = bossBar.gameObject;
 
+            // "¡NUEVO NIVEL SECRETO DESBLOQUEADO!" con la imagen del mundo (se escucha solo a GameplayEvents).
+            secretCard = SecretUnlockCard.Create(root);
+
             // Controles (abajo, desaparece solo)
             controlsText = CartoonUI.Text(root, PlayerControls.HelpLine(), 24f, new Color(1f, 1f, 1f, 0.85f), false, TextAlignmentOptions.Center, 0.15f);
             controlsText.enableAutoSizing = true;
@@ -185,6 +189,7 @@ namespace HealingKnight.UI
                 controlsText.gameObject.SetActive(false);
                 playerPanel.localScale = Vector3.one * .83f;
                 bossBar.Root.localScale = Vector3.one * .65f;
+                secretCard.SetBaseScale(.82f);
                 nodo.transform.localScale = Vector3.one * .82f;
                 MobilePad.Create(root);
             }

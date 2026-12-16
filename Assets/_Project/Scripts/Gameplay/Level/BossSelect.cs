@@ -30,6 +30,9 @@ namespace HealingKnight.Gameplay.Level
         private static readonly Entry[] Bosses =
         {
             new Entry("Digestivo", "Sarro", "Digestivo_Boca", "Jefe_Sarro"),
+            new Entry("Digestivo", "Minijefe: Candida", "Digestivo_Boca", "Jefe_Candida", "MiniBoss"),
+            new Entry("Digestivo", "Minijefe: H. pylori madre", "Digestivo_Estomago", "Jefe_HPyloriMadre", "MiniBoss"),
+            new Entry("Digestivo", "Minijefe: colonia C. difficile", "Digestivo_IntestinoGrueso", "Jefe_CDifficile", "MiniBoss"),
             new Entry("Digestivo", "Bezoar", "Digestivo_Estomago", "Jefe_Bezoar"),
             new Entry("Digestivo", "Tenia", "Digestivo_IntestinoDelgado", "Jefe_Tenia"),
             new Entry("Digestivo", "Lombriz", "Digestivo_IntestinoGrueso", "Jefe_Lombriz"),
@@ -145,6 +148,18 @@ namespace HealingKnight.Gameplay.Level
             {
                 PolioBoss polio = FindAnyObjectByType<PolioBoss>();
                 if (polio != null) { level.DebugJumpTo(polio.ArenaStartX - 3f, polio.FloorY); yield break; }
+            }
+
+            // Minijefes (MiniBossBase): justo antes de su arena.
+            if (e.component == "MiniBoss")
+            {
+                foreach (MiniBossBase mini in FindObjectsByType<MiniBossBase>(FindObjectsSortMode.None))
+                {
+                    EnemyHealth h = mini.GetComponent<EnemyHealth>();
+                    if (h == null || h.Data == null || h.Data.name != e.data) continue;
+                    level.DebugJumpTo(mini.ArenaFrom - 2.5f, mini.Floor);
+                    yield break;
+                }
             }
 
             // 1) Jefe dentro de una arena: justo antes de que empiece.

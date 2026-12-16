@@ -79,7 +79,7 @@ namespace HealingKnight.Gameplay.Hazards
                 Vector2 ep = e.transform.position;
                 if (Mathf.Abs(ep.x - x) > 1.2f || ep.y > transform.position.y + 3.5f) continue;
                 hit.Add(e);
-                if (e.Data != null && (e.Data.threat == Core.Combat.ThreatType.Bacteria))
+                if (e.Data != null && (e.Data.threat == Core.Combat.ThreatType.Bacteria || e.Data.threat == Core.Combat.ThreatType.Hongo))
                 {
                     DamageInfo info = DamageInfo.Create(enemyDamage, DamageKind.Environment, Team.Neutral, new Vector2(x, ep.y));
                     e.ApplyDamage(info);

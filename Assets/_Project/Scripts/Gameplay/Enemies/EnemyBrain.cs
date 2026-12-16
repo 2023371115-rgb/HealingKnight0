@@ -92,6 +92,9 @@ namespace HealingKnight.Gameplay.Enemies
 
         public EnemyData Data => data;
 
+        /// <summary>¿Está pegada al jugador? (Giardia, anisakis: Latcher).</summary>
+        public bool IsLatched => latchedTo != null;
+
         /// <summary>Pose para el dibujo (EnemyPoseArt): quieto, moviéndose, atacando, lastimado o muerto.</summary>
         public enum Pose { Idle, Move, Attack, Hurt, Dead }
 

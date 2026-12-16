@@ -37,6 +37,12 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>Filtro opcional: si devuelve false, el golpe se ignora (la Tenia lo usa para no recibir el mismo golpe dos veces).</summary>
         public Func<DamageInfo, bool> Accepts { get; set; }
 
+        /// <summary>
+        /// Si devuelve true, el golpe se lo TRAGA: no hace daño y la cápsula desaparece (no rebota). Lo usa la amiba
+        /// élite con la "boca" abierta (fagocitosis). Avisa con Hit (resultado Blocked).
+        /// </summary>
+        public Func<DamageInfo, bool> Swallows { get; set; }
+
         /// <summary>Encerrado (espora, granuloma): todo rebota en gris como si fuera ineficaz.</summary>
         public bool Shelled { get; set; }
 
@@ -137,6 +143,12 @@ namespace HealingKnight.Gameplay.Enemies
                 return HitResult.Ignored;
             }
             if (Accepts != null && !Accepts(info)) return HitResult.Ignored;
+            if (Swallows != null && Swallows(info))
+            {
+                var swallowed = new HitResult { outcome = HitOutcome.Blocked, effectiveness = Effectiveness.Ineffective };
+                Hit?.Invoke(info, swallowed);
+                return swallowed;
+            }
 
             Effectiveness effectiveness = Effectiveness.Effective;
             float amount = info.amount;

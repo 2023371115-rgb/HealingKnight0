@@ -63,6 +63,7 @@ namespace HealingKnight.EditorTools
 
         public void Run()
         {
+            AssignLevelPreviews();
             CreateIfMissing(MainMenuPath, () => BuildMenuScene<MainMenuScreen>("MainMenu", new Color(0.35f, 0.08f, 0.14f)));
             CreateIfMissing(BodyMapPath, () => BuildMenuScene<BodyMapScreen>("BodyMap", new Color(0.12f, 0.06f, 0.1f)));
             CreateIfMissing(EstomagoPath, BuildEstomago);
@@ -170,6 +171,9 @@ namespace HealingKnight.EditorTools
                     CollectEnemies(mb, enemies, seen, 0);
 
                 var needed = new HashSet<HealingKnight.Core.Combat.MedicationData>();
+                // Élites con contra especial (el antihistamínico calma la alergia del anisakis): que lo traigas.
+                foreach (EliteEnemy elite in Object.FindObjectsByType<EliteEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (elite.Counter != null && pool.Contains(elite.Counter)) needed.Add(elite.Counter);
                 foreach (EnemyData e in enemies)
                 {
                     var effective = new List<HealingKnight.Core.Combat.MedicationData>();
@@ -316,18 +320,7 @@ namespace HealingKnight.EditorTools
                     foreach (LevelData level in system.levels)
                     {
                         if (level == null) continue;
-                        // "digestivo_estomago" -> Fondo_Estomago; "circulatorio_arterias_venas" -> Fondo_ArteriasVenas
-                        // (o Fondo_Arterias_venas). Arterias y venas no usa la pintura en el nivel (el vuelo tiene su
-                        // fondo de sangre animado), solo en su botón del mapa.
-                        string key = level.id.Substring(level.id.IndexOf('_') + 1);
-                        Sprite sp = key.Length > 0 ? LoadBackdrop("Fondo_" + char.ToUpper(key[0]) + key.Substring(1)) : null;
-                        if (sp == null && key.Contains("_"))
-                        {
-                            string pascal = "";
-                            foreach (string part in key.Split('_'))
-                                if (part.Length > 0) pascal += char.ToUpper(part[0]) + part.Substring(1);
-                            sp = LoadBackdrop("Fondo_" + pascal);
-                        }
+                        Sprite sp = LevelBackdrop(level);
                         if (sp == null) continue;
                         ids.Add(level.id);
                         art.Add(sp);
@@ -339,6 +332,47 @@ namespace HealingKnight.EditorTools
                 for (int i = 0; i < ids.Count; i++) idsProp.GetArrayElementAtIndex(i).stringValue = ids[i];
                 so.ApplyModifiedPropertiesWithoutUndo();
                 SetupUtils.SetRefArray(screen, "levelArt", art.ToArray());
+            }
+        }
+
+        /// <summary>
+        /// La pintura de fondo de un nivel: "digestivo_estomago" -> Fondo_Estomago; "circulatorio_arterias_venas" ->
+        /// Fondo_ArteriasVenas (o Fondo_Arterias_venas). Arterias y venas no usa la pintura en el nivel (el vuelo tiene
+        /// su fondo de sangre animado), solo en su botón del mapa y en avisos.
+        /// </summary>
+        private static Sprite LevelBackdrop(LevelData level)
+        {
+            if (level == null || string.IsNullOrEmpty(level.id)) return null;
+            string key = level.id.Substring(level.id.IndexOf('_') + 1);
+            Sprite sp = key.Length > 0 ? LoadBackdrop("Fondo_" + char.ToUpper(key[0]) + key.Substring(1)) : null;
+            if (sp == null && key.Contains("_"))
+            {
+                string pascal = "";
+                foreach (string part in key.Split('_'))
+                    if (part.Length > 0) pascal += char.ToUpper(part[0]) + part.Substring(1);
+                sp = LoadBackdrop("Fondo_" + pascal);
+            }
+            return sp;
+        }
+
+        /// <summary>
+        /// Pone la imagen de cada nivel (su fondo pintado) en LevelData.preview: la usa la tarjeta
+        /// "¡NUEVO NIVEL SECRETO DESBLOQUEADO!". Corre siempre (también con escenas que ya existían).
+        /// </summary>
+        private void AssignLevelPreviews()
+        {
+            if (data.Catalog == null) return;
+            foreach (SystemData system in data.Catalog.systems)
+            {
+                if (system == null) continue;
+                foreach (LevelData level in system.levels)
+                {
+                    if (level == null || level.preview != null) continue;
+                    Sprite sp = LevelBackdrop(level);
+                    if (sp == null) continue;
+                    level.preview = sp;
+                    EditorUtility.SetDirty(level);
+                }
             }
         }
 
@@ -1493,6 +1527,8 @@ namespace HealingKnight.EditorTools
         {
             var tooth = (GameObject)PrefabUtility.InstantiatePrefab(prefabs.Tooth.gameObject);
             tooth.transform.position = new Vector3(x, groundY + 1.1f, 0f);
+            // Ya no te lleva a la Boca: la desbloquea en el mapa (SecretTooth).
+            SetupUtils.SetString(tooth.GetComponent<SecretTooth>(), "firstMessage", "¡ME ENCONTRASTE! Ya puedes visitar la BOCA desde el mapa... ¡ahí vivo yo!");
         }
 
         private void Secret(float x, float groundY)
@@ -1503,7 +1539,10 @@ namespace HealingKnight.EditorTools
 
         private void BuildEstomago()
         {
-            BuildLevelBase(200f, new LevelStyle
+            // Ampliado (dic 2026): de 200 a 388 u, con más aire entre zonas, rutas por arriba y tres encuentros nuevos
+            // (figuras básicas): el élite B. cereus en el fondo del estómago, la H. pylori MADRE como minijefe de la
+            // colonia y el élite anisakis en la barra de sushi. Ver EliteEnemy y HPyloriMotherBoss.
+            BuildLevelBase(388f, new LevelStyle
             {
                 // Estómago: tejido carmesí, plataformas de carne rosada que escurren ácido verde brillante.
                 background = new Color(0.1f, 0.02f, 0.04f),
@@ -1519,14 +1558,16 @@ namespace HealingKnight.EditorTools
                 {
                     new Vector2(21f, 15f),    // 2) lago A: comida que rebota, rueda y se hunde + chorros
                     new Vector2(39f, 12f),    //    lago B: con omeprazol se cruza caminando por el fondo
-                    new Vector2(57f, 10f),    // 3) lago de la arena de la colonia (ureasa = burbuja segura)
-                    new Vector2(72f, 12f),    // 4) lago de las burbujas de gas
-                    new Vector2(126f, 14f),   // 6) lago de las hamburguesas (al bajar de los pliegues)
-                    new Vector2(152f, 2.5f),  // 7) charcos de la huida (se brincan)
-                    new Vector2(158f, 2.5f)
+                    new Vector2(60f, 11f),    // 2b) lago del fondo (ruta de abajo; la de arriba va por plataformas)
+                    new Vector2(154f, 12f),   // 4) lago de las burbujas de gas
+                    new Vector2(232f, 8f),    // 5b) antro: lago de la ruta de abajo
+                    new Vector2(282.5f, 14f), // 6) lago de las hamburguesas (al bajar de los pliegues)
+                    new Vector2(318f, 2.5f),  // 7) charcos de la huida (se brincan)
+                    new Vector2(329.5f, 2.5f),
+                    new Vector2(339f, 2.5f)
                 },
-                // 5) Alberca de marea de 86 a 106, siempre con ácido; sube hasta 1.5 sobre el piso.
-                tidePool = new Vector4(86f, 20f, 1.2f, 1.5f),
+                // 5) Alberca de marea de 208 a 228, siempre con ácido; sube hasta 1.5 sobre el piso.
+                tidePool = new Vector4(208f, 20f, 1.2f, 1.5f),
                 detail = new Color(0.15f, 0.55f, 0.6f, 0.7f),
                 pitLiquid = new Color(0.5f, 1f, 0.15f, 1f),
                 drip = new Color(0.55f, 1f, 0.2f, 0.9f),
@@ -1535,14 +1576,18 @@ namespace HealingKnight.EditorTools
 
             // Recorrido (cada parte agrega algo nuevo):
             //  1) Entrada seca (tutorial).
-            //  2) Lagos con comida que rebota/rueda/se hunde, chorros de ácido y omeprazol.
-            //  3) Arena de la colonia madre y la H. pylori con ureasa.
+            //  2) Lagos con comida que rebota/rueda/se hunde, chorros de ácido y omeprazol (y el diente secreto).
+            //  2b) Fondo del estómago: dos rutas (lago o plataformas con premio) y el ÉLITE B. cereus.
+            //  3) MINIJEFE: la H. pylori madre de la colonia (chorros de ácido en la arena).
             //  4) Subida con burbujas de gas y el sushi con anisakis.
+            //  4b) La barra de sushi: el ÉLITE anisakis.
             //  5) Alberca de marea.
+            //  5b) Antro: dos caminos (premio arriba, emboscada abajo).
             //  6) Pliegues gástricos con chorros y el lago de las hamburguesas que se hunden.
-            //  7) Huida de la contracción.
+            //  7) Huida de la contracción (más larga).
             //  8) Jefe Bezoar tapando el píloro.
-            MucusLayer(19f, 190f);
+            const float bottom = FloorY - BasinDepth;
+            MucusLayer(19f, 380f);
 
             // ----- 1) Entrada seca -----
             Platform(0f, 2.2f, 3f);
@@ -1558,90 +1603,145 @@ namespace HealingKnight.EditorTools
             Food("Dona", 23.4f, 0.95f, FloatingFood.FoodKind.Bouncy);          // rebota: trampolín
             Food("Salchicha", 28.2f, 0.79f, FloatingFood.FoodKind.Rolling);    // rueda hacia donde caminas
             Food("Hamburguesa", 33.2f, 0.95f, FloatingFood.FoodKind.Sinking);  // se hunde si te quedas
-            Geyser(25.8f, FloorY - BasinDepth, 4.5f, 3.4f, 0f);
-            Geyser(30.7f, FloorY - BasinDepth, 4.5f, 3.4f, 1.7f);
+            Geyser(25.8f, bottom, 4.5f, 3.4f, 0f);
+            Geyser(30.7f, bottom, 4.5f, 3.4f, 1.7f);
             Omeprazol(37.5f, 1.3f);                                             // banco entre los lagos
             Food("Manzana", 42f, 0.89f);
             Food("Dona", 47.3f, 0.95f, FloatingFood.FoodKind.Bouncy);
-            Geyser(44.6f, FloorY - BasinDepth, 4.5f, 3f, 0.5f);
-            Geyser(49.8f, FloorY - BasinDepth, 4.5f, 3f, 2f);
-            // Easter egg: muy alto, solo se alcanza rebotando en la dona + doble salto.
+            Geyser(44.6f, bottom, 4.5f, 3f, 0.5f);
+            Geyser(49.8f, bottom, 4.5f, 3f, 2f);
+            // Diente secreto: muy alto, solo se alcanza rebotando en la dona + doble salto. Desbloquea la Boca.
             Platform(45.5f, 5.4f, 2.5f);
             Tooth(45.8f, 5.4f);
 
-            // ----- 3) Arena de la colonia -----
-            Arena("Arena_2_Colonia", 56f, 18f,
-                "NODO: ¡Una colonia de H. pylori! Destruye a la MADRE o no dejará de soltar crías. La H. pylori turquesa neutraliza el ácido: cerca de ella no te quema.",
-                W(0.6f, E(prefabs.HPyloriUreasa, data.HPyloriUreasa, 1), E(prefabs.HPylori, data.HPylori, 2, SpawnSide.Left)),
-                W(1.0f, E(prefabs.HPyloriMadre, data.HPyloriMadre, 1), E(prefabs.HPyloriUreasa, data.HPyloriUreasa, 1, SpawnSide.Left)));
-            Food("Hamburguesa", 59.6f, 0.95f, FloatingFood.FoodKind.Sinking);
-            Food("Salchicha", 64.2f, 0.79f, FloatingFood.FoodKind.Rolling);
-            Platform(62f, 3.4f, 3f);
+            // ----- 2b) Fondo del estómago: dos rutas y el élite B. cereus -----
+            Tip(55.8f, "FONDO", "El FONDO del estómago guarda la comida un rato. Abajo: el lago. Arriba: plataformas con premio. Más adelante, algo que vino en el arroz recalentado...");
+            Checkpoint(57f);
+            Food("Manzana", 62.6f, 0.89f);
+            Food("Dona", 66.4f, 0.95f, FloatingFood.FoodKind.Bouncy);
+            Food("Salchicha", 69.4f, 0.79f, FloatingFood.FoodKind.Rolling);
+            Geyser(64.5f, bottom, 4.5f, 3.2f, 0.4f);
+            Platform(61f, 3.4f, 2.4f);                                          // ruta de arriba
+            Platform(65.6f, 5.6f, 2.4f);
+            Platform(70.6f, 7.2f, 2.6f);
+            Omeprazol(70.6f, 8.4f);                                             // premio arriba
+            Platform(76f, 5.4f, 2.6f);
+            Platform(81f, 3.4f, 2.6f);
+            EnemyAt(prefabs.HPylori, 76.5f, FloorY);
+            EnemyAt(prefabs.HPyloriUreasa, 81.5f, FloorY);
+            Sign(Signpost.Kind.Warning, 85f, FloorY, "!");
+            Platform(93f, 2.6f, 2.4f);                                          // para brincar la arcada
+            Platform(102f, 2.6f, 2.4f);
+            EliteAt(prefabs.BCereus, data.EliteBCereus, EliteKind.BCereus, 104f, FloorY, new Color(0.98f, 0.85f, 0.35f),
+                "¡ÉLITE: Bacillus cereus! Vino en el arroz que se quedó fuera del refri. Herido se encierra en una ESPORA para sobrevivir (ahí no le entra nada) y al despertar su toxina hace que el estómago dé una ARCADA: brinca la ola.",
+                86f, 110f);
+
+            // ----- 3) Minijefe: la H. pylori madre de la colonia -----
+            Checkpoint(113f);
+            Tip(114f, "COLONIA", "Aquí vive la colonia de H. pylori... y su MADRE. Su ureasa le arma un microambiente que la protege del ácido.", FloorY, Signpost.Kind.Warning);
+            Platform(126f, 2.8f, 2.2f);
+            Platform(134f, 2.8f, 2.2f);
+            HPyloriMotherBoss mother = MiniBossAt<HPyloriMotherBoss>("Minijefe_HPyloriMadre", data.MiniHPyloriMadre, 136f, FloorY, 116f, 144f,
+                "¡La MADRE de la colonia! Su ureasa le arma un MICROAMBIENTE de amoniaco que la protege (la burbuja turquesa): casi no le entran tus cápsulas. Rómpelo con una BOMBA, con muchos disparos o llévala a un CHORRO DE ÁCIDO de la arena.",
+                "¡La colonia se quedó sin madre! (En la vida real se cura con dos antibióticos más un medicamento que baja el ácido.)");
+            SetupUtils.SetRef(mother, "minionPrefab", prefabs.HPylori);
+            SetupUtils.SetRef(mother, "minionData", data.HPylori);
 
             // ----- 4) Burbujas de gas y el sushi -----
-            Tip(69.6f, "GAS", "Burbujas de GAS: es el aire que tragas al comer (por eso eructas). Párate encima y te suben; arriba revientan, así que brinca a tiempo.");
-            GasVent(74.6f, 6.6f);
-            GasVent(80.2f, 7.4f, 3f);
-            Platform(77.4f, 5.6f, 2.6f);
-            Platform(83.6f, 6.6f, 2.4f);
-            Omeprazol(83.6f, 7.8f);                                             // premio arriba
-            Food("Sushi", 78f, 0.92f, FloatingFood.FoodKind.Normal, true);      // ¡anisakis!
+            Tip(151.6f, "GAS", "Burbujas de GAS: es el aire que tragas al comer (por eso eructas). Párate encima y te suben; arriba revientan, así que brinca a tiempo.");
+            GasVent(156.6f, 6.6f);
+            GasVent(162.2f, 7.4f, 3f);
+            Platform(159.4f, 5.6f, 2.6f);
+            Platform(165.6f, 6.6f, 2.4f);
+            Omeprazol(165.6f, 7.8f);                                            // premio arriba
+            Food("Sushi", 160f, 0.92f, FloatingFood.FoodKind.Normal, true);     // ¡anisakis!
+
+            // ----- 4b) La barra de sushi: el élite anisakis -----
+            Checkpoint(169f);
+            Tip(170.5f, "SUSHI", "Del pescado crudo mal congelado salen larvas de ANISAKIS. Se clavan en la pared del estómago... y esta es enorme.", FloorY, Signpost.Kind.Warning);
+            Platform(177f, 2.6f, 2.6f);
+            Platform(184.5f, 4.4f, 2.4f);
+            Platform(192f, 2.6f, 2.6f);
+            Platform(200f, 3.4f, 2.4f);
+            EliteEnemy anisakis = EliteAt(prefabs.Anisakis, data.EliteAnisakis, EliteKind.Anisakis, 196f, FloorY, new Color(1f, 0.45f, 0.55f),
+                "¡ÉLITE: Anisakis gigante! Se ENTIERRA en la pared del estómago y sale debajo de ti: cuando el piso se abulte, ¡muévete o súbete a una plataforma! Su mordida da ALERGIA: dispárale ANTIHISTAMÍNICO a la nube para calmarla.",
+                171f, 206f);
+            if (anisakis != null) SetupUtils.SetRef(anisakis, "counter", data.Antihistaminico);
 
             // ----- 5) Alberca de marea -----
-            Arena("Arena_3_Marea", 90f, 16f,
+            Arena("Arena_3_Marea", 212f, 16f,
                 "Contracción del estómago: el ácido sube y baja. La comida flota contigo... pero la hamburguesa se hunde. La H. pylori turquesa te da un refugio en el ácido.",
                 W(0.6f, E(prefabs.HPylori, data.HPylori, 2), E(prefabs.HPyloriUreasa, data.HPyloriUreasa, 1)),
                 W(1.0f, E(prefabs.HPylori, data.HPylori, 2, SpawnSide.Left), E(prefabs.Anisakis, data.Anisakis, 1)));
-            Food("Dona", 88.2f, 0.95f, FloatingFood.FoodKind.Bouncy);
-            Food("Hamburguesa", 91.8f, 0.95f, FloatingFood.FoodKind.Sinking);
-            Food("Manzana", 95.3f, 0.89f);
-            Food("Sushi", 98.6f, 0.92f, FloatingFood.FoodKind.Normal, true);
-            Food("Salchicha", 102.4f, 0.79f, FloatingFood.FoodKind.Rolling);
+            Food("Dona", 210.2f, 0.95f, FloatingFood.FoodKind.Bouncy);
+            Food("Hamburguesa", 213.8f, 0.95f, FloatingFood.FoodKind.Sinking);
+            Food("Manzana", 217.3f, 0.89f);
+            Food("Sushi", 220.6f, 0.92f, FloatingFood.FoodKind.Normal, true);
+            Food("Salchicha", 224.4f, 0.79f, FloatingFood.FoodKind.Rolling);
+
+            // ----- 5b) Antro: dos caminos -----
+            Checkpoint(229.5f);
+            Tip(230.5f, "ANTRO", "El ANTRO es la parte que mezcla y muele la comida antes de la salida. Arriba hay premio; abajo, el camino corto... con sorpresa.");
+            Food("Manzana", 234.5f, 0.89f);
+            Food("Dona", 238f, 0.95f, FloatingFood.FoodKind.Bouncy);
+            Platform(231f, 3.2f, 2.4f);                                         // ruta de arriba
+            Platform(236.5f, 5.4f, 2.4f);
+            Platform(242f, 7f, 3f);
+            Omeprazol(241.2f, 8.2f);
+            OralSerum(243f, 8.2f, 25f);
+            Platform(248f, 5.6f, 2.6f);
+            Platform(254f, 3.6f, 2.6f);
+            EnemyAt(prefabs.HPylori, 246f, FloorY);                             // ruta de abajo
+            EnemyAt(prefabs.HPylori, 251f, FloorY);
+            Ambush(257f, FloorY - 0.5f, prefabs.HPylori, data.HPylori, 2, 1.6f, 0f, new Vector2(1.5f, 8f), false,
+                "¡Más H. pylori escondidas en el moco!");
 
             // ----- 6) Pliegues gástricos (rugas) y el lago de las hamburguesas -----
-            // Subes por los pliegues entre chorros de ácido (cruza cuando el chorro baja) y desde arriba bajas al lago:
-            // solo hay hamburguesas que se hunden, así que hay que seguir brincando. La dona te sube a un premio.
-            Checkpoint(107.5f);
-            Tip(109f, "PLIEGUES", "Los PLIEGUES del estómago (rugas) se estiran cuando comes mucho. Súbelos: las glándulas escupen ÁCIDO, cruza cuando el chorro baje.", FloorY, Signpost.Kind.Warning);
-            SolidBlock(111f, 114f, 1.3f);
-            Geyser(115f, FloorY, 4.2f, 2.6f, 0f);
-            SolidBlock(116f, 119.5f, 2.6f);
-            Geyser(120.5f, FloorY, 5.4f, 2.6f, 1.3f);
-            SolidBlock(121.5f, 125f, 3.6f);
-            EnemyAt(prefabs.HPyloriUreasa, 117.8f, 2.6f);
-            EnemyAt(prefabs.HPylori, 123.5f, 3.6f);
-            Food("Hamburguesa", 128.4f, 0.95f, FloatingFood.FoodKind.Sinking);
-            Food("Hamburguesa", 131.6f, 0.95f, FloatingFood.FoodKind.Sinking);
-            Food("Dona", 134.8f, 0.95f, FloatingFood.FoodKind.Bouncy);
-            Food("Hamburguesa", 138f, 0.95f, FloatingFood.FoodKind.Sinking);
-            Geyser(133.2f, FloorY - BasinDepth, 4.5f, 3.2f, 0.8f);
-            Platform(134.8f, 5.6f, 2.4f);                                       // arriba de la dona: premio
-            Omeprazol(134.8f, 6.8f);
-            Ambush(143.5f, FloorY - 0.5f, prefabs.HPylori, data.HPylori, 2, 1.6f, 0f, new Vector2(1.5f, 8f), false,
+            Checkpoint(264f);
+            Tip(265.5f, "PLIEGUES", "Los PLIEGUES del estómago (rugas) se estiran cuando comes mucho. Súbelos: las glándulas escupen ÁCIDO, cruza cuando el chorro baje.", FloorY, Signpost.Kind.Warning);
+            SolidBlock(267.5f, 270.5f, 1.3f);
+            Geyser(271.5f, FloorY, 4.2f, 2.6f, 0f);
+            SolidBlock(272.5f, 276f, 2.6f);
+            Geyser(277f, FloorY, 5.4f, 2.6f, 1.3f);
+            SolidBlock(278f, 281.5f, 3.6f);
+            EnemyAt(prefabs.HPyloriUreasa, 274.3f, 2.6f);
+            EnemyAt(prefabs.HPylori, 280f, 3.6f);
+            Food("Hamburguesa", 284.9f, 0.95f, FloatingFood.FoodKind.Sinking);
+            Food("Hamburguesa", 288.1f, 0.95f, FloatingFood.FoodKind.Sinking);
+            Food("Dona", 291.3f, 0.95f, FloatingFood.FoodKind.Bouncy);
+            Food("Hamburguesa", 294.5f, 0.95f, FloatingFood.FoodKind.Sinking);
+            Geyser(289.7f, bottom, 4.5f, 3.2f, 0.8f);
+            Platform(291.3f, 5.6f, 2.4f);                                       // arriba de la dona: premio
+            Omeprazol(291.3f, 6.8f);
+            Ambush(300f, FloorY - 0.5f, prefabs.HPylori, data.HPylori, 2, 1.6f, 0f, new Vector2(1.5f, 8f), false,
                 "¡H. pylori escondidas en el moco de la orilla!");
 
             // ----- 7) Huida: la contracción te persigue hasta la arena del jefe -----
-            Sign(Signpost.Kind.Warning, 147.6f, FloorY, "¡CORRE!");
-            Peristalsis(149f, 165f);
-            Geyser(155.5f, FloorY, 3.5f, 2.2f, 0f);
-            Geyser(161.5f, FloorY, 3.5f, 2.2f, 1.1f);
-            Platform(155.5f, 2.6f, 2f);
+            Sign(Signpost.Kind.Warning, 304.5f, FloorY, "¡CORRE!");
+            Peristalsis(306f, 350f);
+            Geyser(312.5f, FloorY, 3.5f, 2.2f, 0f);
+            Geyser(324.5f, FloorY, 3.5f, 2.2f, 1.1f);
+            Geyser(334f, FloorY, 3.5f, 2.2f, 0.5f);
+            Geyser(344f, FloorY, 3.5f, 2.2f, 1.6f);
+            Platform(312.5f, 2.6f, 2f);
+            Platform(324.5f, 2.6f, 2f);
 
             // ----- 8) Jefe: el Bezoar tapa el píloro -----
-            ArenaZone boss = Arena("Arena_4_Bezoar", 169f, 18f,
+            ArenaZone boss = Arena("Arena_4_Bezoar", 356f, 18f,
                 "NODO: Algo enorme tapa la salida del estómago...",
                 W(1.2f, E(prefabs.Bezoar, data.Bezoar, 1)));
-            Platform(171.5f, 2.8f, 2.4f);
-            Platform(178.5f, 2.8f, 2.4f);
-            Pylorus(187f, boss);
+            Platform(358.5f, 2.8f, 2.4f);
+            Platform(365.5f, 2.8f, 2.4f);
+            Pylorus(374f, boss);
         }
 
         private void BuildDelgado()
         {
-            // Rediseño (247 de largo): 1) duodeno (bilis y grasa) · 2) yeyuno (vellosidades y rotavirus) ·
-            // 3) tenia · 4) íleon: río de quimo largo en DOS balsas (salchicha y hamburguesa) · 5) persecución de la
-            // lombriz hasta la válvula ileocecal.
-            BuildLevelBase(247f, new LevelStyle
+            // Ampliado (dic 2026): de 247 a 435 u. 1) duodeno (bilis y grasa) · 1b) papila: el ÉLITE Giardia ·
+            // 2) yeyuno (vellosidades y rotavirus) · 2b) yeyuno profundo: el ÉLITE rotavirus de tres capas · 3) tenia ·
+            // 3b) placas de Peyer (dos alturas) · 4) íleon: río de quimo en DOS balsas · 4b) íleon final ·
+            // 5) persecución de la lombriz hasta la válvula ileocecal. Sin minijefe: ya tiene a la tenia y a la lombriz.
+            BuildLevelBase(435f, new LevelStyle
             {
                 // Intestino delgado: tejido rosa coral con vellosidades y bilis amarilla verdosa.
                 background = new Color(0.11f, 0.03f, 0.05f),
@@ -1665,9 +1765,11 @@ namespace HealingKnight.EditorTools
                 basins = new[]
                 {
                     new Vector2(28f, 19f),    // 1) duodeno: gotas de grasa y chorros de bilis
-                    new Vector2(52f, 17f),    // 2) yeyuno: bosque de vellosidades sobre la bilis
-                    new Vector2(128f, 38f),   // 4) íleon: el río de quimo, primera balsa (salchicha)
-                    new Vector2(170f, 34f)    //    segunda balsa (hamburguesa), después de la islita
+                    new Vector2(66f, 8f),     // 1b) papila: lago chico con gotas de grasa
+                    new Vector2(104f, 17f),   // 2) yeyuno: bosque de vellosidades sobre la bilis
+                    new Vector2(270.5f, 38f), // 4) íleon: el río de quimo, primera balsa (salchicha)
+                    new Vector2(312.5f, 34f), //    segunda balsa (hamburguesa), después de la islita
+                    new Vector2(356f, 10f)    // 4b) íleon final: gotas de grasa
                 }
             }, "NODO: Intestino delgado. Aquí se absorbe la comida... y viven los parásitos. Usa la cápsula Antiparasitario.");
 
@@ -1690,77 +1792,141 @@ namespace HealingKnight.EditorTools
             FatDrop(41.2f, 1.6f);
             FatDrop(44f, 1.9f, 1.8f, g3);
 
-            // ---------- 2) Yeyuno: vellosidades ----------
-            Tip(50f, "YEYUNO", "NODO: Yeyuno. Las vellosidades absorben la comida. Brinca de punta en punta... y cuidado: hay Giardias escondidas en la bilis.");
-            Villus(54f, bottom, 3f);
-            Villus(57.2f, bottom, 3.8f);
-            Villus(60.4f, bottom, 3.2f);
-            Villus(63.6f, bottom, 4f);
-            Villus(66.8f, bottom, 3.4f);
-            // Giardias escondidas en la bilis: brincan fuera cuando pasas por encima.
-            Ambush(61.8f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 1, 1.8f, 0f, new Vector2(-2f, 11f), false);
-            Ambush(68.2f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 1, 1.8f, 0f, new Vector2(-2f, 11f), false);
+            // ---------- 1b) Papila: el élite Giardia ----------
+            Peyer(49f);
+            Tip(50.5f, "PAPILA", "NODO: Por esta papila llegan la bilis y los jugos del páncreas. Arriba, en las vellosidades, hay premio.");
+            Villus(54f, FloorY, 2.6f);                                   // ruta de arriba
+            Villus(58f, FloorY, 3.8f);
+            Platform(62.5f, 5.4f, 2.6f);
+            OralSerum(62.5f, 6.6f, 25f);
+            AcidGeyser g4 = BileGeyser(70f, bottom, 4f, 3f, 0.5f);
+            FatDrop(67.5f, 1.5f);
+            FatDrop(70f, 1.8f, 1.8f, g4);
+            FatDrop(72.5f, 1.5f);
+            Checkpoint(75f);
+            Villus(82f, FloorY, 2.8f);                                   // para esquivar
+            Villus(91f, FloorY, 3.2f);
+            EliteEnemy giardia = EliteAt(prefabs.Giardia, data.EliteGiardia, EliteKind.Giardia, 88f, FloorY, new Color(0.55f, 0.75f, 1f),
+                "¡ÉLITE: Giardia gigante! Se ANCLA con su disco adhesivo y se cura absorbiendo nutrientes: ahí tus cápsulas casi no le entran, ¡despégala de un golpe de cerca! Si se te pega, lo que te cura te cura la mitad.",
+                77f, 97f);
+            if (giardia != null)
+            {
+                SetupUtils.SetRef(giardia, "spawnPrefab", prefabs.Giardia);
+                SetupUtils.SetRef(giardia, "spawnData", data.Giardia);
+            }
 
-            Villus(75.5f, FloorY, 2.6f);
-            Villus(79.5f, FloorY, 3.4f);
-            Villus(83.5f, FloorY, 2.8f);
-            Villus(87.5f, FloorY, 3.6f);
-            Villus(91f, FloorY, 2.6f);
-            Arena("Arena_2_Rotavirus", 74f, 22f, "Rotavirus (rota = rueda): APLANA las vellosidades (por eso da diarrea). Mátalo rápido o te quedas sin plataformas. Antiviral.",
+            // ---------- 2) Yeyuno: vellosidades ----------
+            Tip(102f, "YEYUNO", "NODO: Yeyuno. Las vellosidades absorben la comida. Brinca de punta en punta... y cuidado: hay Giardias escondidas en la bilis.");
+            Villus(106f, bottom, 3f);
+            Villus(109.2f, bottom, 3.8f);
+            Villus(112.4f, bottom, 3.2f);
+            Villus(115.6f, bottom, 4f);
+            Villus(118.8f, bottom, 3.4f);
+            // Giardias escondidas en la bilis: brincan fuera cuando pasas por encima.
+            Ambush(113.8f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 1, 1.8f, 0f, new Vector2(-2f, 11f), false);
+            Ambush(120.2f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 1, 1.8f, 0f, new Vector2(-2f, 11f), false);
+
+            Villus(127.5f, FloorY, 2.6f);
+            Villus(131.5f, FloorY, 3.4f);
+            Villus(135.5f, FloorY, 2.8f);
+            Villus(139.5f, FloorY, 3.6f);
+            Villus(143f, FloorY, 2.6f);
+            Arena("Arena_2_Rotavirus", 126f, 22f, "Rotavirus (rota = rueda): APLANA las vellosidades (por eso da diarrea). Mátalo rápido o te quedas sin plataformas. Antiviral.",
                 W(0.6f, E(prefabs.Rotavirus, data.Rotavirus, 2)),
                 W(1.0f, E(prefabs.Rotavirus, data.Rotavirus, 1), E(prefabs.Giardia, data.Giardia, 2, SpawnSide.Left)),
                 W(1.0f, E(prefabs.Rotavirus, data.Rotavirus, 2, SpawnSide.Both)));
 
-            Peyer(97f);
-            OralSerum(99.5f, 1.3f);
+            Peyer(149f);
+            OralSerum(151.5f, 1.3f);
+
+            // ---------- 2b) Yeyuno profundo: el élite rotavirus de tres capas ----------
+            Tip(154.5f, "VELLOSIDADES", "NODO: Las vellosidades son como deditos que absorben la comida. Sube por ellas: arriba hay premio.");
+            Villus(158f, FloorY, 2.4f);                                  // ruta de arriba
+            Villus(161.5f, FloorY, 3.6f);
+            Villus(165f, FloorY, 4.8f);
+            Platform(169.5f, 6.2f, 2.8f);
+            OralSerum(169.5f, 7.4f, 20f);
+            Checkpoint(172f);
+            Villus(180f, FloorY, 2.8f);
+            Villus(188f, FloorY, 3.4f);
+            Villus(198f, FloorY, 2.8f);
+            EliteAt(prefabs.Rotavirus, data.EliteRotavirus, EliteKind.Rotavirus, 193f, FloorY, new Color(0.95f, 0.75f, 0.3f),
+                "¡ÉLITE: Rotavirus de tres capas! El rotavirus de verdad tiene TRES capas de proteína: cada una que le rompes cambia su forma de pelear. Cuidado al romper la última: suelta una ola de DIARREA.",
+                174f, 204f);
 
             // ---------- 3) Tenia ----------
-            Platform(109.5f, 2.4f, 2.6f);
-            Platform(115f, 3.6f, 2.6f);
-            Arena("Arena_3_Tenia", 106f, 20f, null,
+            Platform(213.5f, 2.4f, 2.6f);
+            Platform(219f, 3.6f, 2.6f);
+            Arena("Arena_3_Tenia", 210f, 20f, null,
                 W(1.2f, E(prefabs.Tenia, data.Tenia, 1)));
 
+            // ---------- 3b) Placas de Peyer: dos alturas ----------
+            Peyer(233f);
+            Tip(234.5f, "PEYER", "NODO: Las PLACAS DE PEYER son ganglios del intestino: ahí tus defensas aprenden a reconocer a los gérmenes. ¡Te curan!");
+            SolidBlock(238f, 244f, 2.2f);
+            SolidBlock(246f, 252f, 3.8f);
+            Platform(256f, 5.6f, 2.4f);
+            OralSerum(256f, 6.8f, 25f);
+            EnemyAt(prefabs.Rotavirus, 241f, 2.2f);
+            EnemyAt(prefabs.Giardia, 249f, 3.8f);
+            Ambush(261f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 2, 1.8f, 0f, new Vector2(-2f, 11f), false);
+
             // ---------- 4) Íleon: el río de quimo (largo, en dos balsas) ----------
-            Peyer(124.5f);
-            Tip(126f, "ÍLEON", "NODO: Íleon. Súbete a la salchicha: el quimo te lleva río abajo. Brinca los chorros de bilis y dispara a lo que salga.");
-            Food("Salchicha", 130f, 0.79f, FloatingFood.FoodKind.Raft);
-            BileGeyser(137f, bottom, 3.2f, 3.6f, 0f);
-            BileGeyser(144.5f, bottom, 3.2f, 3.6f, 1.2f);
-            BileGeyser(152f, bottom, 3.2f, 3.6f, 2.4f);
-            BileGeyser(159.5f, bottom, 3.4f, 3.2f, 0.6f);
-            FatDrop(148.5f, 2.6f, 1.6f);   // gotitas de grasa: plataformas para esquivar un chorro
-            FatDrop(156f, 2.8f, 1.6f);
-            Ambush(134f, 4.2f, prefabs.Rotavirus, data.Rotavirus, 2, 0.5f, 9f, Vector2.zero, false);
-            Ambush(142f, 4.6f, prefabs.Rotavirus, data.Rotavirus, 1, 0.5f, 9f, Vector2.zero, false);
-            Ambush(150f, 4.2f, prefabs.Rotavirus, data.Rotavirus, 2, 0.5f, 9f, Vector2.zero, false);
-            Ambush(160f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 1, 1.8f, 0f, new Vector2(-2f, 11f), false);
+            Peyer(267f);
+            Tip(268.5f, "ÍLEON", "NODO: Íleon. Súbete a la salchicha: el quimo te lleva río abajo. Brinca los chorros de bilis y dispara a lo que salga.");
+            Food("Salchicha", 272.5f, 0.79f, FloatingFood.FoodKind.Raft);
+            BileGeyser(279.5f, bottom, 3.2f, 3.6f, 0f);
+            BileGeyser(287f, bottom, 3.2f, 3.6f, 1.2f);
+            BileGeyser(294.5f, bottom, 3.2f, 3.6f, 2.4f);
+            BileGeyser(302f, bottom, 3.4f, 3.2f, 0.6f);
+            FatDrop(291f, 2.6f, 1.6f);   // gotitas de grasa: plataformas para esquivar un chorro
+            FatDrop(298.5f, 2.8f, 1.6f);
+            Ambush(276.5f, 4.2f, prefabs.Rotavirus, data.Rotavirus, 2, 0.5f, 9f, Vector2.zero, false);
+            Ambush(284.5f, 4.6f, prefabs.Rotavirus, data.Rotavirus, 1, 0.5f, 9f, Vector2.zero, false);
+            Ambush(292.5f, 4.2f, prefabs.Rotavirus, data.Rotavirus, 2, 0.5f, 9f, Vector2.zero, false);
+            Ambush(302.5f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 1, 1.8f, 0f, new Vector2(-2f, 11f), false);
 
             // Islita a mitad del río: la salchicha se atora aquí; sigue en la hamburguesa.
-            Peyer(167.5f);
-            Tip(166.6f, "¡CAMBIA!", "La salchicha se atoró. ¡Brinca a la hamburguesa para seguir río abajo!", FloorY, Signpost.Kind.ArrowRight);
-            Food("Hamburguesa", 172.5f, 0.95f, FloatingFood.FoodKind.Raft);
-            BileGeyser(179f, bottom, 3.4f, 3f, 0.3f);
-            BileGeyser(186f, bottom, 3.6f, 3f, 1.3f);
-            BileGeyser(193f, bottom, 3.8f, 2.8f, 2.1f);
-            Ambush(176f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 1, 1.8f, 0f, new Vector2(-2f, 11f), false);
-            Ambush(183f, 4.4f, prefabs.Rotavirus, data.Rotavirus, 2, 0.5f, 9f, Vector2.zero, false);
-            Ambush(190f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 2, 1.8f, 0f, new Vector2(-2f, 11f), false);
-            Ambush(196f, 4.6f, prefabs.Rotavirus, data.Rotavirus, 1, 0.5f, 9f, Vector2.zero, false);
+            Peyer(310f);
+            Tip(309.1f, "¡CAMBIA!", "La salchicha se atoró. ¡Brinca a la hamburguesa para seguir río abajo!", FloorY, Signpost.Kind.ArrowRight);
+            Food("Hamburguesa", 315f, 0.95f, FloatingFood.FoodKind.Raft);
+            BileGeyser(321.5f, bottom, 3.4f, 3f, 0.3f);
+            BileGeyser(328.5f, bottom, 3.6f, 3f, 1.3f);
+            BileGeyser(335.5f, bottom, 3.8f, 2.8f, 2.1f);
+            Ambush(318.5f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 1, 1.8f, 0f, new Vector2(-2f, 11f), false);
+            Ambush(325.5f, 4.4f, prefabs.Rotavirus, data.Rotavirus, 2, 0.5f, 9f, Vector2.zero, false);
+            Ambush(332.5f, FloorY - 0.5f, prefabs.Giardia, data.Giardia, 2, 1.8f, 0f, new Vector2(-2f, 11f), false);
+            Ambush(338.5f, 4.6f, prefabs.Rotavirus, data.Rotavirus, 1, 0.5f, 9f, Vector2.zero, false);
+
+            // ---------- 4b) Íleon final ----------
+            Peyer(349f);
+            Tip(350.5f, "ÍLEON FINAL", "NODO: Al final del íleon se absorben la vitamina B12 y la bilis que se recicla. Ya casi llegas al intestino grueso...");
+            AcidGeyser g5 = BileGeyser(361.5f, bottom, 4f, 3f, 0.8f);
+            FatDrop(358f, 1.5f);
+            FatDrop(361.5f, 1.9f, 1.8f, g5);
+            FatDrop(365f, 1.5f);
+            Villus(371f, FloorY, 2.6f);
+            Villus(375f, FloorY, 3.8f);
+            Platform(380f, 5.4f, 2.6f);
+            Ambush(378f, 4.4f, prefabs.Rotavirus, data.Rotavirus, 2, 0.5f, 9f, Vector2.zero, false);
+            EnemyAt(prefabs.Giardia, 386f, FloorY);
 
             // ---------- 5) Persecución de la lombriz ----------
-            Peyer(205.5f);
+            Peyer(393.5f);
             // Zona de pelea más larga: sale en 4 puntos separados y la pantalla se cierra alrededor de cada uno.
-            Sign(Signpost.Kind.Warning, 205f, FloorY, "¡CORRE!");
-            WormChaseAt(206f, 212f, 220f, 228f, 236f);
-            IleocecalValve(241f);
+            Sign(Signpost.Kind.Warning, 393f, FloorY, "¡CORRE!");
+            WormChaseAt(394f, 400f, 408f, 416f, 424f);
+            IleocecalValve(429f);
         }
 
         private void BuildGrueso()
         {
-            // Rediseño (215 de largo), siguiendo el colon de verdad:
-            // 1) ciego y apéndice · 2) colon ascendente (subida con el líquido detrás) · 3) colon transverso, ARRIBA
-            // (flora buena y C. difficile) · 4) colon descendente (bajada, lodo y úlceras) · 5) sigmoide y recto (nidos y jefe).
-            BuildLevelBase(215f, new LevelStyle
+            // Ampliado (dic 2026): de 215 a 397 u, siguiendo el colon de verdad:
+            // 1) ciego y apéndice · 1b) ciego profundo: el ÉLITE amiba · 2) colon ascendente (subida con el líquido detrás)
+            // · 3) colon transverso, ARRIBA (flora buena, más larga) y el MINIJEFE colonia de C. difficile · 4) colon
+            // descendente (bajada, lodo y úlceras) · 4b) sigmoide · 5) recto (nidos) · 5b) el ÉLITE oxiuro hembra (de
+            // noche, en la zona del recto) · 6) jefe final: la lombriz.
+            BuildLevelBase(397f, new LevelStyle
             {
                 // Intestino grueso: más oscuro y pesado, pliegues en arco y líquido verde olivo turbio.
                 background = new Color(0.07f, 0.03f, 0.03f),
@@ -1797,76 +1963,194 @@ namespace HealingKnight.EditorTools
             Platform(31.5f, 5.6f, 3.2f);
             AppendixReward(31.5f, 5.6f);
 
+            // ---------- 1b) Ciego profundo: el élite amiba ----------
+            Tip(39.5f, "CIEGO", "NODO: El ciego es la primera bolsa del colon. La AMIBA prefiere esta zona para hacer sus úlceras. Arriba hay bacterias buenas atrapadas.");
+            Checkpoint(40.5f);
+            Haustra(46f);
+            Platform(50f, 5.2f, 3f);                                     // ruta de arriba
+            Platform(55.5f, 6.8f, 2.6f);
+            Platform(61f, 4.6f, 2.6f);
+            Platform(68f, 2.6f, 2.6f);                                   // para esquivar el seudópodo
+            Platform(78f, 3.2f, 2.6f);
+            EliteEnemy amoeba = EliteAt(prefabs.Entamoeba, data.EliteEntamoeba, EliteKind.Entamoeba, 73f, FloorY, new Color(1f, 0.5f, 0.75f),
+                "¡ÉLITE: Amiba gigante! Cuando abre la BOCA se TRAGA tus cápsulas (fagocitosis) y te las escupe: espera a que la cierre o pégale de cerca. A media vida se DIVIDE en dos.",
+                62f, 84f);
+            if (amoeba != null)
+            {
+                SetupUtils.SetRef(amoeba, "spawnPrefab", prefabs.Entamoeba);
+                SetupUtils.SetRef(amoeba, "spawnData", data.Entamoeba);
+            }
+
             // ---------- 2) Colon ascendente: la subida ----------
-            Tip(40f, "¡SUBE!", "NODO: Colon ascendente. Sube... ¡y no dejes que te alcance lo que viene de abajo!", FloorY, Signpost.Kind.ArrowUp);
-            Flood(41.5f, 57f, top - 0.5f, 0.5f);
-            Platform(45f, 2.4f, 2.8f);
-            Platform(49.5f, 4.7f, 2.8f);
-            Platform(45.5f, 7f, 2.8f);
-            Platform(50f, 9.3f, 2.8f);
-            Platform(46f, 11.6f, 2.8f);
-            Platform(50.5f, 13.9f, 2.8f);
-            Platform(54.2f, 15.2f, 2.4f);
-            GasVent(53.5f, 9f, 2.8f);
-            Ambush(49.5f, 4.7f + 0.3f, prefabs.Oxiuro, data.Oxiuro, 2, 1.2f, 0f, new Vector2(0f, 3f), false);
-            Ambush(50.5f, 13.9f + 0.3f, prefabs.Oxiuro, data.Oxiuro, 2, 1.2f, 0f, new Vector2(0f, 3f), false);
+            Tip(86f, "¡SUBE!", "NODO: Colon ascendente. Sube... ¡y no dejes que te alcance lo que viene de abajo!", FloorY, Signpost.Kind.ArrowUp);
+            Flood(87.5f, 103f, top - 0.5f, 0.5f);
+            Platform(91f, 2.4f, 2.8f);
+            Platform(95.5f, 4.7f, 2.8f);
+            Platform(91.5f, 7f, 2.8f);
+            Platform(96f, 9.3f, 2.8f);
+            Platform(92f, 11.6f, 2.8f);
+            Platform(96.5f, 13.9f, 2.8f);
+            Platform(100.2f, 15.2f, 2.4f);
+            GasVent(99.5f, 9f, 2.8f);
+            Ambush(95.5f, 4.7f + 0.3f, prefabs.Oxiuro, data.Oxiuro, 2, 1.2f, 0f, new Vector2(0f, 3f), false);
+            Ambush(96.5f, 13.9f + 0.3f, prefabs.Oxiuro, data.Oxiuro, 2, 1.2f, 0f, new Vector2(0f, 3f), false);
 
             // ---------- 3) Colon transverso (arriba): la microbiota ----------
-            SolidBlock(57f, 122f, top);
-            Tip(58.6f, "MICROBIOTA", "NODO: Microbiota. Las bacterias buenas quedaron atrapadas en la baba de las bacterias malas. ¡Tócalas para liberarlas! Hay más por todo el colon.", top);
+            SolidBlock(103f, 225f, top);
+            Tip(104.6f, "MICROBIOTA", "NODO: Microbiota. Las bacterias buenas quedaron atrapadas en la baba de las bacterias malas. ¡Tócalas para liberarlas! Hay más por todo el colon.", top);
             // Flora atrapada en biopelícula, regada por TODO el nivel (se libera al tocarla; son inmunes).
             FloraAt(6f, FloorY);
             FloraAt(22f, FloorY);
             FloraAt(30.4f, 5.6f);     // junto al apéndice secreto
-            FloraAt(45.5f, 7f);       // en la subida
-            FloraAt(50.5f, 13.9f);
-            FloraAt(62f, top);
-            FloraAt(88.5f, top);
-            FloraAt(93f, top + 2.6f);
-            FloraAt(104f, top);
-            FloraAt(137f, 3.5f);      // en la bajada
-            FloraAt(177f, FloorY);    // antes de la lombriz
-            Probiotic(66f, top);
-            ArenaZone cdiff = Arena("Arena_2_CDifficile", 80f, 22f, "C. difficile: herida se vuelve espora y todo le rebota. Solo el antibiótico.",
+            FloraAt(55.5f, 6.8f);     // arriba del ciego
+            FloraAt(91.5f, 7f);       // en la subida
+            FloraAt(96.5f, 13.9f);
+            FloraAt(108f, top);
+            FloraAt(123f, top + 4.6f);
+            FloraAt(134.5f, top);
+            FloraAt(139f, top + 2.6f);
+            FloraAt(150f, top);
+            FloraAt(168f, top);
+            FloraAt(174f, top + 2.6f);
+            FloraAt(181f, top);
+            FloraAt(240f, 3.5f);      // en la bajada
+            FloraAt(275f, 6.4f);      // en el sigmoide
+            FloraAt(330f, FloorY);    // antes de la lombriz
+            Probiotic(112f, top);
+            Platform(118f, top + 2.6f, 3f);
+            Platform(123f, top + 4.6f, 2.6f);
+            ArenaZone cdiff = Arena("Arena_2_CDifficile", 126f, 22f, "C. difficile: herida se vuelve espora y todo le rebota. Solo el antibiótico.",
                 W(0.6f, E(prefabs.CDifficile, data.CDifficile, 2), E(prefabs.Oxiuro, data.Oxiuro, 1, SpawnSide.Left)),
                 W(1.0f, E(prefabs.CDifficile, data.CDifficile, 2), E(prefabs.Entamoeba, data.Entamoeba, 1, SpawnSide.Left)));
             cdiff.floorY = top;
-            cdiff.transform.position = new Vector3(80f, top, 0f);
-            Platform(86f, top + 2.6f, 3f);
-            Platform(93f, top + 2.6f, 3f);
-            Probiotic(108.5f, top);
-            Ambush(110f, top + 3f, prefabs.CDifficile, data.CDifficile, 2, 0.5f, 7f, new Vector2(0f, 2f), false);
-            Ambush(116f, top + 3f, prefabs.Oxiuro, data.Oxiuro, 3, 0.5f, 7f, new Vector2(0f, 2f), false);
+            cdiff.transform.position = new Vector3(126f, top, 0f);
+            Platform(132f, top + 2.6f, 3f);
+            Platform(139f, top + 2.6f, 3f);
+            Probiotic(154.5f, top);
+            Ambush(156f, top + 3f, prefabs.CDifficile, data.CDifficile, 2, 0.5f, 7f, new Vector2(0f, 2f), false);
+            Ambush(162f, top + 3f, prefabs.Oxiuro, data.Oxiuro, 3, 0.5f, 7f, new Vector2(0f, 2f), false);
+            Tip(165f, "¡LIBÉRALAS!", "NODO: Cada bacteria buena que liberes debilita a la colonia de C. difficile que viene adelante. ¡Libera todas las que puedas!", top);
+            Platform(174f, top + 2.6f, 3f);
+
+            // Minijefe: la colonia de C. difficile (arriba, en el transverso).
+            Checkpoint(189f);
+            Tip(190f, "C. DIFFICILE", "Una COLONIA de C. difficile: aparece cuando los antibióticos acaban con la flora buena y forma placas amarillas (pseudomembranas).", top, Signpost.Kind.Warning);
+            Platform(200f, top + 2.6f, 2.6f);
+            Platform(205f, top + 2.6f, 2.4f);
+            CDifficileBoss colony = MiniBossAt<CDifficileBoss>("Minijefe_CDifficile", data.MiniCDifficile, 215f, top, 192f, 222f,
+                "¡La COLONIA de C. difficile! Se esconde tras sus PSEUDOMEMBRANAS (placas amarillas que detienen tus cápsulas): rómpelas. Antibiótico.",
+                "¡Colonia destruida! La flora buena vuelve a ocupar su lugar (por eso a veces se hace un trasplante de flora intestinal).");
+            SetupUtils.SetRef(colony, "sporePrefab", prefabs.CDifficile);
+            SetupUtils.SetRef(colony, "sporeData", data.CDifficile);
 
             // ---------- 4) Colon descendente: la bajada ----------
-            Tip(120f, "¡BAJA!", "NODO: Colon descendente. El colon absorbe el agua: todo se vuelve LODO espeso. No te quedes parado.", top, Signpost.Kind.ArrowDown);
-            Bolus(new Vector2(124.5f, top - 0.6f), new Vector2(124.5f, 1.2f), 2.2f, 0f);
-            Bolus(new Vector2(130f, 1.2f), new Vector2(130f, top - 2f), 2.2f, 0.5f);
-            Platform(127.5f, 11f, 2.4f);
-            Platform(133f, 7f, 2.4f);
-            Platform(137f, 3.5f, 2.4f);
-            Mud(126f, 152f);
-            Ulcer(135.5f);
-            Ulcer(145f);
+            Tip(223f, "¡BAJA!", "NODO: Colon descendente. El colon absorbe el agua: todo se vuelve LODO espeso. No te quedes parado.", top, Signpost.Kind.ArrowDown);
+            Bolus(new Vector2(227.5f, top - 0.6f), new Vector2(227.5f, 1.2f), 2.2f, 0f);
+            Bolus(new Vector2(233f, 1.2f), new Vector2(233f, top - 2f), 2.2f, 0.5f);
+            Platform(230.5f, 11f, 2.4f);
+            Platform(236f, 7f, 2.4f);
+            Platform(240f, 3.5f, 2.4f);
+            Mud(229f, 255f);
+            Ulcer(238.5f);
+            Ulcer(248f);
 
-            // ---------- 5) Sigmoide y recto ----------
-            Tip(152.6f, "RECTO", "NODO: Recto. Los oxiuros ponen sus huevos aquí: rómpelos antes de que salgan más.");
-            foreach (float ex in new[] { 154f, 156.5f, 159f }) EnemyAt(prefabs.OxiuroHuevo, ex, FloorY);
-            Arena("Arena_3_Nidos", 165f, 18f, "Nidos de oxiuros: los huevos se abren si los dejas. Antiparasitario.",
+            // ---------- 4b) Sigmoide ----------
+            Tip(257f, "SIGMOIDE", "NODO: El SIGMOIDE es la curva en S antes del recto: aquí se junta lo que vas a expulsar.");
+            Haustra(262f);
+            Platform(266f, 5f, 2.6f);
+            Haustra(271f);
+            Platform(275f, 6.4f, 2.6f);
+            Platform(281f, 4f, 2.6f);
+            EnemyAt(prefabs.Entamoeba, 269f, FloorY);
+            Ambush(285f, FloorY + 0.3f, prefabs.Oxiuro, data.Oxiuro, 2, 1.2f, 0f, new Vector2(0f, 3f), false);
+
+            // ---------- 5) Recto: nidos ----------
+            Tip(290.1f, "RECTO", "NODO: Recto. Los oxiuros ponen sus huevos aquí: rómpelos antes de que salgan más.");
+            foreach (float ex in new[] { 291.5f, 294f, 296.5f }) EnemyAt(prefabs.OxiuroHuevo, ex, FloorY);
+            Arena("Arena_3_Nidos", 302.5f, 18f, "Nidos de oxiuros: los huevos se abren si los dejas. Antiparasitario.",
                 W(0.6f, E(prefabs.Oxiuro, data.Oxiuro, 3)),
                 W(1.0f, E(prefabs.Entamoeba, data.Entamoeba, 1), E(prefabs.Oxiuro, data.Oxiuro, 2, SpawnSide.Both)),
                 W(1.0f, E(prefabs.OxiuroHuevo, data.OxiuroHuevo, 2), E(prefabs.Oxiuro, data.Oxiuro, 2, SpawnSide.Left)));
-            Haustra(183f);
+            Haustra(320.5f);
 
-            // Pelea final: la lombriz. Abajo de la mitad de vida, oleadas de "movimiento de masa": hay que subirse.
-            Arena("Arena_4_LombrizFinal", 189f, 24f, null,
+            // ---------- 5b) De noche: el élite oxiuro hembra ----------
+            Checkpoint(323f);
+            Tip(324f, "NOCHE", "NODO: De noche, la hembra del oxiuro baja hasta la salida del recto a poner sus huevos (por eso da comezón en la noche).", FloorY, Signpost.Kind.Warning);
+            Platform(334f, 2.6f, 2.6f);
+            Platform(342f, 3.6f, 2.4f);
+            Platform(350f, 2.6f, 2.6f);
+            Haustra(358f);
+            EliteEnemy pinworm = EliteAt(prefabs.Oxiuro, data.EliteOxiuro, EliteKind.Oxiuro, 346f, FloorY, new Color(0.85f, 0.9f, 1f),
+                "¡ÉLITE: la hembra del oxiuro! Sale de NOCHE a poner filas de HUEVOS pegajosos (te frenan): rómpelos antes de que eclosionen.",
+                326f, 364f);
+            if (pinworm != null)
+            {
+                SetupUtils.SetRef(pinworm, "spawnPrefab", prefabs.OxiuroHuevo);
+                SetupUtils.SetRef(pinworm, "spawnData", data.OxiuroHuevo);
+            }
+
+            // ---------- 6) Pelea final: la lombriz. Abajo de la mitad de vida, oleadas de "movimiento de masa": hay que subirse. ----------
+            Arena("Arena_4_LombrizFinal", 371f, 24f, null,
                 W(1.0f, E(prefabs.LombrizGrueso, data.Lombriz, 1)));
-            Platform(193.5f, 2.8f, 3f);
-            Platform(198f, 3.4f, 2.2f);
-            Platform(202.5f, 2.8f, 3f);
-            Haustra(192f);
-            Haustra(204f);
-            MassWaveIn(186f, 210f);
+            Platform(375.5f, 2.8f, 3f);
+            Platform(380f, 3.4f, 2.2f);
+            Platform(384.5f, 2.8f, 3f);
+            Haustra(374f);
+            Haustra(386f);
+            MassWaveIn(368f, 392f);
+        }
+
+        // ---------- Élites y minijefes (sistema digestivo, figuras básicas) ----------
+
+        /// <summary>
+        /// ÉLITE: el prefab del patógeno común con su EnemyData de élite (más vida), un poco más grande y con
+        /// EliteEnemy (sello de color, aviso, habilidad y premio). 'leashFrom..leashTo' = zona del encuentro.
+        /// </summary>
+        private EliteEnemy EliteAt(EnemyHealth prefab, EnemyData eliteData, EliteKind kind, float x, float groundY, Color color,
+            string intro, float leashFrom, float leashTo, float scale = 1.35f)
+        {
+            if (prefab == null || eliteData == null) return null;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject);
+            go.transform.SetParent(environment, true);
+            go.transform.position = new Vector3(x, groundY, 0f);
+            go.name = "Elite_" + kind;
+            var health = go.GetComponent<EnemyHealth>();
+            SetupUtils.SetRef(health, "data", eliteData);
+            var brain = go.GetComponent<EnemyBrain>();
+            if (brain != null) SetupUtils.SetRef(brain, "data", eliteData);
+            Transform visual = go.transform.Find("Visual");
+            if (visual != null) visual.localScale *= scale;
+            var hurt = go.GetComponent<HealingKnight.Gameplay.Combat.Hurtbox>();
+            if (hurt != null)
+            {
+                var so = new SerializedObject(hurt);
+                SerializedProperty off = so.FindProperty("offset"), size = so.FindProperty("size");
+                if (off != null) off.vector2Value *= scale;
+                if (size != null) size.vector2Value *= scale;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            var elite = go.AddComponent<EliteEnemy>();
+            elite.Configure(kind, color, intro, groundY, leashFrom, leashTo);
+            EditorUtility.SetDirty(elite);
+            return elite;
+        }
+
+        /// <summary>MINIJEFE: objeto nuevo con EnemyHealth + Hurtbox + su script (dibuja su arte al empezar el juego).</summary>
+        private T MiniBossAt<T>(string name, EnemyData bossData, float x, float floorY, float arenaFrom, float arenaTo,
+            string intro, string defeat) where T : MiniBossBase
+        {
+            var go = new GameObject(name);
+            go.transform.position = new Vector3(x, floorY, 0f);
+            var health = go.AddComponent<EnemyHealth>();
+            SetupUtils.SetRef(health, "data", bossData);
+            SetupUtils.SetRef(health, "effectivenessTable", data.Table);
+            go.AddComponent<HealingKnight.Gameplay.Combat.Hurtbox>();
+            T boss = go.AddComponent<T>();
+            boss.Configure(arenaFrom, arenaTo, floorY);
+            SetupUtils.SetString(boss, "introMessage", intro);
+            SetupUtils.SetString(boss, "defeatMessage", defeat);
+            EditorUtility.SetDirty(boss);
+            return boss;
         }
 
         // ---------- Elementos del Intestino grueso (rediseño) ----------
@@ -2523,7 +2807,7 @@ namespace HealingKnight.EditorTools
         private void Saliva(float fromX, float toX, float period) =>
             Node("OlaDeSaliva", fromX, FloorY).AddComponent<SalivaWave>().Configure(fromX, toX, period);
 
-        /// <summary>Entrada a un nivel secreto (como el diente del Estómago): al tocarla te lleva y lo agrega al mapa.</summary>
+        /// <summary>Entrada a un nivel secreto (como el diente del Estómago): al tocarla lo desbloquea en el mapa (no te lleva).</summary>
         private void SecretEntrance(float x, float y, LevelData target, string secretId, string first, string again, bool eye)
         {
             GameObject go = Node(eye ? "NervioOptico" : "HaciaLasAmigdalas", x, FloorY + y);
@@ -2589,12 +2873,12 @@ namespace HealingKnight.EditorTools
 
         private void BuildBoca()
         {
-            // Rediseño (233 u): mecánica propia, el HILO DENTAL (columpiarse de diente en diente y arrancar placa),
-            // muelas que mastican, lengua que se ondula, encías inflamadas que se cruzan colgado, lluvia de azúcar,
-            // olas de saliva y el jefe Sarro. Los dientes de arriba salen de la ENCÍA del techo y los de abajo
-            // salen del piso: nada flota. Las dos torres de sarro tienen tres cabezas que se arrancan con el hilo, con
-            // 11 u de piso libre enfrente para pelear. Ver LEEME "Boca".
-            LevelManager manager = BuildLevelBase(233f, new LevelStyle
+            // Ampliado (dic 2026): de 233 a 377 u. Mecánica propia, el HILO DENTAL (columpiarse de diente en diente y
+            // arrancar placa), muelas que mastican, lengua que se ondula, encías inflamadas que se cruzan colgado, lluvia
+            // de azúcar, olas de saliva y el jefe Sarro. Nuevo (figuras básicas): los incisivos con lluvia de azúcar, el
+            // ÉLITE S. mutans glotón (muela del juicio), el MINIJEFE Candida en el dorso de la lengua y un puente de
+            // dientes. Los dientes de arriba salen de la ENCÍA del techo y los de abajo del piso: nada flota.
+            LevelManager manager = BuildLevelBase(377f, new LevelStyle
             {
                 background = new Color(0.14f, 0.03f, 0.06f),
                 wall = new Color(0.45f, 0.12f, 0.2f),
@@ -2612,9 +2896,9 @@ namespace HealingKnight.EditorTools
                 liquidOutline = new Color(0.2f, 0.28f, 0.42f, 1f),
                 liquidCrest = new Color(1f, 1f, 1f, 0.95f)
             }, "NIVEL SECRETO · BOCA. NODO: Placa bacteriana detectada. Te traje HILO DENTAL: botón {herramienta}.",
-                new Vector2(24f, 6f), new Vector2(48f, 8f), new Vector2(62f, 9f), new Vector2(105f, 22f), new Vector2(130f, 36f));
+                new Vector2(24f, 6f), new Vector2(48f, 8f), new Vector2(62f, 9f), new Vector2(177f, 22f), new Vector2(236f, 36f), new Vector2(290f, 30f));
 
-            GumCeiling(-4f, 237f, FloorY + 10f);   // la encía de arriba: de ahí cuelgan los dientes y las muelas
+            GumCeiling(-4f, 381f, FloorY + 10f);   // la encía de arriba: de ahí cuelgan los dientes y las muelas
             Floss();
 
             Arena("Arena_1_Caries", 8f, 16f, "S. mutans (caries): te lanza ácido en arco desde lejos. Escóndete detrás de los dientes. Antibiótico.",
@@ -2640,60 +2924,100 @@ namespace HealingKnight.EditorTools
             Hook(68.5f, 8.2f);
             Checkpoint(72f);
 
-            // Muelas que mastican: crúzalas entre mordida y mordida.
-            Tip(73f, "¡MUELAS!", "¡Muelas! Bajan a ritmo y aplastan: pasa cuando suban. Biología: las muelas muelen la comida.", FloorY, Signpost.Kind.Warning);
-            Molar(78f, 0f);
-            Molar(83.5f, 0.6f);
-            Molar(89f, 1.2f);
-            Molar(94.5f, 1.8f);
+            // Incisivos: lluvia de azúcar entre dientes (sin arena: muévete y rompe los dulces).
+            Tip(74f, "AZÚCAR", "Lluvia de AZÚCAR: el S. mutans que se come un dulce CRECE. Rompe los dulces y usa los dientes de escudo. La saliva te ayuda.");
+            Sugar(76f, 104f);
+            Saliva(74f, 108f, 10f);
+            ToothStep(80f, 1.8f, 2f);
+            ToothStep(88f, 3f, 2f);
+            ToothStep(96f, 1.8f, 2f);
+            EnemyAt(prefabs.SMutans, 84f, FloorY);
+            EnemyAt(prefabs.SMutans, 92f, FloorY);
             EnemyAt(prefabs.SMutans, 100f, FloorY);
-            Checkpoint(102f);
+
+            // Muelas que mastican: crúzalas entre mordida y mordida.
+            Tip(111f, "¡MUELAS!", "¡Muelas! Bajan a ritmo y aplastan: pasa cuando suban. Biología: las muelas muelen la comida.", FloorY, Signpost.Kind.Warning);
+            Molar(116f, 0f);
+            Molar(121.5f, 0.6f);
+            Molar(127f, 1.2f);
+            Molar(132.5f, 1.8f);
+            EnemyAt(prefabs.SMutans, 138f, FloorY);
+            Checkpoint(140f);
+
+            // Muela del juicio: el élite S. mutans glotón.
+            Tip(141f, "CARIES", "Aquí el S. mutans se comió TODO el azúcar. Su ácido hace CARIES y su placa pegajosa no deja pasar nada... salvo el hilo dental.", FloorY, Signpost.Kind.Warning);
+            ToothStep(148f, 1.8f, 2f);
+            ToothStep(166f, 2.4f, 2f);
+            EliteAt(prefabs.SMutans, data.EliteSMutans, EliteKind.MutansGloton, 160f, FloorY, new Color(1f, 0.85f, 0.35f),
+                "¡ÉLITE: S. mutans glotón! Escupe ÁCIDO LÁCTICO que deja CARIES (charcos que queman). Su PLACA pegajosa hace que todo rebote: ¡arráncasela con el HILO DENTAL ({herramienta}) del gancho que tiene encima!",
+                142f, 172f, 1.5f);
 
             // La lengua: un piso que se ondula sobre un charco de saliva (y ganchos por si te caes).
-            Tip(103f, "LENGUA", "La LENGUA se mueve: sus pedazos suben y bajan. Si te resbalas, engánchate a un diente.");
-            Tongue(105f, 127f, 6);
-            Hook(111f, 8.4f);
-            Hook(121f, 8.4f);
-            Checkpoint(128f);
+            Tip(175f, "LENGUA", "La LENGUA se mueve: sus pedazos suben y bajan. Si te resbalas, engánchate a un diente.");
+            Tongue(177f, 199f, 6);
+            Hook(183f, 8.4f);
+            Hook(193f, 8.4f);
+            Checkpoint(200f);
+
+            // Dorso de la lengua: el minijefe Candida (algodoncillo). La saliva ayuda.
+            Tip(201f, "ALGODONCILLO", "Placas BLANCAS en la lengua: es un HONGO, la Candida. Ojo: el antibiótico no sirve contra los hongos.", FloorY, Signpost.Kind.Warning);
+            Saliva(204f, 232f, 9f);
+            ToothStep(211f, 1.8f, 2f);
+            CandidaBoss candida = MiniBossAt<CandidaBoss>("Minijefe_Candida", data.MiniCandida, 224f, FloorY, 204f, 232f,
+                "¡CANDIDA ALBICANS! Arráncale los PARCHES blancos con el HILO DENTAL ({herramienta}): mientras los tenga, le entra poco. Rompe sus HIFAS a balazos. La SALIVA la daña. ¡El antibiótico NO!",
+                "¡La Candida se secó! Las bacterias buenas de la boca vuelven a tenerla a raya.");
+            SetupUtils.SetRef(candida, "antibiotic", data.Antibiotico);
 
             // Encías inflamadas (gingivitis): un hueco largo que se cruza SOLO con el hilo, de diente en diente, con un
             // diente-isla a la mitad. Al otro lado, la segunda torre de sarro.
-            Tip(129f, "GINGIVITIS", "Encías inflamadas por la placa (gingivitis): no hay piso. Columpiate de diente en diente: suelta y vuelve a lanzar el hilo en el aire.", FloorY, Signpost.Kind.Warning);
-            Hook(133.5f, 7.6f);
-            Hook(138.5f, 8.4f);
-            Hook(143.5f, 7.4f);
-            Hook(148.5f, 8.2f);
-            ToothStep(154f, 1.8f, 3f, FloorY - 3.5f);      // diente-isla para descansar
-            Checkpoint(154f);
-            EnemyAt(prefabs.SMutans, 154.8f, FloorY + 1.8f);
-            Hook(158.5f, 7.8f);
-            Hook(163f, 8.6f);
+            Tip(235f, "GINGIVITIS", "Encías inflamadas por la placa (gingivitis): no hay piso. Columpiate de diente en diente: suelta y vuelve a lanzar el hilo en el aire.", FloorY, Signpost.Kind.Warning);
+            Hook(239.5f, 7.6f);
+            Hook(244.5f, 8.4f);
+            Hook(249.5f, 7.4f);
+            Hook(254.5f, 8.2f);
+            ToothStep(260f, 1.8f, 3f, FloorY - 3.5f);      // diente-isla para descansar
+            Checkpoint(260f);
+            EnemyAt(prefabs.SMutans, 260.8f, FloorY + 1.8f);
+            Hook(264.5f, 7.8f);
+            Hook(269f, 8.6f);
 
-            // Segunda torre de sarro (tres cabezas): piso libre de 166 a 177.8 para pelear; si pierdes, regresas aquí.
-            Checkpoint(167f);
-            Plaque(178.5f, animateHeads: true);
-            Checkpoint(180f);
+            // Segunda torre de sarro (tres cabezas): piso libre de 272 a 283.8 para pelear; si pierdes, regresas aquí.
+            Checkpoint(273f);
+            Plaque(284.5f, animateHeads: true);
+            Checkpoint(286f);
+
+            // Puente de dientes sobre un charco de saliva: islas y ganchos.
+            Tip(288.5f, "PUENTE", "Dientes sueltos sobre la saliva: brinca de isla en isla (con doble salto) o columpiate de los ganchos.");
+            ToothStep(294f, 2.2f, 2f, FloorY - 3.5f);
+            ToothStep(300f, 3f, 2f, FloorY - 3.5f);
+            ToothStep(306f, 2.2f, 2f, FloorY - 3.5f);
+            ToothStep(312f, 3f, 2f, FloorY - 3.5f);
+            ToothStep(317.5f, 2.2f, 2f, FloorY - 3.5f);
+            Hook(303f, 8f);
+            Hook(315f, 8.4f);
+            EnemyAt(prefabs.SMutans, 306f, FloorY + 2.2f);
+            Checkpoint(321f);
 
             // Arena de placa bajo la lluvia de azúcar, con olas de saliva que ayudan.
-            Sugar(181f, 203f);
-            Saliva(179f, 206f, 12f);
-            Arena("Arena_2_Placa", 182f, 22f, "¡La placa! Rompe los DULCES antes de que el S. mutans se los coma y crezca. La SALIVA te ayuda.",
+            Sugar(325f, 347f);
+            Saliva(323f, 350f, 12f);
+            Arena("Arena_2_Placa", 326f, 22f, "¡La placa! Rompe los DULCES antes de que el S. mutans se los coma y crezca. La SALIVA te ayuda.",
                 W(0.6f, E(prefabs.SMutans, data.SMutans, 3, SpawnSide.Both)),
                 W(1.0f, E(prefabs.SMutans, data.SMutans, 3, SpawnSide.Both)),
                 W(1.0f, E(prefabs.SMutans, data.SMutans, 4, SpawnSide.Both)));
-            ToothStep(187f, 1.8f, 2f);
-            ToothStep(193f, 2.8f, 2f);
-            ToothStep(199f, 1.8f, 2f);
-            Hook(190f, 8.4f);
-            Hook(196f, 8.4f);
-            Checkpoint(206f);
+            ToothStep(331f, 1.8f, 2f);
+            ToothStep(337f, 2.8f, 2f);
+            ToothStep(343f, 1.8f, 2f);
+            Hook(334f, 8.4f);
+            Hook(340f, 8.4f);
+            Checkpoint(350f);
 
             // Jefe: el Sarro. Ganchos en el techo para esquivar las ondas columpiándote.
-            Arena("Arena_Sarro", 208f, 22f, null,
+            Arena("Arena_Sarro", 352f, 22f, null,
                 W(1.2f, E(prefabs.SarroJefe, data.SarroJefe, 1)));
-            Hook(210f, 8f);
-            Hook(218f, 8.4f);
-            Hook(225f, 8f);
+            Hook(354f, 8f);
+            Hook(362f, 8.4f);
+            Hook(369f, 8f);
 
             SetupUtils.SetString(manager, "completeMessage", "NODO: ¡Boca limpia! Recuerda: cepillo, hilo dental y poca azúcar.");
             SetupUtils.SetFloat(manager, "completeDelay", 4f);

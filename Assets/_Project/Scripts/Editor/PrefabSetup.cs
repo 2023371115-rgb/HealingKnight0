@@ -25,6 +25,8 @@ namespace HealingKnight.EditorTools
         public EnemyHealth HPyloriMadre, HPyloriUreasa, Anisakis, Bezoar;
         public EnemyHealth Tenia, Proglotido, LombrizHuye, Flora;
         public EnemyHealth HPylori, Giardia, Rotavirus, Entamoeba, CDifficile, Oxiuro, SMutans;
+        /// <summary>B. cereus: solo sale como élite del Estómago (figura básica: cápsula, sin arte todavía).</summary>
+        public EnemyHealth BCereus;
         public EnemyHealth LombrizDelgado, LombrizGrueso;
         public EnemyHealth Rinovirus, RinovirusJefe, Polen, SAureus, Pertussis, Neumococo, Influenza, Tuberculosis;
         public EnemyHealth Mucosidad, Inflamacion, Colmena, RabiaJefe, TosFerinaReina;
@@ -65,6 +67,7 @@ namespace HealingKnight.EditorTools
             CDifficile = Enemy("Bacteria_CDifficile", data.CDifficile, EnemyShape.Capsule);
             Oxiuro = Enemy("Parasito_Oxiuro", data.Oxiuro, EnemyShape.Long);
             SMutans = Enemy("Bacteria_SMutans", data.SMutans, EnemyShape.Blob);
+            BCereus = Enemy("Bacteria_BCereus", data.EliteBCereus, EnemyShape.Capsule);
 
             // Estómago (rediseño): colonia madre, H. pylori con ureasa, anisakis y el jefe Bezoar.
             HPyloriMadre = LoadOrBuild<EnemyHealth>($"{Folder}/Enemies/Bacteria_HPylori_Madre.prefab", () =>

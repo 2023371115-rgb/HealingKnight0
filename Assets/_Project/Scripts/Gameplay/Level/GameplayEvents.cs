@@ -20,6 +20,11 @@ namespace HealingKnight.Gameplay.Level
         public static event Action BossEnded;
         /// <summary>El jefe cambió de nombre en su barra (las fases del Homúnculo, su resistencia).</summary>
         public static event Action<string> BossNameChanged;
+        /// <summary>
+        /// Se desbloqueó un nivel secreto (nombre del nivel e imagen del mundo; la imagen puede ser null).
+        /// El HUD muestra la tarjeta "¡NUEVO NIVEL SECRETO DESBLOQUEADO!"; el juego no se detiene.
+        /// </summary>
+        public static event Action<string, Sprite> SecretUnlocked;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -34,6 +39,7 @@ namespace HealingKnight.Gameplay.Level
             BossStarted = null;
             BossEnded = null;
             BossNameChanged = null;
+            SecretUnlocked = null;
         }
 
         public static void RaiseArenaStarted(ArenaZone arena) => ArenaStarted?.Invoke(arena);
@@ -46,5 +52,6 @@ namespace HealingKnight.Gameplay.Level
         public static void RaiseBossStarted(string name, Enemies.EnemyHealth health) => BossStarted?.Invoke(name, health);
         public static void RaiseBossEnded() => BossEnded?.Invoke();
         public static void RaiseBossNameChanged(string name) => BossNameChanged?.Invoke(name);
+        public static void RaiseSecretUnlocked(string levelName, Sprite picture) => SecretUnlocked?.Invoke(levelName, picture);
     }
 }

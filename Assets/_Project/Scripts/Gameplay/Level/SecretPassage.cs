@@ -6,7 +6,8 @@ namespace HealingKnight.Gameplay.Level
 {
     /// <summary>
     /// Pasaje secreto escondido en un nivel. Al tocarlo se registra el secreto en el guardado
-    /// y aparece en el mapa el nivel oculto que lo usa (LevelData.secretId).
+    /// y aparece en el mapa el nivel oculto que lo usa (LevelData.secretId), con la misma tarjeta
+    /// "¡NUEVO NIVEL SECRETO DESBLOQUEADO!" que SecretTooth. No te lleva a ningún lado y, ya encontrado, desaparece.
     /// Escóndelo en una plataforma alta, detrás de algo, o en un tramo que no sea obvio.
     /// </summary>
     public class SecretPassage : MonoBehaviour
@@ -26,8 +27,8 @@ namespace HealingKnight.Gameplay.Level
 
         private void Start()
         {
-            // Si ya se encontró antes, se muestra apagado.
-            if (GameSession.Save.HasSecret(secretId)) SetFound(false);
+            // Si ya se encontró antes (en esta partida o en una cargada), no aparece.
+            if (GameSession.Save != null && GameSession.Save.HasSecret(secretId)) gameObject.SetActive(false);
         }
 
         private void Update()
@@ -53,7 +54,11 @@ namespace HealingKnight.Gameplay.Level
                 glow.color = c;
                 glow.transform.localScale = baseScale;
             }
-            if (announce && !string.IsNullOrEmpty(foundMessage)) GameplayEvents.RaiseMessage(foundMessage);
+            if (!announce) return;
+            Core.Progression.LevelData level = SecretTooth.FindLevelBySecret(secretId);
+            if (level != null) GameplayEvents.RaiseSecretUnlocked(level.displayName, level.preview);
+            if (!string.IsNullOrEmpty(foundMessage)) GameplayEvents.RaiseMessage(foundMessage);
+            gameObject.SetActive(false);
         }
 
         private void OnDrawGizmos()

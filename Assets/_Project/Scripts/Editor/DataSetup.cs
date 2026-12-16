@@ -17,6 +17,9 @@ namespace HealingKnight.EditorTools
         public EffectivenessTable Table;
         public PlayerConfig PlayerConfig;
         public EnemyData HPyloriMadre, HPyloriUreasa, Anisakis, Bezoar;
+        /// <summary>Élites (común "mejorado" con habilidad propia, ver EliteEnemy) y minijefes del sistema digestivo.</summary>
+        public EnemyData EliteAnisakis, EliteBCereus, EliteSMutans, EliteGiardia, EliteRotavirus, EliteEntamoeba, EliteOxiuro;
+        public EnemyData MiniHPyloriMadre, MiniCandida, MiniCDifficile;
         public EnemyData Tenia, TeniaSegmento, Proglotido, LombrizHuye, Flora;
         public EnemyData HPylori, Giardia, Rotavirus, Entamoeba, CDifficile, Oxiuro, SMutans, Lombriz;
         public EnemyData Rinovirus, RinovirusJefe, Polen, SAureus, Pertussis, Neumococo, Influenza, Tuberculosis;
@@ -56,6 +59,7 @@ namespace HealingKnight.EditorTools
             CreateKidneyEnemies();
             CreateFinalEnemies();
             CreateOffspring();
+            CreateDigestiveElites();
             CreateRunStats();
             CreateCatalog();
             CreateBestiary();
@@ -239,6 +243,90 @@ namespace HealingKnight.EditorTools
         private EnemyData Enemy(string file, System.Action<EnemyData> init)
         {
             return SetupUtils.LoadOrCreate<EnemyData>($"{DataFolder}/Enemies/{file}.asset", init);
+        }
+
+        /// <summary>
+        /// Élite = copia del enemigo común con más vida (el resto de sus valores igual). La habilidad especial la pone
+        /// EliteEnemy en la escena. Solo se crea si falta (como todos los datos).
+        /// </summary>
+        private EnemyData EliteOf(string file, EnemyData common, float healthMultiplier, string name, System.Action<EnemyData> extra = null)
+        {
+            return Enemy(file, e =>
+            {
+                if (common != null) UnityEditor.EditorUtility.CopySerialized(common, e);
+                e.displayName = name;
+                e.maxHealth = (common != null ? common.maxHealth : 30f) * healthMultiplier;
+                e.knockbackResistance = Mathf.Max(e.knockbackResistance, 0.6f);
+                e.linfocitoCharge = 3;
+                extra?.Invoke(e);
+            });
+        }
+
+        private void CreateDigestiveElites()
+        {
+            EliteAnisakis = EliteOf("Elite_Anisakis", Anisakis, 4f, "Anisakis élite", e =>
+                e.biologia = "Élite. Se ENTIERRA en la pared del estómago (en la vida real la larva intenta clavarse ahí, por eso duele tanto) y sale debajo de ti. Causa ALERGIA: su nube te frena; el antihistamínico calma la reacción.");
+            EliteBCereus = Enemy("Elite_BCereus", e =>
+            {
+                e.displayName = "Bacillus cereus";
+                e.threat = ThreatType.Bacteria;
+                e.behavior = EnemyBehavior.Sporer;
+                e.biologia = "Élite. Vive en el arroz y la pasta que se dejan fuera del refri. Herido, se encierra en ESPORA (estructura de resistencia: así sobrevive al recalentado) y al despertar suelta su toxina: el estómago hace una ARCADA.";
+                e.maxHealth = 90f; e.moveSpeed = 2.6f;
+                e.attackDistance = 1.1f; e.attackWindup = 0.45f; e.attackDamage = 11f;
+                e.specialCooldown = 7f; e.specialDuration = 3f;
+                e.knockbackResistance = 0.6f;
+                e.linfocitoCharge = 3;
+                e.tint = new Color(0.95f, 0.9f, 0.6f);
+                e.visualScale = 1.2f;
+            });
+            EliteSMutans = EliteOf("Elite_SMutans", SMutans, 4f, "S. mutans glotón", e =>
+                e.biologia = "Élite. Se comió tanto azúcar que creció. Escupe ÁCIDO LÁCTICO que deja CARIES (charcos que queman) y se cubre de PLACA pegajosa (glucanos): todo rebota hasta que el HILO DENTAL se la arranca.");
+            EliteGiardia = EliteOf("Elite_Giardia", Giardia, 4f, "Giardia élite", e =>
+                e.biologia = "Élite. Se ANCLA con su disco adhesivo y absorbe nutrientes (se cura); despégala de un golpe de cerca. Pegada a ti, lo que te cura te cura la mitad. Con poca vida se ENQUISTA y huye hacia el intestino grueso.");
+            EliteRotavirus = EliteOf("Elite_Rotavirus", Rotavirus, 4f, "Rotavirus de tres capas", e =>
+                e.biologia = "Élite. El rotavirus de verdad tiene TRES capas de proteína. Cada capa que le rompes cambia su forma de pelear; al romper el núcleo suelta una ola de DIARREA.");
+            EliteEntamoeba = EliteOf("Elite_Entamoeba", Entamoeba, 3f, "Amiba élite", e =>
+                e.biologia = "Élite. Abre la BOCA y se TRAGA tus cápsulas (fagocitosis) para escupírtelas. A media vida se DIVIDE en dos mitades distintas (fisión binaria).");
+            EliteOxiuro = EliteOf("Elite_Oxiuro", Oxiuro, 4f, "Oxiuro hembra", e =>
+                e.biologia = "Élite. La hembra sale de NOCHE a poner sus HUEVOS pegajosos cerca del ano (por eso da comezón en la noche). Rompe los huevos antes de que eclosionen.");
+
+            MiniHPyloriMadre = Enemy("Jefe_HPyloriMadre", e =>
+            {
+                e.displayName = "H. pylori madre";
+                e.threat = ThreatType.Bacteria;
+                e.biologia = "Minijefe. Su ureasa le arma un MICROAMBIENTE de amoniaco que la protege del ácido (y de tus cápsulas): rómpelo con bombas, con muchos disparos o llevándola a un chorro de ácido. Abre úlceras.";
+                e.maxHealth = 420f;
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f;
+                e.linfocitoCharge = 5;
+                e.tint = new Color(0.4f, 0.85f, 0.6f);
+            });
+            MiniCandida = Enemy("Jefe_Candida", e =>
+            {
+                e.displayName = "Candida albicans";
+                e.threat = ThreatType.Hongo;
+                e.biologia = "Minijefe. Hongo del algodoncillo. Arráncale los parches blancos con el hilo dental. El antibiótico NO le hace nada: mata a las bacterias buenas que la controlan y la hace crecer. La saliva la daña.";
+                // No hay antimicótico en el juego: todo le hace la mitad... y el antibiótico nada.
+                foreach (MedicationData m in new[] { Antiviral, Antiinflamatorio, Antihistaminico, Antiparasitario, Mucolitico, Anticonvulsivo, Anticoagulante })
+                    e.weaknesses.Add(new EnemyWeakness { medication = m, result = Effectiveness.Partial });
+                e.weaknesses.Add(new EnemyWeakness { medication = Antibiotico, result = Effectiveness.Ineffective });
+                e.maxHealth = 380f;
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f;
+                e.linfocitoCharge = 5;
+                e.tint = new Color(0.97f, 0.96f, 0.9f);
+            });
+            MiniCDifficile = Enemy("Jefe_CDifficile", e =>
+            {
+                e.displayName = "Colonia de C. difficile";
+                e.threat = ThreatType.Bacteria;
+                e.biologia = "Minijefe. Se esconde tras PSEUDOMEMBRANAS (placas amarillas) que detienen tus cápsulas. Cada bacteria buena que liberaste la debilita. Suelta dos toxinas y esporas.";
+                e.weaknesses.Add(new EnemyWeakness { medication = Antiinflamatorio, result = Effectiveness.Ineffective });
+                e.weaknesses.Add(new EnemyWeakness { medication = Antiparasitario, result = Effectiveness.Ineffective });
+                e.maxHealth = 460f;
+                e.knockbackResistance = 1f; e.hurtStunTime = 0f;
+                e.linfocitoCharge = 5;
+                e.tint = new Color(0.55f, 0.6f, 0.3f);
+            });
         }
 
         private void CreateEnemies()
@@ -1482,13 +1570,19 @@ namespace HealingKnight.EditorTools
                     "Cerca de la mitad de las personas del mundo la tienen, casi siempre sin síntomas. Sobrevive al ácido del estómago fabricando ureasa, que convierte la urea en amoniaco y neutraliza el ácido a su alrededor. Sus descubridores, Barry Marshall y Robin Warren, ganaron el Premio Nobel en 2005; Marshall llegó a tomársela para demostrar que causaba gastritis.",
                     "Una combinación de dos antibióticos más un medicamento que baja el ácido del estómago (como el omeprazol), durante 10 a 14 días. Siempre la receta un médico.",
                     "Tomar agua limpia, lavarse las manos antes de comer y lavar bien la comida.",
-                    HPylori, HPyloriMadre, HPyloriUreasa),
+                    HPylori, HPyloriMadre, HPyloriUreasa, MiniHPyloriMadre),
                 Ficha(D, "Estómago", "Anisakis", "Anisakis simplex", "Parásito (gusano)", $"{EnemyArt}/Estomago/Anisakis_Arrastra.png",
                     "Anisakiasis: dolor fuerte de estómago, náuseas y a veces alergia, horas después de comer pescado crudo.",
                     "Es una larva de unos 2 cm que vive en peces y calamares. En las personas no puede terminar su ciclo de vida, pero intenta clavarse en la pared del estómago. Se encuentra en el sushi, el ceviche o el pescado mal cocido.",
                     "Casi siempre el médico la saca con un endoscopio (una camarita que entra por la boca). En algunos casos se usan antiparasitarios.",
                     "Cocinar bien el pescado o congelarlo bien frío (unos -20 °C por varios días) antes de comerlo crudo.",
-                    Anisakis),
+                    Anisakis, EliteAnisakis),
+                Ficha(D, "Estómago (élite)", "Bacillus cereus", "Bacillus cereus", "Bacteria", "",
+                    "Intoxicación alimentaria: vómito (o diarrea) pocas horas después de comer arroz o pasta que se quedaron fuera del refrigerador.",
+                    "Forma ESPORAS, una estructura de resistencia que aguanta el calor de la cocina. Si el arroz cocido se deja a temperatura ambiente, las esporas despiertan, se multiplican y sueltan una toxina que el recalentado no destruye.",
+                    "Casi siempre se quita solo en un día: tomar líquidos y suero oral. Si hay deshidratación, ir al médico.",
+                    "Guardar en el refrigerador el arroz y la pasta cocidos antes de una hora y no dejarlos fuera mucho tiempo.",
+                    EliteBCereus),
                 Ficha(D, "Estómago (jefe)", "Bezoar", "Bezoar (fitobezoar / tricobezoar)", "Jefe · no es un germen", $"{BossArt}/Bezoar/Bezoar_Normal.png",
                     "Una bola de comida, fibras o pelo que no se digiere y se queda atorada en el estómago. Da llenura, dolor y vómito.",
                     "No es un ser vivo: se forma con cosas que el estómago no puede deshacer, como cáscaras y fibras duras (fitobezoar), pelo (tricobezoar) o chicle tragado muchas veces. En algunos casos los médicos han logrado disolver bezoares de fibras con bebidas especiales, ¡incluso con refresco de cola!",
@@ -1506,13 +1600,13 @@ namespace HealingKnight.EditorTools
                     "Es una sola célula con forma de pera y parece tener cara: sus dos núcleos se ven como ojos. Se pega a la pared del intestino con un disco que funciona como ventosa. Sus quistes aguantan semanas en agua fría, por eso se contagia por agua sucia.",
                     "Antiparasitarios como el metronidazol, recetados por un médico, y mucha agua para no deshidratarse.",
                     "Tomar agua hervida o purificada y lavarse las manos.",
-                    Giardia),
+                    Giardia, EliteGiardia),
                 Ficha(D, "Intestino delgado", "Rotavirus", "Rotavirus", "Virus", $"{EnemyArt}/Delgado/Rotavirus_Normal.png",
                     "Gastroenteritis: diarrea y vómito muy fuertes, sobre todo en bebés y niños pequeños.",
                     "Su nombre viene del latín 'rota', rueda, porque visto al microscopio parece una rueda. Es muy contagioso: unas pocas partículas bastan para enfermar a alguien.",
                     "No hay un medicamento que lo mate. Lo importante es no deshidratarse: suero oral y líquidos, y si es grave, ir al médico.",
                     "La vacuna contra el rotavirus (se pone a los bebés) y lavarse las manos.",
-                    Rotavirus),
+                    Rotavirus, EliteRotavirus),
                 Ficha(D, "Intestino delgado y grueso (jefe)", "Lombriz intestinal", "Ascaris lumbricoides", "Parásito (gusano)", $"{BossArt}/Lombriz/Cabeza_Sale.png",
                     "Ascariasis: dolor de panza y, en niños con muchas lombrices, desnutrición y bloqueo del intestino.",
                     "La hembra puede medir hasta 35 cm y poner unos 200 000 huevos al día. Sus larvas hacen un viaje increíble: salen del intestino, pasan por la sangre a los pulmones, suben a la garganta y se tragan de nuevo.",
@@ -1524,19 +1618,19 @@ namespace HealingKnight.EditorTools
                     "Cambia de forma estirando 'pies falsos' (pseudópodos). 'Histolytica' significa 'que disuelve tejido': rompe la pared del intestino y hasta se come glóbulos rojos.",
                     "Antiparasitarios como el metronidazol y luego otro que limpia los quistes del intestino. Siempre con receta médica.",
                     "Agua purificada, lavar bien frutas y verduras y lavarse las manos.",
-                    Entamoeba),
+                    Entamoeba, EliteEntamoeba),
                 Ficha(D, "Intestino grueso", "C. difficile", "Clostridioides difficile", "Bacteria", $"{EnemyArt}/Grueso/CDifficile_Normal.png",
                     "Colitis: diarrea muy fuerte, sobre todo después de tomar antibióticos.",
                     "Aprovecha cuando los antibióticos matan a la flora buena del intestino y se queda con el lugar. Forma esporas tan duras que el gel con alcohol no las mata: hay que lavarse con agua y jabón.",
                     "Antibióticos especiales tomados por boca (como la vancomicina). Si regresa muchas veces, se puede hacer un trasplante de flora intestinal sana.",
                     "Usar antibióticos solo cuando el médico los receta y lavarse las manos con agua y jabón.",
-                    CDifficile),
+                    CDifficile, MiniCDifficile),
                 Ficha(D, "Intestino grueso", "Oxiuro", "Enterobius vermicularis", "Parásito (gusano)", $"{EnemyArt}/Grueso/Oxiuro_Normal.png",
                     "Oxiuriasis: comezón en las pompis, sobre todo en la noche. Es la lombriz más común en niños.",
                     "Mide como 1 cm y parece un hilito blanco. La hembra sale de noche a poner sus huevos alrededor del ano; al rascarse, los huevos se quedan en las uñas y pasan a la boca o a otras personas.",
                     "Antiparasitarios (como el mebendazol) para TODA la familia a la vez, y repetir a las dos semanas, según indique el médico.",
                     "Uñas cortas, lavarse las manos, bañarse en la mañana y lavar sábanas y pijamas.",
-                    Oxiuro, OxiuroHuevo),
+                    Oxiuro, OxiuroHuevo, EliteOxiuro),
                 Ficha(D, "Intestino grueso (aliada)", "Flora intestinal", "Microbiota: Lactobacillus, Bifidobacterium y muchas más", "Aliada", $"{EnemyArt}/Grueso/Flora_Normal.png",
                     "¡No causa enfermedad! Al contrario: si se daña (por ejemplo con antibióticos), otros gérmenes como el C. difficile aprovechan.",
                     "En tu intestino viven billones de bacterias, casi tantas como células tiene tu cuerpo. Te ayudan a digerir la fibra, fabrican vitaminas como la K y ocupan el espacio para que los gérmenes malos no se instalen.",
@@ -1548,7 +1642,13 @@ namespace HealingKnight.EditorTools
                     "Se alimenta del azúcar que comes y lo convierte en ácido, que disuelve el esmalte de los dientes. Junto con otras bacterias forma la placa, una capa pegajosa sobre los dientes.",
                     "El dentista limpia la caries y la tapa con resina. El flúor ayuda a reparar el esmalte cuando la caries apenas empieza.",
                     "Cepillarse dos veces al día con pasta con flúor, usar hilo dental y comer menos dulces.",
-                    SMutans),
+                    SMutans, EliteSMutans),
+                Ficha(D, "Boca (minijefe)", "Candida", "Candida albicans", "Hongo (levadura)", "",
+                    "Candidiasis oral (algodoncillo): placas blancas en la lengua y las mejillas que pueden doler o arder.",
+                    "Vive en la boca de casi todas las personas sin causar problemas, porque las bacterias buenas la tienen a raya. Si un antibiótico acaba con esas bacterias, o las defensas bajan, la Candida crece y forma parches blancos y filamentos (hifas).",
+                    "Antimicóticos (medicamentos contra hongos, como la nistatina) que receta el médico. Los antibióticos NO sirven contra los hongos.",
+                    "Cepillarse los dientes y la lengua, enjuagarse la boca después de usar inhaladores y tomar antibióticos solo con receta.",
+                    MiniCandida),
                 Ficha(D, "Boca (jefe)", "Sarro", "Cálculo dental", "Jefe · placa endurecida", $"{BossArt}/Sarro/Sarro_Normal.png",
                     "Inflama las encías (gingivitis): se ponen rojas y sangran. Si sigue, puede aflojar los dientes.",
                     "Es placa bacteriana que se endureció con los minerales de la saliva, como si fuera piedra. Una vez duro, el cepillo ya no lo quita.",

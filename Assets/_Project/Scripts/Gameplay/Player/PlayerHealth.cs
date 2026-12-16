@@ -53,9 +53,16 @@ namespace HealingKnight.Gameplay.Player
             HealthChanged?.Invoke(current, Max);
         }
 
+        /// <summary>
+        /// Multiplica lo que te cura (1 = normal). La Giardia élite pegada a ti lo baja a la mitad: así roba lo que
+        /// absorbes (malabsorción). Lo regresa a 1 al soltarte.
+        /// </summary>
+        public float HealScale { get; set; } = 1f;
+
         /// <summary>Recupera vida (por ejemplo, el suero oral). No pasa de la máxima.</summary>
         public void Heal(float amount)
         {
+            amount *= Mathf.Max(0f, HealScale);
             if (!IsAlive || amount <= 0f) return;
             current = Mathf.Min(Max, current + amount);
             HealthChanged?.Invoke(current, Max);

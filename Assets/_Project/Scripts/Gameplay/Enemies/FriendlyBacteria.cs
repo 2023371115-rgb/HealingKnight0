@@ -65,6 +65,23 @@ namespace HealingKnight.Gameplay.Enemies
 
         public static bool Rallying => Time.time < rallyUntil;
 
+        /// <summary>¿Ya la liberaste? (las que empiezan atrapadas y ya no lo están).</summary>
+        public bool IsFreed => startsTrapped && !trapped;
+
+        /// <summary>Cuántas bacterias buenas atrapadas has liberado en el nivel (y cuántas había). Lo usa el minijefe C. difficile.</summary>
+        public static int CountFreed(out int total)
+        {
+            int freed = 0;
+            total = 0;
+            foreach (FriendlyBacteria f in All)
+            {
+                if (f == null || !f.startsTrapped) continue;
+                total++;
+                if (!f.trapped) freed++;
+            }
+            return freed;
+        }
+
         /// <summary>El probiótico: toda la flora ataca a los enemigos durante unos segundos.</summary>
         public static void Rally(float seconds) => rallyUntil = Mathf.Max(rallyUntil, Time.time + seconds);
 

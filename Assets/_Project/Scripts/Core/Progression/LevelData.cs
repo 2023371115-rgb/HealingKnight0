@@ -25,6 +25,9 @@ namespace HealingKnight.Core.Progression
         [Tooltip("Id del secreto que lo desbloquea (lo registra un SecretPassage en algún nivel).")]
         public string secretId;
 
+        [Tooltip("Imagen del nivel (su fondo pintado) para avisos como \"¡NUEVO NIVEL SECRETO DESBLOQUEADO!\". La llena 'Crear proyecto base'.")]
+        public Sprite preview;
+
         public bool HasScene => !string.IsNullOrEmpty(sceneName);
     }
 }
