@@ -2375,8 +2375,18 @@ def remates_de(nombre, nivel, compases):
     return lista
 
 
+def es_compuesta(nombre):
+    """True si la canción del juego es v7 (compuesta en compositor_v7.py / obras_v7.py): este script no la pisa."""
+    try:
+        return json.loads((SALIDA / nombre / "manifest.json").read_text(encoding="utf-8")).get("generator", 5) >= 7
+    except (OSError, ValueError):
+        return False
+
+
 def generar_nivel(trabajo):
-    nombre, compases, preview, usar_ogg, v6, solo_preview = trabajo
+    nombre, compases, preview, usar_ogg, v6, solo_preview, *resto = trabajo
+    if not solo_preview and not (resto and resto[0]) and es_compuesta(nombre):
+        return f"{nombre}: es v7 (compuesta), no se toca (se hace con obras_v7.py; para volver a la v5: --forzar-v5)"
     nivel = NIVELES[nombre]
     if v6 and nivel.version < 6:
         nivel = Nivel(**{**nivel.__dict__, "version": 6})
@@ -2428,6 +2438,7 @@ def main():
     ap.add_argument("--v6", action="store_true", help="usa la versión 6 aunque el nivel sea de la 5")
     ap.add_argument("--solo-preview", action="store_true", help="solo la mezcla en Tools/Audio/preview (no toca el juego)")
     ap.add_argument("--mapa", action="store_true", help="hace la pista del mapa: Resources/Music/Musica_Mapa.ogg")
+    ap.add_argument("--forzar-v5", action="store_true", help="rehace en v5 aunque la canción del juego ya sea v7 (compuesta)")
     args = ap.parse_args()
     if args.compases < 8 or args.compases % 8:
         ap.error("--compases debe ser múltiplo de 8")
@@ -2461,14 +2472,15 @@ def main():
         nombres = [n for n in NIVELES if not (SALIDA / n / "manifest.json").exists()]
     else:
         nombres = [args.nivel]
-    trabajos = [(n, args.compases, args.preview, usar_ogg, args.v6, args.solo_preview) for n in nombres]
+    trabajos = [(n, args.compases, args.preview, usar_ogg, args.v6, args.solo_preview, args.forzar_v5) for n in nombres]
     if len(trabajos) > 1 and args.procesos > 1:
         with Pool(args.procesos) as pool:
             for nombre in pool.imap_unordered(generar_nivel, trabajos):
-                print(nombre, "listo", flush=True)
+                print(nombre if " " in nombre else f"{nombre} listo", flush=True)
     else:
         for t in trabajos:
-            print(generar_nivel(t), "listo", flush=True)
+            nombre = generar_nivel(t)
+            print(nombre if " " in nombre else f"{nombre} listo", flush=True)
 
 
 if __name__ == "__main__":

@@ -54,6 +54,7 @@ namespace HealingKnight.Gameplay.Audio
             public int sampleRate;
             public int samples;
             public string[] layers;
+            public int generator;   // 7 = canción compuesta (v7): usa las curvas de capas v7
         }
 
         /// <summary>Una canción: sus 6 capas, cuándo empezó (en el reloj de audio) y su volumen general.</summary>
@@ -66,6 +67,7 @@ namespace HealingKnight.Gameplay.Audio
             public double fadeOutAt = double.MaxValue;
             public float gain;              // 0..1, sube al empezar y baja al reemplazarla
             public bool mini;               // la está usando un minijefe (versión reducida)
+            public bool v7;                 // compuesta (v7): el Ambiente lleva la música de explorar y se retira al pelear
             public AudioSource[] sources;
             public AudioLowPassFilter[] filters;
             public readonly float[] shape = { 1f, 1f, 1f, 1f, 1f, 1f };   // máscara/variación de cada capa (suavizada)
@@ -321,6 +323,7 @@ namespace HealingKnight.Gameplay.Audio
             EnsureRoot();
             var song = new Song { key = key, bar = 60.0 / m.bpm * 4.0, sources = new AudioSource[Layers.Length], filters = new AudioLowPassFilter[Layers.Length] };
             song.loop = song.bar * Mathf.Max(1, m.bars);
+            song.v7 = m.generator >= 7;
             song.root = new GameObject("Cancion_" + key);
             song.root.transform.SetParent(root.transform, false);
             for (int i = 0; i < Layers.Length; i++)
@@ -642,7 +645,7 @@ namespace HealingKnight.Gameplay.Audio
                 for (int i = 0; i < song.sources.Length; i++)
                 {
                     song.shape[i] = Mathf.MoveTowards(song.shape[i], Shape(song, i, now, t), dt / 1.2f);
-                    float v = LayerWeight(i, intensity) * song.shape[i] * song.gain * master * duck;
+                    float v = LayerWeight(i, intensity, song.v7) * song.shape[i] * song.gain * master * duck;
                     if (i == 3 || i == 4) v *= 1f + t.accentBoost * accent;                 // Bajo y Percusión
                     if ((i == 0 || i == 1) && song == levelSong) v *= breath;               // Ambiente y Armonía
                     song.sources[i].volume = Mathf.Clamp01(v);
@@ -803,9 +806,24 @@ namespace HealingKnight.Gameplay.Audio
         private static float Threshold(MusicTuning t, int level) =>
             level == 0 ? t.dangerThreshold : level == 1 ? t.combatThreshold : t.intenseThreshold;
 
-        /// <summary>Qué tan fuerte suena cada capa según la intensidad (0..1).</summary>
-        private static float LayerWeight(int layer, float x)
+        /// <summary>
+        /// Qué tan fuerte suena cada capa según la intensidad (0..1). En las canciones v7 (compuestas) el Ambiente es la
+        /// música de EXPLORAR (ostinato y percusión ligera) y se retira al pelear; la Melodía se oye más al explorar.
+        /// </summary>
+        private static float LayerWeight(int layer, float x, bool v7)
         {
+            if (v7)
+            {
+                switch (layer)
+                {
+                    case 0: return 1f - 0.7f * Ramp(0.3f, 0.9f, x);        // Ambiente (explorar)
+                    case 1: return 0.8f + 0.2f * Ramp(0f, 0.5f, x);        // Armonía
+                    case 2: return 0.7f + 0.3f * Ramp(0.2f, 0.6f, x);      // Melodía
+                    case 3: return Ramp(0.12f, 0.4f, x);                    // Bajo
+                    case 4: return Ramp(0.3f, 0.6f, x);                     // Percusión
+                    default: return Ramp(0.6f, 0.92f, x);                   // Combate
+                }
+            }
             switch (layer)
             {
                 case 0: return 1f - 0.3f * Ramp(0.6f, 1f, x);           // Ambiente
@@ -846,6 +864,7 @@ namespace HealingKnight.Gameplay.Audio
             if (!IsActive) return "Música adaptativa: apagada (esta escena usa la pista normal o el mapa).";
             double now = AudioSettings.dspTime;
             sb.Append("Canción: ").Append(CurrentKey);
+            if (current != null && current.v7) sb.Append(" (v7)");
             if (current != null && current.mini) sb.Append(" (minijefe)");
             if (levelSong != null && current != levelSong) sb.Append("   nivel: ").Append(levelSong.key);
             sb.Append('\n');
