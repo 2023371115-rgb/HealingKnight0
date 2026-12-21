@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using HealingKnight.Core.Combat;
 using HealingKnight.Core.Damage;
 using HealingKnight.Gameplay.Audio;
+using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Effects;
 using HealingKnight.Gameplay.Flight;
 using HealingKnight.Gameplay.Level;

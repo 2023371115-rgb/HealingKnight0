@@ -26,6 +26,7 @@ namespace HealingKnight.Gameplay.Effects
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Init()
         {
+#pragma warning disable CS0162 // IsWeb es constante: fuera de la web lo de abajo no corre, a propósito
             if (!IsWeb) return;
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
@@ -36,6 +37,7 @@ namespace HealingKnight.Gameplay.Effects
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
             OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+#pragma warning restore CS0162
         }
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)

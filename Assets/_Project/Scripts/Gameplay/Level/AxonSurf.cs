@@ -125,7 +125,6 @@ namespace HealingKnight.Gameplay.Level
         private readonly List<PickupView> orbs = new List<PickupView>();
         private float resumeBoardX = float.NaN, boostTimer, chainTimer;
         private int chain;
-        private SpriteRenderer immuneGlow;
 
         private class ObstacleView
         {

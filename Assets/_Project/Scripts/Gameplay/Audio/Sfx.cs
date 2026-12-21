@@ -167,7 +167,7 @@ namespace HealingKnight.Gameplay.Audio
             if (backupListener == null) return;
             // El de respaldo solo se prende si no hay otro (dos oyentes a la vez dan advertencia).
             bool other = false;
-            foreach (AudioListener l in Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+            foreach (AudioListener l in Object.FindObjectsByType<AudioListener>())
                 if (l != backupListener && l.isActiveAndEnabled) { other = true; break; }
             backupListener.enabled = !other;
         }

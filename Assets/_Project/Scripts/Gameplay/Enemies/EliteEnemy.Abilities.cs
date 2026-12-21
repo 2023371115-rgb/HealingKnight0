@@ -36,7 +36,6 @@ namespace HealingKnight.Gameplay.Enemies
         private float abilityTimer = 3.5f;
         private int step;            // paso de la habilidad en curso (0 = normal)
         private float stepTime;
-        private float baseScaleX = 1f;
         private Transform visualRoot;
         private Vector3 visualBase = Vector3.one;
         private readonly List<GameObject> owned = new List<GameObject>();

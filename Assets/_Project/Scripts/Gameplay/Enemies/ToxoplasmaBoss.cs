@@ -81,7 +81,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Start()
         {
             if (projectilePrefab != null) pool = new ComponentPool<Projectile>(projectilePrefab, 8, 30);
-            CystLayout layout = FindFirstObjectByType<CystLayout>();
+            CystLayout layout = FindAnyObjectByType<CystLayout>();
             if ((cysts == null || cysts.Length == 0) && layout != null) cysts = layout.Spots;
             if (cysts == null || cysts.Length == 0) cysts = new[] { (Vector2)transform.position };
             lensSpot = layout != null && layout.Lens != Vector2.zero ? layout.Lens : (Vector2)transform.position + new Vector2(0f, 6f);

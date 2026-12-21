@@ -539,7 +539,7 @@ namespace HealingKnight.Gameplay.Audio
             heart.clip = Resources.Load<AudioClip>($"{Folder}/Latido");
             if (heart.clip != null) heart.Play();
             root.AddComponent<AdaptiveMusicDriver>();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
             root.AddComponent<MusicDebugOverlay>();
 #endif
 

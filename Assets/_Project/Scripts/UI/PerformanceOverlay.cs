@@ -26,7 +26,6 @@ namespace HealingKnight.UI
         private GUIStyle style;
 
         private StringBuilder csv;
-        private float recordTimer;
         private int recordedSeconds;
         private string lastFile;
         private int lastStress = -1;

@@ -21,7 +21,6 @@ namespace HealingKnight.Gameplay.Level
 
         private Transform home, visual;
         private float timer, seed;
-        private Antibody shot;
 
         public void Configure(Transform homeTransform, float lifetime, float fireInterval, float dmg, bool follow, bool onlyMark = false)
         {

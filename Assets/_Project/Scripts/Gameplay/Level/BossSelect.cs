@@ -153,7 +153,7 @@ namespace HealingKnight.Gameplay.Level
             // Minijefes (MiniBossBase): justo antes de su arena.
             if (e.component == "MiniBoss")
             {
-                foreach (MiniBossBase mini in FindObjectsByType<MiniBossBase>(FindObjectsSortMode.None))
+                foreach (MiniBossBase mini in FindObjectsByType<MiniBossBase>())
                 {
                     EnemyHealth h = mini.GetComponent<EnemyHealth>();
                     if (h == null || h.Data == null || h.Data.name != e.data) continue;

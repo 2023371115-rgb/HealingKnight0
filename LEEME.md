@@ -1281,7 +1281,7 @@ antes del clímax, un tema escrito para cada una, bajos y baterías escritos y m
 
 ### Probar la música (sin jugar todo el nivel)
 
-En el Editor (o en una build de desarrollo) aparece el **panel de música** con **F8**: canción, estado, intensidad,
+En el Editor (o en una build con *Managed Code Variant* en Debug o Checked) aparece el **panel de música** con **F8**: canción, estado, intensidad,
 peligro, capas, vuelta / compás / tiempo y qué remates tiene. Atajos:
 
 | Tecla | Qué hace |

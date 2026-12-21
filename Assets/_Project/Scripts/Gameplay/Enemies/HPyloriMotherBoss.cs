@@ -34,7 +34,7 @@ namespace HealingKnight.Gameplay.Enemies
         private Act act = Act.Move;
         private float actTime, nextAct = 2f;
         private int cycle;
-        private float cloud = 100f, exposed, cloudRegrow;
+        private float cloud = 100f, exposed;
         private bool cloudGone;          // fase 2: la perdió para siempre
         private float transition;        // transición a la fase 2
         private bool secondSweep;        // fase 2: el latigazo es doble
@@ -149,7 +149,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void OnHit(DamageInfo info, HitResult result)
         {
-            if (!CloudUp || info.sourceTeam != Core.Combat.Team.Player) return;
+            if (!CloudUp || info.sourceTeam != Team.Player) return;
             cloud -= info.fromBomb ? 999f : info.amount * 1.6f;
             if (cloud <= 0f) BreakCloud(info.fromBomb ? "¡La bomba rompió su burbuja!" : "¡Rompiste su burbuja a disparos!");
         }
@@ -559,7 +559,7 @@ namespace HealingKnight.Gameplay.Enemies
                 tick -= dt;
                 if (tick > 0f || !PlayerInside(out Player.PlayerController player)) return;
                 tick = 0.8f;
-                DamageInfo info = DamageInfo.Create(8f, DamageKind.Environment, Core.Combat.Team.Enemy, transform.position);
+                DamageInfo info = DamageInfo.Create(8f, DamageKind.Environment, Team.Enemy, transform.position);
                 info.blockable = false;
                 info.knockback = 3f;
                 player.Health.ApplyDamage(info);

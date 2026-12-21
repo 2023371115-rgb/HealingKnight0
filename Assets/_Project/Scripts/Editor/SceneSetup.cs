@@ -167,12 +167,12 @@ namespace HealingKnight.EditorTools
 
                 var enemies = new HashSet<EnemyData>();
                 var seen = new HashSet<Object>();
-                foreach (MonoBehaviour mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (MonoBehaviour mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
                     CollectEnemies(mb, enemies, seen, 0);
 
                 var needed = new HashSet<HealingKnight.Core.Combat.MedicationData>();
                 // Élites con contra especial (el antihistamínico calma la alergia del anisakis): que lo traigas.
-                foreach (EliteEnemy elite in Object.FindObjectsByType<EliteEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (EliteEnemy elite in Object.FindObjectsByType<EliteEnemy>(FindObjectsInactive.Include))
                     if (elite.Counter != null && pool.Contains(elite.Counter)) needed.Add(elite.Counter);
                 foreach (EnemyData e in enemies)
                 {
