@@ -88,6 +88,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void AbilityStart()
         {
+            if (ModuleStart()) return;   // élite con módulo propio (respiratorio, nervioso, circulatorio)
             visualRoot = motor != null && motor.Visual != null ? motor.Visual : transform.Find("Visual");
             if (visualRoot != null) visualBase = visualRoot.localScale;
             switch (kind)
@@ -105,6 +106,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void AbilityUpdate(float dt)
         {
             stepTime += dt;
+            if (ModuleUpdate(dt)) return;
             switch (kind)
             {
                 case EliteKind.Anisakis: UpdateAnisakis(dt); break;
@@ -158,6 +160,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void AbilityOnDied()
         {
+            ModuleDied();
             switch (kind)
             {
                 case EliteKind.Rotavirus:
@@ -175,7 +178,8 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void AbilityCleanup()
         {
-            if (player != null && player.Health != null) player.Health.HealScale = 1f;
+            ModuleCleanup();
+            if (player != null && player.Health != null && module == null) player.Health.HealScale = 1f;
             if (bulge != null) Destroy(bulge.gameObject);
             bulge = null;
             if (trail != null) Destroy(trail.gameObject);

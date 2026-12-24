@@ -15,7 +15,7 @@ namespace HealingKnight.EditorTools
     /// Crea los prefabs con figuras de placeholder. Cuando tengas el arte, reemplaza lo que está
     /// dentro de "Visual" por tus piezas: los scripts de la raíz no cambian.
     /// </summary>
-    internal class PrefabSetup
+    internal partial class PrefabSetup
     {
         public const string Folder = "Assets/_Project/Prefabs";
 
@@ -174,6 +174,9 @@ namespace HealingKnight.EditorTools
             Tooth = LoadOrBuild<SecretTooth>($"{Folder}/Level/DienteSecreto.prefab", BuildTooth);
 
             Acid = LoadOrBuild<AcidPool>($"{Folder}/Hazards/AcidPool.prefab", BuildAcid);
+
+            // Élites y minijefes de respiratorio, nervioso y circulatorio (PrefabSetup.BodyEnemies.cs).
+            BuildBodyEnemies();
         }
 
         private static void LinkChild(EnemyData parent, EnemyHealth childPrefab, EnemyData childData)

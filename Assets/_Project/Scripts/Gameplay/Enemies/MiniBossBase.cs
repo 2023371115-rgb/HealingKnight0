@@ -46,10 +46,19 @@ namespace HealingKnight.Gameplay.Enemies
 
         protected virtual float IntroTime => 2.2f;
         protected virtual float Phase2At => 0.5f;
+        /// <summary>Fase actual (por omisión: 2 debajo de Phase2At). Los que tienen tres fases o fases por estado la cambian.</summary>
+        protected virtual int ComputePhase() => health.Health01 <= Phase2At ? 2 : 1;
+        /// <summary>Letrero al cambiar de fase (null = sin letrero, p. ej. al regresar a una fase anterior).</summary>
+        protected virtual string PhaseBanner(int newPhase) => newPhase > 1 ? "¡FASE " + newPhase + "!" : null;
+        /// <summary>Letrero al terminar (el mastocito no se "vence": se calma).</summary>
+        protected virtual string DefeatBanner => "¡MINIJEFE VENCIDO!";
+        protected virtual string RewardMessage => $"NODO: ¡Minijefe vencido! +Vida y +{rewardBombs} bombas.";
         protected virtual string BarName => "MINIJEFE · " + (health != null && health.Data != null ? health.Data.displayName : name);
         protected bool PlayerAlive => player != null && player.Health.IsAlive;
         protected float ArenaMid => (arenaFrom + arenaTo) * 0.5f;
         public bool Fighting => stage == Stage.Fight;
+        /// <summary>Sin premio ni guardado al terminar (solo para las pruebas automáticas).</summary>
+        internal bool SkipRewardForTests { get; set; }
         /// <summary>Dónde empieza su arena y a qué altura está su piso (para la Sala de jefes).</summary>
         public float ArenaFrom => arenaFrom;
         public float Floor => floorY;
@@ -125,12 +134,16 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
                 case Stage.Fight:
                     if (!PlayerAlive) break;
-                    int p = health.Health01 <= Phase2At ? 2 : 1;
+                    int p = ComputePhase();
                     if (p != phase)
                     {
                         phase = p;
-                        SpeedBanner.Show("¡FASE 2!", new Color(1f, 0.55f, 0.35f), 1.1f);
-                        Sfx.Effect("Lombriz_Ruge", 0.6f);
+                        string banner = PhaseBanner(p);
+                        if (!string.IsNullOrEmpty(banner))
+                        {
+                            SpeedBanner.Show(banner, new Color(1f, 0.55f, 0.35f), 1.1f);
+                            Sfx.Effect("Lombriz_Ruge", 0.6f);
+                        }
                         OnPhaseChanged(p);
                     }
                     Fight(dt);
@@ -186,13 +199,13 @@ namespace HealingKnight.Gameplay.Enemies
             OnDefeated();
             ClearSpawned();
             if (!string.IsNullOrEmpty(defeatMessage)) GameplayEvents.RaiseMessage(defeatMessage);
-            SpeedBanner.Show("¡MINIJEFE VENCIDO!", new Color(1f, 0.85f, 0.35f), 1.6f);
+            SpeedBanner.Show(DefeatBanner, new Color(1f, 0.85f, 0.35f), 1.6f);
             ParticleFX.Play(ParticleFX.Kind.Explosion, transform.position, new Color(1f, 0.9f, 0.5f), 24);
             Sfx.Effect("Secuencia_Correcta", 0.9f);
+            if (SkipRewardForTests) return;   // las pruebas no deben tocar el guardado del jugador
             GameSession.FindSecret("minijefe_" + (health.Data != null ? health.Data.name.ToLowerInvariant() : name));
             float x = Mathf.Clamp(transform.position.x, arenaFrom + 1.5f, arenaTo - 1.5f);
-            EliteEnemy.SpawnReward(new Vector2(x, floorY + 1.3f), rewardHeal, rewardBombs,
-                $"NODO: ¡Minijefe vencido! +Vida y +{rewardBombs} bombas.");
+            EliteEnemy.SpawnReward(new Vector2(x, floorY + 1.3f), rewardHeal, rewardBombs, RewardMessage);
         }
 
         // ---------------------------------------------------------------- utilidades

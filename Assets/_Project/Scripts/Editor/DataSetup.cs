@@ -9,7 +9,7 @@ using UnityEngine;
 namespace HealingKnight.EditorTools
 {
     /// <summary>Crea los ScriptableObjects base con los valores del GDD. Si ya existen, no los toca.</summary>
-    internal class DataSetup
+    internal partial class DataSetup
     {
         public const string DataFolder = "Assets/_Project/Data";
 
@@ -60,6 +60,7 @@ namespace HealingKnight.EditorTools
             CreateFinalEnemies();
             CreateOffspring();
             CreateDigestiveElites();
+            CreateBodyEnemies();   // élites y minijefes de respiratorio, nervioso y circulatorio (DataSetup.BodyEnemies.cs)
             CreateRunStats();
             CreateCatalog();
             CreateBestiary();
@@ -1886,6 +1887,7 @@ namespace HealingKnight.EditorTools
                     "No fumar, cuidarse del sol, comer frutas y verduras, hacer ejercicio, ponerse las vacunas (la del VPH y la de la hepatitis B evitan algunos cánceres) e ir a revisiones.",
                     HomunculoJefe, HomunculoClon, HomunculoSemilla, HomunculoNodulo, HomunculoVasoNodo),
             };
+            AddBodyBestiary(list);
             foreach (BestiaryEntry e in list)
             {
                 e.boss = e.kind.StartsWith("Jefe") || (e.enemies.Length > 0 && e.enemies[0] != null && e.enemies[0].name.StartsWith("Jefe_"));

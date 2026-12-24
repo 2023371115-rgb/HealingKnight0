@@ -40,6 +40,10 @@ namespace HealingKnight.Gameplay.Flight
         public float Bpm => bpm + Tachycardia + Modifier;
         /// <summary>ARRITMIA (0..1): cada latido llega a destiempo (unos rápido, otros tarde). La pone el T. cruzi.</summary>
         public float Irregular { get; set; }
+        /// <summary>FUERZA del latido (0..1, 1 = normal). Con 'latido débil' (Coxsackie) las plataformas suben menos.</summary>
+        public float Strength { get; set; } = 1f;
+        /// <summary>Fuerza actual del empujón (SurgeNow × Strength): la usan las plataformas que laten.</summary>
+        public static float LiftNow => Current != null ? Current.surge * Mathf.Clamp01(Current.Strength) : 0f;
         /// <summary>Cuánto falta para el próximo latido (para avisos).</summary>
         public float SecondsToNextBeat => Mathf.Max(0f, (currentPeriod > 0f ? currentPeriod : Period) - sinceBeat);
         private float currentPeriod;
@@ -59,6 +63,13 @@ namespace HealingKnight.Gameplay.Flight
         }
 
         public void Configure(float beatsPerMinute) => bpm = beatsPerMinute;
+
+        /// <summary>LATIDO PREMATURO: el siguiente latido llega en 'seconds' (una extrasístole).</summary>
+        public void TriggerEarlyBeat(float seconds)
+        {
+            float period = currentPeriod > 0f ? currentPeriod : Period;
+            sinceBeat = Mathf.Max(sinceBeat, period - Mathf.Max(0.02f, seconds));
+        }
 
         /// <summary>Detiene o reanuda el latido (al morir el jugador, el mundo "se queda quieto").</summary>
         public void SetRunning(bool on) => running = on;

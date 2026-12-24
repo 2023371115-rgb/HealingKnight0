@@ -21,7 +21,7 @@ namespace HealingKnight.EditorTools
     /// Crea las escenas base: menú, mapa del cuerpo, los 3 niveles del Sistema Digestivo en gris y un Sandbox.
     /// Los niveles son de prueba: muévelos, cambia oleadas y pon tu arte encima.
     /// </summary>
-    internal class SceneSetup
+    internal partial class SceneSetup
     {
         public const string Folder = "Assets/_Project/Scenes";
 
@@ -174,6 +174,11 @@ namespace HealingKnight.EditorTools
                 // Élites con contra especial (el antihistamínico calma la alergia del anisakis): que lo traigas.
                 foreach (EliteEnemy elite in Object.FindObjectsByType<EliteEnemy>(FindObjectsInactive.Include))
                     if (elite.Counter != null && pool.Contains(elite.Counter)) needed.Add(elite.Counter);
+                // Élites y minijefes con perfil: los medicamentos que les sirven (sin los contraindicados).
+                foreach (MonoBehaviour mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
+                    if (mb is IProfiledEnemy profiled && profiled.Profile != null)
+                        foreach (HealingKnight.Core.Combat.MedicationData m in profiled.Profile.UsefulMedications())
+                            if (pool.Contains(m)) needed.Add(m);
                 foreach (EnemyData e in enemies)
                 {
                     var effective = new List<HealingKnight.Core.Combat.MedicationData>();
@@ -2323,7 +2328,7 @@ namespace HealingKnight.EditorTools
         {
             // Rediseño (230 u): cañones de moco de la mucosa, el ESTORNUDO (barra de comezón + pelos nasales)
             // y dos arenas. Ver LEEME "Nariz".
-            BuildLevelBase(230f, new LevelStyle
+            BuildLevelBase(230f + NarizExtra, new LevelStyle
             {
                 background = new Color(0.09f, 0.03f, 0.11f),
                 wall = new Color(0.36f, 0.14f, 0.34f),
@@ -2436,21 +2441,22 @@ namespace HealingKnight.EditorTools
             EnemyAt(prefabs.SAureus, 191f, sinusTop);
             EnemyAt(prefabs.Polen, 195f, sinusTop + 2.5f);
             Checkpoint(201f);
+            NarizBody(201f);   // tramo nuevo: élite y minijefe (lo que sigue se recorre NarizExtra)
 
             // Arena final: el seno destapado suelta lo que tenía adentro.
-            Arena("Arena_4_Senos", 203f, 14f, "¡Lo que tapaba el seno! S. aureus: Antibiótico. Polen: Antihistamínico.",
+            Arena("Arena_4_Senos", 203f + NarizExtra, 14f, "¡Lo que tapaba el seno! S. aureus: Antibiótico. Polen: Antihistamínico.",
                 W(0.6f, E(prefabs.SAureus, data.SAureus, 2), E(prefabs.Rinovirus, data.Rinovirus, 1, SpawnSide.Left)),
                 W(1.0f, E(prefabs.Polen, data.Polen, 3, SpawnSide.Both), E(prefabs.SAureus, data.SAureus, 1)),
                 W(1.0f, E(prefabs.RinovirusJefe, data.RinovirusJefe, 1)));
-            Platform(206f, 2.4f, 2.4f);
-            Platform(211f, 3.6f, 2.4f);
+            Platform(206f + NarizExtra, 2.4f, 2.4f);
+            Platform(211f + NarizExtra, 3.6f, 2.4f);
         }
 
         private void BuildTraquea()
         {
             // Rediseño (215 u): epiglotis, escalera de cilios, la TOS (anillos de cartílago), corrientes de aire
             // y el jefe: la reina de la tos ferina. Ver LEEME "Tráquea".
-            BuildLevelBase(215f, new LevelStyle
+            BuildLevelBase(215f + TraqueaExtra, new LevelStyle
             {
                 background = new Color(0.06f, 0.04f, 0.13f),
                 wall = new Color(0.28f, 0.2f, 0.46f),
@@ -2548,20 +2554,21 @@ namespace HealingKnight.EditorTools
             Platform(167.5f, 2.2f, 2.2f);
             CartilageRing(171f);
             Checkpoint(179f);
+            TraqueaBody(179f);   // tramo nuevo: élite y minijefe (lo que sigue se recorre TraqueaExtra)
 
             // Jefe: la reina de la tos ferina. Sus toses mandan ondas por el piso: salta.
-            Arena("Arena_Reina", 185f, 26f, null,
+            Arena("Arena_Reina", 185f + TraqueaExtra, 26f, null,
                 W(1.2f, E(prefabs.TosFerinaReina, data.TosFerinaReina, 1)));
-            Platform(188f, 2.4f, 2.6f);
-            Platform(195f, 3.8f, 2.6f);
-            Platform(202f, 2.4f, 2.6f);
+            Platform(188f + TraqueaExtra, 2.4f, 2.6f);
+            Platform(195f + TraqueaExtra, 3.8f, 2.6f);
+            Platform(202f + TraqueaExtra, 2.4f, 2.6f);
         }
 
         private void BuildPulmones()
         {
             // Rediseño (202 u): todo el pulmón RESPIRA (inhala te jala, exhala te empuja), O₂ que cura y CO₂ que asfixia,
             // bronquiolos con dos rutas, la colmena y un paso fijo sobre el capilar al final. Ver LEEME "Pulmones".
-            LevelManager manager = BuildLevelBase(202f, new LevelStyle
+            LevelManager manager = BuildLevelBase(202f + PulmonesExtra, new LevelStyle
             {
                 background = new Color(0.05f, 0.05f, 0.15f),
                 wall = new Color(0.26f, 0.19f, 0.44f),
@@ -2579,7 +2586,7 @@ namespace HealingKnight.EditorTools
                 liquidOutline = new Color(0.04f, 0.14f, 0.2f, 1f),
                 liquidCrest = new Color(0.8f, 1f, 0.98f, 0.95f)
             }, "NODO: Pulmones. La infección se asentó en los bronquiolos. Cada tramo está bloqueado: elimina al grupo y despeja el paso.",
-                new Vector2(30f, 4f), new Vector2(45f, 4.5f), new Vector2(138f, 4.5f), new Vector2(147f, 4f), new Vector2(187.5f, 8.5f));
+                new Vector2(30f, 4f), new Vector2(45f, 4.5f), new Vector2(138f, 4.5f), new Vector2(147f, 4f), new Vector2(187.5f + PulmonesExtra, 8.5f));
 
             // Tramo 1
             BlockedArena("Tramo_1_Neumonia", 8f, 20f,
@@ -2655,10 +2662,11 @@ namespace HealingKnight.EditorTools
             Alveolus(174f, 1.2f, 3f, 1f);
             Platform(179f, 4.2f, 3f);
             Checkpoint(185f);
+            PulmonesBody(185f);   // tramo nuevo: dos élites y el minijefe (lo que sigue se recorre PulmonesExtra)
 
             // Paso fijo sobre el capilar hacia la salida.
-            BloodPit(187.5f, 8.5f);
-            Platform(191.75f, FloorY + 0.02f, 8.7f);
+            BloodPit(187.5f + PulmonesExtra, 8.5f);
+            Platform(191.75f + PulmonesExtra, FloorY + 0.02f, 8.7f);
 
             SetupUtils.SetString(manager, "completeMessage",
                 "NODO: Fórmula 2 enviada a Aurelis. Alerta: la infección avanza hacia el cerebro...");
@@ -3037,7 +3045,7 @@ namespace HealingKnight.EditorTools
         {
             // Nivel secreto (190 u): CARGAR ANTÍGENOS al centro germinal para fabricar linfocitos B aliados que disparan
             // anticuerpos. Jefe: el Absceso (solo le dañan los anticuerpos). Premio: linfocito aliado en todos los niveles.
-            LevelManager manager = BuildLevelBase(190f, new LevelStyle
+            LevelManager manager = BuildLevelBase(190f + AmigdalasExtra, new LevelStyle
             {
                 background = new Color(0.16f, 0.03f, 0.07f),
                 wall = new Color(0.5f, 0.12f, 0.22f),
@@ -3114,14 +3122,15 @@ namespace HealingKnight.EditorTools
             Platform(145.5f, 2.2f, 1.6f);                     // sobre el segundo hueco
             EnemyAt(prefabs.SPyogenes, 148.5f, FloorY);
             Checkpoint(150f);
+            AmigdalasBody(150f);   // tramo nuevo: el imitador (lo que sigue se recorre AmigdalasExtra)
 
             // Jefe: el Absceso. Tus balas rebotan... hasta que un anticuerpo lo MARCA.
-            Tip(153.5f, "PASO 3", "PASO 3: el ABSCESO es una bolsa cerrada: tus balas rebotan. Cuando un anticuerpo lo MARCA (brilla amarillo), ¡dispárale con todo! Cuida el centro germinal: le escupe pus para apagarlo.", FloorY, Signpost.Kind.Warning);
-            Arena("Arena_Absceso", 156f, 26f, null,
+            Tip(153.5f + AmigdalasExtra, "PASO 3", "PASO 3: el ABSCESO es una bolsa cerrada: tus balas rebotan. Cuando un anticuerpo lo MARCA (brilla amarillo), ¡dispárale con todo! Cuida el centro germinal: le escupe pus para apagarlo.", FloorY, Signpost.Kind.Warning);
+            Arena("Arena_Absceso", 156f + AmigdalasExtra, 26f, null,
                 W(1.2f, E(prefabs.AbscesoJefe, data.AbscesoJefe, 1)));
-            Germinal(158f);
-            Platform(163f, 2.6f, 2.4f);
-            Platform(169f, 3.8f, 2.4f);
+            Germinal(158f + AmigdalasExtra);
+            Platform(163f + AmigdalasExtra, 2.6f, 2.4f);
+            Platform(169f + AmigdalasExtra, 3.8f, 2.4f);
 
             SetupUtils.SetString(manager, "completeMessage", "NODO: Garganta sana. Tu linfocito B te acompañará en todos los niveles.");
             SetupUtils.SetFloat(manager, "completeDelay", 4f);
@@ -3132,7 +3141,7 @@ namespace HealingKnight.EditorTools
             // Nivel secreto (210 u): SIGILO. Que el cuerpo no te vea: vigilantes con cono de visión, barra de inflamación
             // (uveítis), escondites, moscas volantes, retina que se enciende y haces de luz. Jefe: Toxoplasma en quistes.
             // Premio: el escáner de NODO (ves la debilidad de cada enemigo en todos los niveles).
-            LevelManager manager = BuildLevelBase(210f, new LevelStyle
+            LevelManager manager = BuildLevelBase(210f + OjoExtra, new LevelStyle
             {
                 background = new Color(0.03f, 0.05f, 0.12f),
                 wall = new Color(0.1f, 0.14f, 0.3f),
@@ -3215,20 +3224,21 @@ namespace HealingKnight.EditorTools
             BlindSpotAt(163f, 9f);
             Sign(Signpost.Kind.Info, 162.6f, FloorY, "PUNTO CIEGO");
             Checkpoint(160f);
+            OjoBody(168f);   // tramo nuevo después del punto ciego: el adenovirus (lo que sigue se recorre OjoExtra)
 
             // Jefe: Toxoplasma en los quistes de la retina.
             var layout = Node("Quistes", 0f, FloorY).AddComponent<CystLayout>();
             // Quistes + el cristalino que se le dispara para alumbrarlos (ver ToxoplasmaBoss).
-            layout.Configure(new[] { new Vector2(178f, FloorY + 1.4f), new Vector2(185f, FloorY + 4.4f), new Vector2(192f, FloorY + 1.4f), new Vector2(197f, FloorY + 4.6f) },
-                new Vector2(188f, FloorY + 6.4f), PrefabSetup.ArtByWidth($"{EyeArt}/Cristalino.png", 2f));
-            Beam(176f, 202f, 7f);   // haz que barre la arena: te delata... y deslumbra al Toxoplasma si lo agarra afuera
-            Arena("Arena_Toxoplasma", 175f, 28f, null,
+            layout.Configure(new[] { new Vector2(178f + OjoExtra, FloorY + 1.4f), new Vector2(185f + OjoExtra, FloorY + 4.4f), new Vector2(192f + OjoExtra, FloorY + 1.4f), new Vector2(197f + OjoExtra, FloorY + 4.6f) },
+                new Vector2(188f + OjoExtra, FloorY + 6.4f), PrefabSetup.ArtByWidth($"{EyeArt}/Cristalino.png", 2f));
+            Beam(176f + OjoExtra, 202f + OjoExtra, 7f);   // haz que barre la arena: te delata... y deslumbra al Toxoplasma si lo agarra afuera
+            Arena("Arena_Toxoplasma", 175f + OjoExtra, 28f, null,
                 W(1.2f, E(prefabs.ToxoplasmaJefe, data.ToxoplasmaJefe, 1)));
-            Platform(185f, 3.2f, 2.6f);
-            Platform(197f, 3.4f, 2.6f);
-            Cover(181f);
-            Cover(189f);
-            Cover(194f);
+            Platform(185f + OjoExtra, 3.2f, 2.6f);
+            Platform(197f + OjoExtra, 3.4f, 2.6f);
+            Cover(181f + OjoExtra);
+            Cover(189f + OjoExtra);
+            Cover(194f + OjoExtra);
 
             SetupUtils.SetString(manager, "completeMessage", "NODO: Ojo a salvo sin inflamarlo. El escáner queda activo en todos los niveles.");
             SetupUtils.SetFloat(manager, "completeDelay", 4f);
@@ -3466,7 +3476,7 @@ namespace HealingKnight.EditorTools
         {
             // Rediseño (217 u): burbujas de memoria que se desvanecen si te quedas quieto, fragmentos de memoria que la
             // rabia borra si tardas, el camino de memoria (recuerdos reales y falsos), y el jefe rabia con HIDROFOBIA (burbujas de agua que lo paralizan). Ver LEEME "Hipocampo".
-            LevelManager manager = BuildLevelBase(217f, new LevelStyle
+            LevelManager manager = BuildLevelBase(217f + HipocampoExtra, new LevelStyle
             {
                 background = new Color(0.05f, 0.02f, 0.1f),
                 wall = new Color(0.22f, 0.07f, 0.3f),
@@ -3561,9 +3571,10 @@ namespace HealingKnight.EditorTools
             MemoryBridge(147.3f, 5, 144.2f,
                 "NODO: Camino de memoria. Mira cuáles brillan (son los reales) y memoriza: arriba o abajo en cada columna.");
             Checkpoint(163f);
+            HipocampoBody(163f);   // tramo nuevo: herpes de la memoria (lo que sigue se recorre HipocampoExtra)
 
             // Arena del jefe: rieles de axones, neuronas sanas y BURBUJAS DE AGUA (hidrofobia).
-            const float arenaX = 171f, arenaW = 34f;
+            const float arenaX = 171f + HipocampoExtra, arenaW = 34f;
             float left = arenaX - 3f, right = arenaX - 3f + arenaW;
             AxonRail(left, right, 6.2f);
             AxonRail(left, right, 4.4f);
@@ -3599,7 +3610,7 @@ namespace HealingKnight.EditorTools
         private void BuildMedula()
         {
             // Rediseño 4 (dic 2026, ~2 780 u, casi 5 veces más grande): TODO el nivel es SURFEAR EL IMPULSO por tres
-            // fibras, y el ÚNICO enemigo es el POLIOVIRUS (PolioBoss), que te acompaña toda la carrera: le bajas vida
+            // fibras, y el enemigo principal es el POLIOVIRUS (PolioBoss), que te acompaña toda la carrera: le bajas vida
             // en cada tramo (hasta un tope) y la pelea final es en el tronco encefálico. Cinco tramos con anatomía real:
             //  1. Raíz del nervio (tutorial)   2. Asta anterior: fibras muertas y parálisis   3. Mielina: nodos de Ranvier
             //  4. Sinapsis: cinco neuronas cortas seguidas   5. Decusación: las fibras se cruzan de lado.
@@ -3608,9 +3619,9 @@ namespace HealingKnight.EditorTools
             float st1 = t1 + len1;
             float t2 = st1 + station;
             float st2 = t2 + len2;
-            float t3 = st2 + station;
+            float t3 = st2 + station + MedulaTetanusSpace;   // estación grande: el TÉTANOS
             float st3 = t3 + len3;
-            float t4 = st3 + station;
+            float t4 = st3 + station + MedulaZosterSpace;    // estación grande: el ZÓSTER
             float t4End = t4 + 5f * mini + 4f * synapseGap;
             float st4 = t4End;
             float t5 = st4 + station;
@@ -3639,7 +3650,7 @@ namespace HealingKnight.EditorTools
                 new Vector2(t1, len1), new Vector2(t2, len2), new Vector2(t3, len3), new Vector2(t4, t4End - t4), new Vector2(t5, len5));
 
             // ---------- Salida: la raíz del nervio ----------
-            Tip(18f, "MÉDULA", "El POLIOVIRUS sube por DENTRO de los nervios (al revés del impulso) para llegar al cerebro. Es el único enemigo del nivel: te acompaña toda la carrera.", FloorY, Signpost.Kind.Warning);
+            Tip(18f, "MÉDULA", "El POLIOVIRUS sube por DENTRO de los nervios (al revés del impulso) para llegar al cerebro. Te acompaña toda la carrera (en dos estaciones te esperan otros gérmenes de los nervios).", FloorY, Signpost.Kind.Warning);
             Tip(30f, "LA CARRERA", "Dispárale mientras surfeas: en cada tramo le puedes bajar vida hasta un tope. Si mueres, su vida se queda como estaba. La pelea final es en el tronco encefálico.");
             PolioBossAt(t1 + 30f, arenaFrom, arenaTo);
 
@@ -3658,14 +3669,16 @@ namespace HealingKnight.EditorTools
 
             // ---------- Tramo 3: mielina y nodos de Ranvier ----------
             Checkpoint(st2 + 5f);
-            Tip(st2 + 6f, "MIELINA", "Conducción SALTATORIA: el impulso brinca de NODO DE RANVIER en nodo. Pasa por los aros de luz seguidos y vas rapidísimo. Donde falta mielina (lesiones) hay que saltar.");
+            MedulaTetanus(st2 + 7f, t3 - 5f);
+            Tip(t3 - 4f, "MIELINA", "Conducción SALTATORIA: el impulso brinca de NODO DE RANVIER en nodo. Pasa por los aros de luz seguidos y vas rapidísimo. Donde falta mielina (lesiones) hay que saltar.");
             AxonSurf surf3 = Surf(t3, t3 + len3, 6.4f, "¡Aros de luz = nodos de Ranvier! Tómalos seguidos para acelerar. Cuidado: el virus ahora pasa en picada por tu fibra.");
             surf3.SetTramo(3);
             FillSurf(surf3, t3, len3, 3, 303);
 
             // ---------- Tramo 4: sinapsis (cinco neuronas cortas, sin piso entre ellas) ----------
             Checkpoint(st3 + 5f);
-            Tip(st3 + 6f, "SINAPSIS", "Entre neurona y neurona el impulso pasa con NEUROTRANSMISORES. Cinco neuronas cortas seguidas: cada sinapsis te lanza a la siguiente. ¡No pierdas el ritmo!");
+            MedulaZoster(st3 + 7f, t4 - 5f);
+            Tip(t4 - 4f, "SINAPSIS", "Entre neurona y neurona el impulso pasa con NEUROTRANSMISORES. Cinco neuronas cortas seguidas: cada sinapsis te lanza a la siguiente. ¡No pierdas el ritmo!");
             for (int i = 0; i < 5; i++)
             {
                 float from = t4 + i * (mini + synapseGap);
@@ -3838,7 +3851,7 @@ namespace HealingKnight.EditorTools
             // Rediseño (230 u): cada lóbulo tiene su regla. Occipital (vista): oscuridad con destellos. Temporal (oído):
             // plataformas al ritmo. Frontal (control): puzle de la red neuronal. Cerebelo (equilibrio): subibajas. Frontal
             // (planear): neuronas en orden (al azar). Parietal (espacio): espejos de luz. Ver LEEME "Cerebro".
-            LevelManager manager = BuildLevelBase(230f, new LevelStyle
+            LevelManager manager = BuildLevelBase(230f + CerebroExtra, new LevelStyle
             {
                 background = new Color(0.04f, 0.02f, 0.1f),
                 wall = new Color(0.16f, 0.07f, 0.3f),
@@ -3943,24 +3956,25 @@ namespace HealingKnight.EditorTools
                 "NODO: Espejos de luz. Cada espejo desvía el rayo; dispárale para voltearlo. ¡Llévalo hasta la neurona receptora!",
                 0, 0, new Vector2Int(1, 0), new Vector2Int(1, 2), new Vector2Int(3, 2), new Vector2Int(3, 0), new Vector2Int(2, 1));
             Checkpoint(198.6f);
+            CerebroBody(198.6f);   // tramo nuevo: élite y minijefe (lo que sigue se recorre CerebroExtra)
 
             // Tramo 3 (clímax): la corteza.
-            Arena("Tramo_3_Corteza", 202f, 24f, "NODO: Última zona antes del hipocampo. Muchos virus apuntando a las neuronas: sé rápido.",
+            Arena("Tramo_3_Corteza", 202f + CerebroExtra, 24f, "NODO: Última zona antes del hipocampo. Muchos virus apuntando a las neuronas: sé rápido.",
                 W(0.6f, E(prefabs.Meningococo, data.Meningococo, 4, SpawnSide.Both)),
                 W(1.0f, E(prefabs.Herpes, data.Herpes, 2), E(prefabs.Rabia, data.Rabia, 2, SpawnSide.Left)),
                 W(1.2f, E(prefabs.Herpes, data.Herpes, 1), E(prefabs.Poliovirus, data.Poliovirus, 3), E(prefabs.Meningococo, data.Meningococo, 2, SpawnSide.Left)));
-            Storm(199f, 223f);
-            Neuron(205f, 1.8f);
-            Neuron(209.5f, 3.6f);
-            Neuron(213.5f, 1.1f);
-            Neuron(217.5f, 3.4f);
-            Neuron(221f, 2f);
-            RedNeuron(207.5f, 4.6f);
-            RedNeuron(218.5f, 1.2f);
-            Platform(207.5f, 2.6f, 2.4f);
-            Platform(212f, 4.4f, 2.4f);
-            Platform(216.5f, 2.6f, 2.4f);
-            Platform(220.5f, 4.4f, 2.4f);
+            Storm(199f + CerebroExtra, 223f + CerebroExtra);
+            Neuron(205f + CerebroExtra, 1.8f);
+            Neuron(209.5f + CerebroExtra, 3.6f);
+            Neuron(213.5f + CerebroExtra, 1.1f);
+            Neuron(217.5f + CerebroExtra, 3.4f);
+            Neuron(221f + CerebroExtra, 2f);
+            RedNeuron(207.5f + CerebroExtra, 4.6f);
+            RedNeuron(218.5f + CerebroExtra, 1.2f);
+            Platform(207.5f + CerebroExtra, 2.6f, 2.4f);
+            Platform(212f + CerebroExtra, 4.4f, 2.4f);
+            Platform(216.5f + CerebroExtra, 2.6f, 2.4f);
+            Platform(220.5f + CerebroExtra, 4.4f, 2.4f);
 
             SetupUtils.SetString(manager, "completeMessage",
                 "NODO: Cerebro despejado... pero algo corre por los nervios hacia el hipocampo.");
@@ -5610,6 +5624,7 @@ namespace HealingKnight.EditorTools
             var c12 = Spec(prefabs.CelulaEspumosa, 2, FlightPattern.Chase, 1.6f, -3.2f, 2.6f);
             c12.hoverTime = 5f; c12.interval = 0.5f;
             FlightWaveAt(1156f, c12);
+            ArteriasBody(1172f);   // élite: DENGUE (detiene la pantalla)
             FlightNote(1184f, "¡Arteria femoral limpia! Ahora se hace más y más delgada: arteriolas... y luego CAPILARES.");
         }
 
@@ -5643,7 +5658,7 @@ namespace HealingKnight.EditorTools
             // Bazo (220 u): pulpa roja (bandas de glóbulos, cordones/ranuras, el macrófago que te persigue), la reserva de
             // plaquetas (tutorial del anticoagulante), la pulpa blanca (linfocitos que te ayudan) y el jefe: el virus de
             // Epstein-Barr. Ver el plan del sistema circulatorio.
-            LevelManager manager = BuildLevelBase(220f, new LevelStyle
+            LevelManager manager = BuildLevelBase(220f + BazoExtra, new LevelStyle
             {
                 background = new Color(0.12f, 0.03f, 0.07f),
                 wall = new Color(0.4f, 0.08f, 0.16f),
@@ -5728,14 +5743,15 @@ namespace HealingKnight.EditorTools
             Platform(182f, 2.6f, 2.6f);
             OralSerum(186f, FloorY + 1f);
             Checkpoint(189f);
+            BazoBody(189f);   // tramo nuevo: Leishmania y macrófagos (lo que sigue se recorre BazoExtra)
 
             // ---------- Jefe: el virus de Epstein-Barr ----------
-            Tip(190.5f, "¡MONO!", "El virus de EPSTEIN-BARR (mononucleosis) se mete a los LINFOCITOS B. Si infecta a los tuyos, ¡cúralos!");
-            Arena("Arena_EpsteinBarr", 194f, 26f, null,
+            Tip(190.5f + BazoExtra, "¡MONO!", "El virus de EPSTEIN-BARR (mononucleosis) se mete a los LINFOCITOS B. Si infecta a los tuyos, ¡cúralos!");
+            Arena("Arena_EpsteinBarr", 194f + BazoExtra, 26f, null,
                 W(1.2f, E(prefabs.EpsteinBarrJefe, data.EpsteinBarrJefe, 1)));
-            Platform(198f, 2.6f, 2.6f);
-            Platform(206.5f, 4.2f, 2.6f);
-            Platform(215f, 2.6f, 2.6f);
+            Platform(198f + BazoExtra, 2.6f, 2.6f);
+            Platform(206.5f + BazoExtra, 4.2f, 2.6f);
+            Platform(215f + BazoExtra, 2.6f, 2.6f);
 
             if (manager != null)
                 SetupUtils.SetString(manager, "completeMessage", "NODO: ¡Bazo a salvo! La sangre ya está filtrada. Sigue: ARTERIAS Y VENAS, en la nanocápsula.");
@@ -5767,7 +5783,7 @@ namespace HealingKnight.EditorTools
             // (el techo se aprieta) → válvula pulmonar → cuerdas tendinosas (trampolines) → sistema eléctrico (surfear el
             // impulso) → vegetación de endocarditis → válvula mitral → ventrículo izquierdo → válvula aórtica → miocardio
             // con el jefe: el Trypanosoma cruzi (Chagas), que causa ARRITMIA.
-            LevelManager manager = BuildLevelBase(230f, new LevelStyle
+            LevelManager manager = BuildLevelBase(230f + CorazonExtra, new LevelStyle
             {
                 background = new Color(0.14f, 0.02f, 0.05f),
                 wall = new Color(0.45f, 0.06f, 0.12f),
@@ -5854,16 +5870,17 @@ namespace HealingKnight.EditorTools
             OralSerum(169f, FloorY + 1f);
             Checkpoint(171f);
             HeartValveAt(174f, "VÁLVULA AÓRTICA: por aquí vas a salir disparado en Arterias y venas.");
+            CorazonBody(176.5f);   // tramo nuevo: el Coxsackie (lo que sigue se recorre CorazonExtra)
 
             // ---------- Miocardio: el jefe ----------
-            Tip(179f, "MIOCARDIO", "MIOCARDIO: el músculo del corazón. Algo se mueve ADENTRO de él... Ten listo el ANTIPARASITARIO ({cambiar}).");
-            Arena("Arena_TCruzi", 184f, 30f, null,
+            Tip(179f + CorazonExtra, "MIOCARDIO", "MIOCARDIO: el músculo del corazón. Algo se mueve ADENTRO de él... Ten listo el ANTIPARASITARIO ({cambiar}).");
+            Arena("Arena_TCruzi", 184f + CorazonExtra, 30f, null,
                 W(1.2f, E(prefabs.TCruziJefe, data.TCruziJefe, 1)));
-            Chordae(189f, FloorY);
-            Platform(194.5f, 4f, 2.6f);
-            Chordae(200f, FloorY);
-            Platform(205.5f, 4f, 2.6f);
-            Chordae(211f, FloorY);
+            Chordae(189f + CorazonExtra, FloorY);
+            Platform(194.5f + CorazonExtra, 4f, 2.6f);
+            Chordae(200f + CorazonExtra, FloorY);
+            Platform(205.5f + CorazonExtra, 4f, 2.6f);
+            Chordae(211f + CorazonExtra, FloorY);
 
             if (manager != null)
                 SetupUtils.SetString(manager, "completeMessage", "NODO: ¡Corazón a salvo! Pero el T. cruzi le dejó una ARRITMIA... Ahora, a revisar " +
@@ -6106,7 +6123,7 @@ namespace HealingKnight.EditorTools
             // arriba) → minijefe: COLONIA DE PROTEUS (biopelícula) → túbulo colector (dos ductos con la hormona ADH) →
             // uréter (la ola de orina... y una piedra que rueda) → pelvis renal con el jefe: el CÁLCULO GIGANTE.
             // Enemigos de agua: Leptospira, cercarias de Schistosoma, Proteus y E. coli. Premio: DEPURACIÓN.
-            const float length = 384f;
+            const float length = 384f + RinonExtra;
             LevelManager manager = BuildLevelBase(length, new LevelStyle
             {
                 background = new Color(0.12f, 0.06f, 0.04f),
@@ -6236,14 +6253,15 @@ namespace HealingKnight.EditorTools
             EnemyAt(prefabs.Leptospira, 318f, FloorY + 4f);
             Platform(326f, 2.4f, 2.4f);
             Checkpoint(342f);
+            RinonBody(342f);   // tramo nuevo: E. coli de las fimbrias (lo que sigue se recorre RinonExtra)
 
             // ---------- 8) Pelvis renal: el cálculo gigante ----------
-            Tip(343.5f, "CÁLCULO", "Un CÁLCULO gigante tapa la pelvis del riñón. Las balas rebotan: pégale en la GRIETA que brilla.");
-            Arena("Arena_Calculo", 346f, 25f, null,
+            Tip(343.5f + RinonExtra, "CÁLCULO", "Un CÁLCULO gigante tapa la pelvis del riñón. Las balas rebotan: pégale en la GRIETA que brilla.");
+            Arena("Arena_Calculo", 346f + RinonExtra, 25f, null,
                 W(1.2f, E(prefabs.CalculoJefe, data.CalculoJefe, 1)));
-            Platform(350f, 3.2f, 2.6f);
-            Platform(358.5f, 5f, 2.6f);
-            Platform(367f, 3.2f, 2.6f);
+            Platform(350f + RinonExtra, 3.2f, 2.6f);
+            Platform(358.5f + RinonExtra, 5f, 2.6f);
+            Platform(367f + RinonExtra, 3.2f, 2.6f);
 
             if (manager != null)
                 SetupUtils.SetString(manager, "completeMessage", "NODO: ¡Riñón limpio! Toma AGUA: así trabajan felices y no se forman piedras.");

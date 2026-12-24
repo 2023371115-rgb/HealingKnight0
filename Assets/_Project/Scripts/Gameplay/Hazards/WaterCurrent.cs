@@ -25,6 +25,26 @@ namespace HealingKnight.Gameplay.Hazards
         private Transform[] streaks;
         private float phase;
 
+        /// <summary>Todas las corrientes activas (E. coli de las fimbrias: si se suelta, la corriente lo arrastra).</summary>
+        public static readonly System.Collections.Generic.List<WaterCurrent> All = new System.Collections.Generic.List<WaterCurrent>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => All.Clear();
+
+        private void OnEnable() => All.Add(this);
+        private void OnDisable() => All.Remove(this);
+
+        /// <summary>Empuje de esta corriente en el punto (cero si está fuera de su zona).</summary>
+        public Vector2 FlowAtPoint(Vector2 p) => area.Contains(p) ? Flow : Vector2.zero;
+
+        /// <summary>Suma de todas las corrientes en ese punto.</summary>
+        public static Vector2 FlowAt(Vector2 p)
+        {
+            Vector2 total = Vector2.zero;
+            foreach (WaterCurrent c in All) if (c != null) total += c.FlowAtPoint(p);
+            return total;
+        }
+
         public void Configure(Rect zone, Vector2 flow, float pulseSpeed, Color streakColor)
         {
             area = zone; push = flow; pulse = pulseSpeed; color = streakColor;

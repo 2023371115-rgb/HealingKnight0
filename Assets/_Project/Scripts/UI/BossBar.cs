@@ -23,6 +23,10 @@ namespace HealingKnight.UI
         private Image plateFill, picture;
         private TextMeshProUGUI nameText;
         private EnemyHealth boss;
+        private IBossMeter meter;
+        private HudBar meterBar;
+        private TextMeshProUGUI meterText;
+        private RectTransform meterRoot;
         private float intro = -1f, outro = -1f, shake, lastHealth = 1f;
         private bool showing;
 
@@ -82,6 +86,18 @@ namespace HealingKnight.UI
             UIFactory.Place(medalRoot, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(Medal * 0.5f, BarY + BarHeight * 0.5f + 12f), new Vector2(Medal, Medal));
             picture = m.picture;
 
+            // Segunda barra (irritación, membrana, fusión, inflamación...): delgada, debajo de la grande. Solo sale
+            // con jefes que la tienen (IBossMeter) y cuando importa.
+            var meterGo = new GameObject("BarraSecundaria", typeof(RectTransform));
+            meterGo.transform.SetParent(root, false);
+            meterRoot = (RectTransform)meterGo.transform;
+            UIFactory.Place(meterRoot, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(barLeft + 170f, BarY - 34f), new Vector2(560f, 26f));
+            meterBar = HudBar.Create(meterRoot, "BarraSecundaria", new Color(1f, 0.42f, 0.62f), new Vector2(560f, 22f), 4f, 0);
+            UIFactory.Place((RectTransform)meterBar.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(560f, 22f));
+            meterText = CartoonUI.Text(meterRoot, "", 18f, CartoonUI.Cream, true, TextAlignmentOptions.Right, 0.15f);
+            UIFactory.Place(meterText.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-8f, 0f), new Vector2(160f, 26f));
+            meterRoot.gameObject.SetActive(false);
+
             gameObject.SetActive(false);
         }
 
@@ -89,15 +105,37 @@ namespace HealingKnight.UI
         public void Show(string bossName, EnemyHealth health)
         {
             boss = health;
+            meter = health != null ? health.GetComponent<IBossMeter>() : null;
+            if (meter != null && meter.ReplacesHealth && !string.IsNullOrEmpty(meter.MeterLabel)) bossName = bossName + " · " + meter.MeterLabel;
             showing = true;
             outro = -1f;
             intro = 0f;
             gameObject.SetActive(true);
             SetName(bossName);
             SetPicture(health);
+            bar.SetColor(meter != null && meter.ReplacesHealth ? meter.MeterColor : BarColor);
             bar.Show(0f);
-            lastHealth = health != null ? health.Health01 : 1f;
+            lastHealth = CurrentValue();
             Apply();
+        }
+
+        /// <summary>Lo que muestra la barra grande: la vida, o el medidor del jefe si lo reemplaza (mastocito).</summary>
+        private float CurrentValue()
+        {
+            if (meter != null && meter.ReplacesHealth) return Mathf.Clamp01(meter.Meter01);
+            return boss != null ? boss.Health01 : 1f;
+        }
+
+        private void UpdateMeter()
+        {
+            bool replaces = meter != null && meter.ReplacesHealth;
+            if (replaces) bar.SetColor(meter.MeterColor);
+            bool show = meter != null && !replaces && meter.MeterVisible && showing;
+            if (meterRoot.gameObject.activeSelf != show) meterRoot.gameObject.SetActive(show);
+            if (!show) return;
+            meterBar.SetColor(meter.MeterColor);
+            meterBar.SetValue(Mathf.Clamp01(meter.Meter01));
+            if (meterText.text != meter.MeterLabel) meterText.text = meter.MeterLabel;
         }
 
         private int shownPhase;
@@ -132,6 +170,8 @@ namespace HealingKnight.UI
             if (!showing) return;
             showing = false;
             boss = null;
+            meter = null;
+            if (meterRoot != null) meterRoot.gameObject.SetActive(false);
             outro = 0f;
             bar.Flash(Color.white, 1f);
         }
@@ -163,7 +203,8 @@ namespace HealingKnight.UI
 
             if (showing)
             {
-                float h = boss != null ? boss.Health01 : 1f;
+                float h = CurrentValue();
+                UpdateMeter();
                 if (intro >= 0f && intro < 1.25f)
                     bar.Show(Mathf.Min(h, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((intro - 0.25f) / 0.9f))));   // se llena
                 else
@@ -172,7 +213,7 @@ namespace HealingKnight.UI
                     bar.SetValue(h);
                 }
                 lastHealth = h;
-                float floor = boss != null ? boss.HealthFloor01 : 0f;
+                float floor = boss != null && (meter == null || !meter.ReplacesHealth) ? boss.HealthFloor01 : 0f;
                 bool hasFloor = floor > 0.01f && floor < 0.99f && h > floor + 0.001f;
                 floorMark.gameObject.SetActive(hasFloor);
                 if (hasFloor)

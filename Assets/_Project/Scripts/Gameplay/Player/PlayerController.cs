@@ -504,6 +504,7 @@ namespace HealingKnight.Gameplay.Player
 
         public void Respawn(Vector2 position)
         {
+            PlayerAfflictions.ClearAll();   // nada de HUD oculto ni controles al revés al reaparecer
             paralyzedTimer = 0f;
             EndDash();
             Surfing = false;

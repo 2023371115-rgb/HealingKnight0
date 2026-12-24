@@ -13,8 +13,18 @@ using UnityEngine;
 
 namespace HealingKnight.Gameplay.Enemies
 {
-    /// <summary>Qué élite es (cada uno trae su habilidad especial, ver EliteEnemy.Abilities.cs).</summary>
-    public enum EliteKind { Anisakis, BCereus, MutansGloton, Giardia, Rotavirus, Entamoeba, Oxiuro }
+    /// <summary>
+    /// Qué élite es. Los del digestivo traen su habilidad en EliteEnemy.Abilities.cs; los de respiratorio, nervioso y
+    /// circulatorio (desde SAureusCoagulasa) la traen en su propio componente EliteAbility (carpeta Enemies/Body).
+    /// Los valores nuevos van SIEMPRE al final (las escenas guardan el número).
+    /// </summary>
+    public enum EliteKind
+    {
+        Anisakis, BCereus, MutansGloton, Giardia, Rotavirus, Entamoeba, Oxiuro,
+        SAureusCoagulasa, InfluenzaNeuraminidasa, NeumococoEncapsulado, TuberculosisGranuloma, SPyogenesImitador,
+        Tetanos, VaricelaZoster, MeningococoPurpura, HerpesMemoria, AdenovirusOjoRojo,
+        Leishmania, Dengue, Coxsackie, EColiFimbrias
+    }
 
     /// <summary>
     /// ÉLITE: un enemigo común "mejorado" (más vida, más grande y una habilidad especial sacada de su biología).
@@ -176,17 +186,20 @@ namespace HealingKnight.Gameplay.Enemies
             UpdateMarks();
             if (!Alive) return;
 
-            if (!announced && PlayerAlive && Vector2.Distance(player.Position, transform.position) < 13f && OnScreen())
-            {
-                announced = true;
-                engaged = true;
-                SpeedBanner.Show("¡ÉLITE!", aura, 1.1f);
-                if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
-                Sfx.Effect("Lombriz_Ruge", 0.35f);
-                AdaptiveMusic.EliteAppeared(health);   // remate corto en el compás y la música sube
-            }
-            if (!engaged) return;
+            if (!announced && PlayerAlive && !ModuleHoldsIntro && Vector2.Distance(player.Position, transform.position) < 13f && OnScreen())
+                Announce();
+            if (!engaged) { ModuleIdle(dt); return; }
             AbilityUpdate(dt);
+        }
+
+        private void Announce()
+        {
+            announced = true;
+            engaged = true;
+            SpeedBanner.Show("¡ÉLITE!", aura, 1.1f);
+            if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
+            Sfx.Effect("Lombriz_Ruge", 0.35f);
+            AdaptiveMusic.EliteAppeared(health);   // remate corto en el compás y la música sube
         }
 
         private bool OnScreen()

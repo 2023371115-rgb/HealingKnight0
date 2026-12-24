@@ -177,6 +177,8 @@ namespace HealingKnight.Gameplay.Player
             if (MotorParalysis.Blocks(MotorParalysis.Ability.Jump)) JumpPressed = JumpHeld = false;
             if (MotorParalysis.Blocks(MotorParalysis.Ability.Shoot)) ShootPressed = ShootHeld = false;
             if (MotorParalysis.Blocks(MotorParalysis.Ability.Dash)) DashPressed = false;
+            // Herpes de la memoria: izquierda y derecha al revés unos segundos (con aviso; se quita solo).
+            if (PlayerAfflictions.ControlsInverted) Move = new Vector2(-Move.x, Move.y);
         }
     }
 

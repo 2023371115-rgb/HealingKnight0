@@ -1099,6 +1099,23 @@ Cada enemigo tiene un comportamiento (`behavior` en su EnemyData) basado en su m
 | Herpes | Se vuelve latente (invisible), reaparece y dispara en ráfaga | Latencia en ganglios nerviosos | Antiviral (aciclovir) |
 | Rabia (suelta) | Muerde 3 veces seguidas | Vuelve agresivo al infectado | **Anticonvulsivo** (sedar el cerebro); Antiviral parcial |
 
+## Élites y minijefes del respiratorio, nervioso y circulatorio
+
+18 enemigos nuevos (4 minijefes y 14 élites) con figuras provisionales. Todo el detalle (mecánicas, medicamentos,
+pruebas, pendientes y dónde quedó cada uno) está en **`ENEMY_IMPLEMENTATION_REPORT.md`**, en la raíz del repo.
+
+- **Para verlos:** borra las escenas de Nariz, Tráquea, Pulmones, Amígdalas, Médula, Cerebro, Hipocampo, Ojo, Bazo,
+  Arterias y venas, Corazón y Riñón, y corre **Healing Knight → Crear proyecto base** (los niveles se alargaron para
+  hacerles espacio).
+- **Código:** `Scripts/Gameplay/Enemies/Body/` → `Rules/` (lógica pura, con pruebas que corren sin Unity),
+  `Shared/` (perfil, interacciones, efectos e indicadores), `Respiratory/`, `Nervous/`, `Circulatory/`.
+- **Ajustar dificultad:** cada enemigo tiene su perfil en `Data/Enemies/Perfiles/` (daño, velocidad, frecuencia,
+  aviso, duración de efectos, cantidad de proyectiles e invocaciones, y qué hace cada medicamento). Las 6
+  interacciones entre enemigos se prenden y apagan en `Data/Resources/EnemyInteractions.asset`.
+- **Arte final:** pon sprites en el bloque `visual` del perfil; la lógica no cambia.
+- **Pruebas:** `Tests/EditMode/BodyEnemyRulesTests.cs` (reglas) y `BodyEnemyIntegrationTests.cs` (entran a modo
+  juego), en *Window → General → Test Runner*.
+
 ## Sonido (experimento)
 
 Todos los sonidos viven en `Assets/_Project/Audio/Resources/SFX` y el juego los busca **por nombre de archivo**: para cambiar uno, reemplaza el archivo con el mismo nombre (`.ogg` de preferencia; los `.wav` van por Git LFS). No hay que tocar código ni regenerar. Los actuales son de prueba, sintetizados con `Tools/Audio/generar_sonidos.py` (ahí está explicado cómo hacer más). Los volúmenes por grupo están en `Data/Resources/CombatAudio`.

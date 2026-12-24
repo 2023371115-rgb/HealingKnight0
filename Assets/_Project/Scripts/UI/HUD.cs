@@ -42,6 +42,8 @@ namespace HealingKnight.UI
         private RunStats stats;
 
         private PlayerController player;
+        private CanvasGroup playerGroup;
+        private float hudAlpha = 1f;
         private float goTimer;
         private float controlsTimer = 12f;
 
@@ -284,6 +286,16 @@ namespace HealingKnight.UI
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
+
+            // Herpes de la memoria: el panel del jugador se esconde unos segundos (hay aviso y vuelve solo).
+            float wantAlpha = PlayerAfflictions.HudHidden ? 0.06f : 1f;
+            hudAlpha = Mathf.MoveTowards(hudAlpha, wantAlpha, dt * 3f);
+            if (playerPanel != null && (hudAlpha < 0.999f || playerGroup != null))
+            {
+                if (playerGroup == null) playerGroup = playerPanel.GetComponent<CanvasGroup>();
+                if (playerGroup == null) playerGroup = playerPanel.gameObject.AddComponent<CanvasGroup>();
+                playerGroup.alpha = hudAlpha;
+            }
 
             // Contrarreloj (solo cambia el texto cuando cambia el segundo).
             if (timerText != null)
