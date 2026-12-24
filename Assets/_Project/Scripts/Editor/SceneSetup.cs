@@ -1613,6 +1613,10 @@ namespace HealingKnight.EditorTools
             // Diente secreto: muy alto, solo se alcanza rebotando en la dona + doble salto. Desbloquea la Boca.
             Platform(45.5f, 5.4f, 2.5f);
             Tooth(45.8f, 5.4f);
+            // Orilla después del lago B: H. pylori escondidas en el moco (reparto de dic 2026: el tramo de los lagos
+            // quedaba sin enemigos después de la arena de práctica).
+            Ambush(52.5f, FloorY - 0.5f, prefabs.HPylori, data.HPylori, 2, 1.6f, 0f, new Vector2(1.5f, 8f), false,
+                "¡H. pylori escondidas en el moco de la orilla!");
 
             // ----- 2b) Fondo del estómago: dos rutas y el élite B. cereus -----
             Tip(55.8f, "FONDO", "El FONDO del estómago guarda la comida un rato. Abajo: el lago. Arriba: plataformas con premio. Más adelante, algo que vino en el arroz recalentado...");
@@ -1627,8 +1631,11 @@ namespace HealingKnight.EditorTools
             Omeprazol(70.6f, 8.4f);                                             // premio arriba
             Platform(76f, 5.4f, 2.6f);
             Platform(81f, 3.4f, 2.6f);
-            EnemyAt(prefabs.HPylori, 76.5f, FloorY);
-            EnemyAt(prefabs.HPyloriUreasa, 81.5f, FloorY);
+            // Pelea del fondo (antes 2 sueltos): arena chica de 71 a 85, entre el lago y el élite.
+            Arena("Arena_2_Fondo", 74f, 14f, null,
+                W(0.6f, E(prefabs.HPylori, data.HPylori, 2)),
+                W(1.0f, E(prefabs.HPylori, data.HPylori, 1, SpawnSide.Left), E(prefabs.HPylori, data.HPylori, 1),
+                    E(prefabs.HPyloriUreasa, data.HPyloriUreasa, 1)));
             Sign(Signpost.Kind.Warning, 85f, FloorY, "!");
             Platform(93f, 2.6f, 2.4f);                                          // para brincar la arcada
             Platform(102f, 2.6f, 2.4f);
@@ -1646,6 +1653,9 @@ namespace HealingKnight.EditorTools
                 "¡Colonia sin madre! En la vida real se trata con antibióticos y un medicamento que baja el ácido.");
             SetupUtils.SetRef(mother, "minionPrefab", prefabs.HPylori);
             SetupUtils.SetRef(mother, "minionData", data.HPylori);
+            // A la salida de la colonia quedaron crías en el moco (piso seco de 144 a 154, antes del lago del gas).
+            Ambush(148f, FloorY - 0.5f, prefabs.HPylori, data.HPylori, 3, 1.6f, 0f, new Vector2(1.5f, 8f), false,
+                "¡Quedaron crías de la colonia escondidas en el moco!");
 
             // ----- 4) Burbujas de gas y el sushi -----
             Tip(151.6f, "GAS", "Burbujas de GAS: es el aire que tragas al comer (por eso eructas). Párate encima y te suben; arriba revientan, así que brinca a tiempo.");
