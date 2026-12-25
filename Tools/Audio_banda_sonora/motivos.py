@@ -13,13 +13,18 @@ La regla que se comprueba (sin importar la tonalidad: se comparan saltos, no not
     ni al revés, ni en espejo;
   - dos mundos nuevos no comparten 5 notas seguidas con los mismos saltos, ni 4 si además llevan el mismo ritmo;
   - con el tema completo de un piloto (de 200 a 400 notas), ni 6 notas seguidas ni 4 con el mismo ritmo; con las canciones
-    viejas, ni 7 ni 5.
+    viejas, ni 7 ni 5;
+  - los 16 jefes de nivel (sus motivos están en jefes.py) llegaron cuando ya había 18: su idea tampoco aparece en nadie, y con otro
+    motivo o piloto no comparten 8 notas seguidas ni 6 con el mismo ritmo, sin contar escalas ni arpegios. Con las canciones viejas no
+    se comparan, porque ya no están en el juego.
 """
 import argparse
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+
+import jefes
 
 
 @dataclass(frozen=True)
@@ -97,6 +102,9 @@ MOTIVOS = (
            ("D5/12! C#5/4", "F5/6! E5/2 D5/6! C#5/2", "Bb5/3! A5/1 F5/3! E5/1 D5/3! C#5/1 F5/3! E5/1", "D5/8! A4/4 r/4"), "Dm Bb,A Gm,A Dm", 6),
 )
 
+MOTIVOS += tuple(Motivo(**x) for x in jefes.MOTIVOS)      # los jefes de cada nivel
+
+LA_MISMA = {"Digestivo_Lombriz", "Digestivo_Lombriz_Huye"}      # la lombriz que huye y la que pelea: comparten la figura a propósito
 PILOTOS = ("Digestivo_Estomago", "Respiratorio_Traquea", "Nervioso_Medula", "Circulatorio_Rinon")
 SEMI = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -215,18 +223,21 @@ def comparar():
     from itertools import combinations
     mal, tabla = [], {}
     mios = {m.mundo: (notas(m.compases, m.pulsos), m.celula) for m in MOTIVOS}
-    pares = [(a, b, mios[a][0], mios[b][0], 5, 4) for a, b in combinations(mios, 2)]
-    pares += [(a, b, x[0], nb, 6, 4) for a, x in mios.items() for b, nb in pilotos().items()]
-    pares += [(a, b, x[0], nb, 7, 5) for a, x in mios.items() for b, nb in version7().items()]
+    jefe = set(jefes.IDENTIDADES)
+    pares = [(a, b, mios[a][0], mios[b][0], *((8, 6) if {a, b} & jefe else (5, 4))) for a, b in combinations(mios, 2)]
+    pares += [(a, b, x[0], nb, *((8, 6) if a in jefe else (6, 4))) for a, x in mios.items() for b, nb in pilotos().items()]
+    pares += [(a, b, x[0], nb, 7, 5) for a, x in mios.items() for b, nb in version7().items() if a not in jefe]
     for a, b, na, nb, tope, tope_ritmo in pares:
-        n, r = parecido(na, nb)
+        if {a, b} == LA_MISMA:
+            continue
+        n, r = parecido(na, nb) if not {a, b} & jefe else tuple(x[0] for x in frase_comun(na, nb))
         tabla[a, b] = n
         if n >= tope or r >= tope_ritmo:
             i = comun(saltos(na), saltos(nb))[1]
             mal.append(f"{a} y {b}: {n} notas iguales, {r} con el mismo ritmo {saltos(na)[i:i + n - 1]}")
     for a, (na, cel) in mios.items():
         idea = saltos(na)[:cel - 1]
-        for b, nb in {**{k: v[0] for k, v in mios.items() if k != a}, **pilotos(), **version7()}.items():
+        for b, nb in {**{k: v[0] for k, v in mios.items() if k != a and {a, k} != LA_MISMA}, **pilotos(), **({} if a in jefe else version7())}.items():
             sb = saltos(nb)
             for nombre, x in (("igual", idea), ("al revés", [-v for v in idea[::-1]]), ("en espejo", [-v for v in idea])):
                 if any(sb[k:k + len(x)] == x for k in range(len(sb))):

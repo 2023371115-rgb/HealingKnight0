@@ -24,6 +24,24 @@ BANDA SONORA de Healing Knight: las canciones de los mundos restantes, cada una 
     Final_Fase3                -> fase3.py               Angiogénesis                         80 compases, 2:12
     Final_Fase4                -> fase4.py               Colapso celular                      96 compases, 2:12
 
+Y los jefes de cada nivel (qué canción es de quién, en jefes.py; Rabia y Plasmodium usan la de su sistema, que se escribió para ellos):
+    Digestivo_Sarro               -> sarro.py           Sarro fuerte                         56 compases, 2:09
+    Digestivo_Bezoar              -> bezoar.py          ¡Ven a mi barriga!                   64 compases, 2:05
+    Digestivo_Tenia               -> tenia.py           La dueña de todo esto                72 compases, 2:10
+    Digestivo_Lombriz_Huye        -> lombriz_huye.py    Nunca podrás alcanzarme              72 compases, 2:00
+    Digestivo_Lombriz             -> lombriz.py         ¡Apártate!                           80 compases, 2:03
+    Respiratorio_RinovirusCornete -> rinovirus.py       Su Alteza Estornudísima              80 compases, 2:00
+    Respiratorio_TosFerina        -> reina.py           Nadie respira sin mi permiso         64 compases, 2:01
+    Respiratorio_Colmena          -> colmena.py         Nosotros somos multitud              80 compases, 2:06
+    Respiratorio_Absceso          -> absceso.py         ¿Quién está ahí?                     72 compases, 2:00
+    Nervioso_Poliovirus           -> poliovirus.py      El usurpador                         88 compases, 2:01
+    Nervioso_Toxoplasma           -> toxoplasma.py      ¿Jugamos a las escondidas?           80 compases, 2:09
+    Circulatorio_EpsteinBarr      -> epstein.py         Una propuesta para ti                56 compases, 2:00
+    Circulatorio_TCruzi           -> cruzi.py           ¡Que el corazón baile a mi ritmo!    72 compases, 2:05
+    Circulatorio_Ateroma          -> ateroma.py         Cinco minutitos más                  48 compases, 2:10
+    Circulatorio_ProteusColonia   -> proteus.py         ¡No son cristales! ¡Son arte!        64 compases, 2:01
+    Circulatorio_Calculo          -> calculo.py         Nada lo mueve                        48 compases, 2:00
+
 Son canciones nuevas de principio a fin: no parten de ninguna anterior. De la canción que hoy tiene cada nivel solo conservan el BPM y
 la tónica. Sus remates los hace remates.py.
 
@@ -63,19 +81,24 @@ FICHAS = {   # clave -> (archivo, nombre de la ficha)
     "nariz": ("nariz", "NARIZ"), "pulmones": ("pulmones", "PULMONES"), "amigdalas": ("amigdalas", "AMIGDALAS"), "jefe_respiratorio": ("jefe_respiratorio", "JEFE"),
     "cerebro": ("cerebro", "CEREBRO"), "hipocampo": ("hipocampo", "HIPOCAMPO"), "ojo": ("ojo", "OJO"), "jefe_nervioso": ("jefe_nervioso", "JEFE"),
     "bazo": ("bazo", "BAZO"), "corazon": ("corazon", "CORAZON"), "arterias": ("arterias", "ARTERIAS"), "jefe_circulatorio": ("jefe_circulatorio", "JEFE"), "gran_trombo": ("gran_trombo", "TROMBO"),
+    "bezoar": ("bezoar", "FICHA"), "tenia": ("tenia", "FICHA"), "lombriz": ("lombriz", "FICHA"), "lombriz_huye": ("lombriz_huye", "FICHA"), "sarro": ("sarro", "FICHA"),
+    "rinovirus": ("rinovirus", "FICHA"), "reina": ("reina", "FICHA"), "colmena": ("colmena", "FICHA"), "absceso": ("absceso", "FICHA"),
+    "poliovirus": ("poliovirus", "FICHA"), "toxoplasma": ("toxoplasma", "FICHA"),
+    "epstein": ("epstein", "FICHA"), "cruzi": ("cruzi", "FICHA"), "ateroma": ("ateroma", "FICHA"), "proteus": ("proteus", "FICHA"), "calculo": ("calculo", "FICHA"),
     "paciente": ("paciente", "PACIENTE"), "fase1": ("fase1", "FASE1"), "fase2": ("fase2", "FASE2"), "fase3": ("fase3", "FASE3"), "fase4": ("fase4", "FASE4"),
 }
 
 
 class Fichas(Mapping):
-    """Las fichas de todas las canciones; cada una se lee la primera vez que se pide."""
+    """Las fichas de todas las canciones; cada una se lee la primera vez que se pide. 'solo' deja a la vista unas cuantas (para probarlas)."""
+    solo = None
 
     def __getitem__(self, clave):
         archivo, nombre = FICHAS[clave]
         return getattr(import_module(archivo), nombre)
 
     def __iter__(self):
-        return (k for k in FICHAS if (AQUI / f"{FICHAS[k][0]}.py").exists())
+        return (k for k in FICHAS if (self.solo is None or k in self.solo) and (AQUI / f"{FICHAS[k][0]}.py").exists())
 
     def __len__(self):
         return sum(1 for _ in self)

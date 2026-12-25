@@ -1,7 +1,8 @@
 """
 IDENTIDADES de los mundos de Healing Knight: qué hace que cada canción sea la suya, en una sola tabla.
 
-Están las 26 canciones: los cuatro pilotos aprobados (para comparar) y las 22 nuevas. Los instrumentos son los que suenan de verdad en
+Están todas las canciones: los cuatro pilotos aprobados (para comparar), las 22 de los niveles, sistemas y el final, y las 16 de los
+jefes de cada nivel (escritas en jefes.py). Los instrumentos son los que suenan de verdad en
 cada canción, no los que se planearon.
 
     python identidades.py             la tabla y las parejas que más se parecen
@@ -11,6 +12,8 @@ El BPM y la tónica son los que ya tiene cada nivel en el juego.
 import argparse
 from dataclasses import dataclass
 from itertools import combinations
+
+import jefes
 
 PILOTO, COMPUESTA = "piloto aprobado", "compuesta"
 
@@ -147,6 +150,7 @@ IDENTIDADES = {
         ("hilo de fibrina", "bajo rodante", "cuerdas cortas", "coro ritual"), ("bombo", "caja", "taikos", "plaquetas"), ("torrente", "un latido que se acelera"), "sube por la carótida, tira émbolos y redes, falta el aire, crece, y el pulso se dispara",
         "una persecución que se cierra: el arreglo se va llenando hasta que casi no queda hueco", "atasco"),
 }
+IDENTIDADES.update({k: Identidad(**x) for k, x in jefes.IDENTIDADES.items()})      # los jefes de cada nivel
 
 
 def parecido(a, b):

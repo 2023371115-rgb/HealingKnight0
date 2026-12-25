@@ -2,10 +2,11 @@
 PRUEBAS de las canciones nuevas. No tocan el juego: componen en memoria y en una carpeta temporal. Lo que no pueden decir es si la
 música gusta: eso solo se sabe escuchando.
 
-    python pruebas.py                          todas (compone las 22 canciones otra vez: alrededor de una hora, y 7 GB de disco temporal)
+    python pruebas.py                          todas (compone todas las canciones otra vez: alrededor de dos horas, y 11 GB de disco temporal)
     python pruebas.py --mundos boca,ojo        todas, pero volviendo a componer solo esas
     python pruebas.py --rapidas                las que no sintetizan (unos segundos)
     python pruebas.py --solo motivos,melodias  algunas
+    python pruebas.py --canciones tenia,sarro  todas las pruebas, pero solo de esas canciones
 """
 import argparse
 import hashlib
@@ -23,6 +24,7 @@ import banda_sonora as bs
 import compositor_v7 as cv
 import forma_mundos as fm
 import instrumentos_digestivo as nuevos_i
+import jefes
 import mesa_mundos as mesa
 import motivos as mo
 import remates
@@ -63,9 +65,14 @@ def sistema(clave):
     return bs.MUNDOS[clave].nombre.split("_")[0]
 
 
+def es_jefe(clave):
+    return bs.MUNDOS[clave].nombre in jefes.IDENTIDADES
+
+
 def emparentadas(a, b):
-    """El Paciente 000 y las cuatro fases cuentan la misma historia con el mismo tema, que evoluciona: entre ellas se pueden citar."""
-    return sistema(a) == sistema(b) == "Final"
+    """El Paciente 000 y las cuatro fases cuentan la misma historia con el mismo tema, que evoluciona: entre ellas se pueden citar. La
+    lombriz que huye y la que pelea son la misma."""
+    return sistema(a) == sistema(b) == "Final" or {a, b} == {"lombriz", "lombriz_huye"}
 
 
 def motivo(clave):
@@ -120,9 +127,9 @@ def prueba_pilotos():
 
 
 def prueba_motivos():
-    """Los 13 motivos (también los de los mundos que faltan por componer) son distintos entre sí, de los pilotos y de la versión 7."""
+    """Todos los motivos son distintos entre sí y de los pilotos; los de los niveles, también de las canciones de la versión 7."""
     mal, _ = mo.comparar()
-    return not mal, "; ".join(mal[:4]) or f"{len(mo.MOTIVOS)} motivos: ninguno repite una frase de otro, de un piloto ni de las canciones que hay hoy en el juego"
+    return not mal, "; ".join(mal[:4]) or f"{len(mo.MOTIVOS)} motivos: ninguno repite una frase de otro ni de un piloto"
 
 
 def vuelve(clave):
@@ -216,6 +223,10 @@ def prueba_manifest():
             mal.append(f"{k}: sections no cuadra")
         if d["samples"] != round(d["bars"] * 240 / d["bpm"] * SR):
             mal.append(f"{k}: samples no son los de sus compases a su BPM")
+        if es_jefe(k):      # los jefes de cada nivel no tenían canción: su BPM y su tónica son nuevos, y sus remates salen de la misma ficha
+            if remates.CASAS[m.nombre][0] != m.bpm:
+                mal.append(f"{k}: sus remates van a otro BPM")
+            continue
         bpm, acordes, *_ = fm.base(m.nombre)
         if d["bpm"] != bpm or fm.Acorde(acordes.replace("|", " ").split()[0]).raiz != m.tonica:
             mal.append(f"{k}: cambia el BPM o la tónica del nivel, y sus remates dejarían de encajar")
@@ -242,6 +253,10 @@ A_PROPOSITO = {   # los choques que son el color de esa canción: (distancia a l
     "cerebro": {(1, True): "novena menor de la dominante", (8, False): "bajo que pasa", (11, False): "sensible en el bajo"},
     "ojo": {(8, False): "la nota que vigila, sexta menor clavada sobre el acorde"},
     "jefe_nervioso": {(6, False): "el tritono del cortocircuito"},
+    "lombriz": {(1, False): "segunda menor frigia: contra ella embiste"},
+    "colmena": {(5, True): "la cuarta de la consigna"},
+    "poliovirus": {(8, False): "sexta menor: un peldaño de la escalera"},
+    "toxoplasma": {(6, False): "el tritono de la pregunta: ¿dónde estoy?"},
     "bazo": {(1, False): "segunda menor del rito", (5, True): "cuarta de la flauta de hueso"},
     "jefe_circulatorio": {(1, True): "frigio dominante: el giro de muñeca de la danza"},
     "paciente": {(11, False): "el suspiro del Homúnculo: Re y Do sostenido"},
@@ -553,7 +568,9 @@ def _color(x, bpm, tramos):
 
 def prueba_distintos():
     """Las canciones de un mismo sistema no se confunden: con dos compases de una sola capa, un programa reconoce de cuál son, también
-    frente al piloto. El Ambiente del Paciente 000 y sus fases no se mira: es el mismo castillo a propósito (y al pelear casi no suena)."""
+    frente al piloto (80 % de aciertos). Con los jefes de nivel ya son de 9 a 12 canciones por sistema que comparten a propósito los
+    instrumentos de su mundo: ahí se pide 70 % (a la suerte acertaría menos del 12 %). El Ambiente del Paciente 000 y sus fases no se mira:
+    es el mismo castillo a propósito (y al pelear casi no suena)."""
     fichas, dice, mal = json.loads((AQUI / "pilotos.json").read_text(encoding="utf-8")), [], []
     for s in dict.fromkeys(map(sistema, bs.MUNDOS)):
         capas = {k: (mundo(k)[0], notas(k).bpm, notas(k).total) for k in bs.MUNDOS if sistema(k) == s}
@@ -570,7 +587,7 @@ def prueba_distintos():
                 dist[[j for j, (k2, i2, _) in enumerate(X) if k2 == k and abs(i2 - i) <= 1]] = np.inf
                 bien += X[int(np.argmin(dist))][0] == k
             partes.append(f"{capa} {100 * bien / len(X):.0f} %")
-            if bien / len(X) < 0.80 and (s, capa) != ("Final", "Ambiente"):
+            if bien / len(X) < (0.70 if any(k in bs.MUNDOS and es_jefe(k) for k in capas) else 0.80) and (s, capa) != ("Final", "Ambiente"):
                 mal.append(f"{s}, {partes[-1]}")
         dice.append(f"{s} ({len(capas)}): " + ", ".join(partes))
     return not mal, "; ".join(mal) or "tramos bien reconocidos: " + " | ".join(dice)
@@ -596,10 +613,12 @@ def prueba_archivos():
 
 
 def prueba_remates():
-    """Los remates de las 26 canciones (también los de los pilotos): los archivos que pide el juego, ni uno más, con su largo exacto, sin
+    """Los remates de todas las canciones (también los de los pilotos): los archivos que pide el juego, ni uno más, con su largo exacto, sin
     clipping, todos los de una clase igual de fuertes, y terminan en silencio."""
     mal, fuerte, n = [], {}, 0
     for clave, pide in remates.PIDE.items():
+        if bs.MUNDOS.solo is not None and clave not in {bs.MUNDOS[k].nombre for k in bs.MUNDOS}:
+            continue
         d = AQUI / "canciones" / clave
         hay = {f.stem for f in d.glob("*.ogg")} - set(CAPAS)
         if hay != set(pide):
@@ -616,7 +635,7 @@ def prueba_remates():
     for nombre, v in fuerte.items():
         if max(v) - min(v) > 1.5:
             mal.append(f"{nombre}: de {min(v):.1f} a {max(v):.1f} LUFS")
-    return not mal, "; ".join(mal[:6]) or f"{n} remates en 26 canciones: " + ", ".join(f"{k} a {np.mean(v):.1f} LUFS" for k, v in fuerte.items())
+    return not mal, "; ".join(mal[:6]) or f"{n} remates en {len(remates.PIDE)} canciones: " + ", ".join(f"{k} a {np.mean(v):.1f} LUFS" for k, v in fuerte.items())
 
 
 RAPIDAS = {"copias": prueba_copias, "pilotos": prueba_pilotos, "motivos": prueba_motivos, "su_motivo": prueba_su_motivo, "melodias": prueba_melodias, "forma": prueba_forma, "manifest": prueba_manifest,
@@ -630,8 +649,10 @@ def main():
     ap.add_argument("--solo", help="algunas, separadas por comas: " + ", ".join(PRUEBAS))
     ap.add_argument("--rapidas", action="store_true", help="solo las que no sintetizan canciones enteras")
     ap.add_argument("--mundos", help="cuáles se vuelven a componer en la prueba de determinismo, separadas por comas (si no, todas)")
+    ap.add_argument("--canciones", help="probar solo estas canciones, separadas por comas (los nombres de las fichas)")
     ap.add_argument("--procesos", type=int, default=1, help="cuántas canciones a la vez (hasta 3 GB de memoria cada una)")
     args = ap.parse_args()
+    bs.MUNDOS.solo = set(args.canciones.split(",")) if args.canciones else None
     PROCESOS[0] = max(1, args.procesos)
     OTRA_VEZ[:] = args.mundos.split(",") if args.mundos else []
     t0, fallas = time.time(), []

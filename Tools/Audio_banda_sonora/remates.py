@@ -1,5 +1,5 @@
 """
-REMATES de los 26 temas, tocados con los instrumentos de cada mundo y con un trocito de su melodía.
+REMATES de todos los temas, tocados con los instrumentos de cada mundo y con un trocito de su melodía.
 
     python remates.py                 los hace todos en canciones/<nivel>/
     python remates.py --mundo boca    solo los de uno (o por la clave del juego: --mundo Digestivo_Boca)
@@ -8,10 +8,12 @@ Son los mismos archivos que ya usa el juego, con el mismo largo, el mismo volume
   Victoria            arena limpia o jefe muerto: dos compases; el golpe cae al empezar el segundo
   Elite, EliteVencido aparece un élite y cae un élite: un compás, más discretos
   Entrada             un compás que sube; el golpe cae justo cuando empieza la canción del jefe (paso 16)
+                      (los jefes de cada nivel tienen la suya, y su Victoria)
   Minijefe_Victoria   compás y medio
 Los de los cuatro pilotos aprobados salen en su propia carpeta y no tocan sus seis capas.
 """
 import argparse
+import re
 import sys
 from functools import partial
 from pathlib import Path
@@ -23,6 +25,7 @@ import compositor_v7 as cv
 import instrumentos_circulatorio as ic
 import instrumentos_digestivo as id_
 import instrumentos_final as fi
+import instrumentos_jefes as ij
 import instrumentos_mundos as im
 import instrumentos_nervioso as iv
 import instrumentos_respiratorio as ir
@@ -349,11 +352,175 @@ def PUA_BAJA():
     return im.guitarra_distorsionada(38, 1.2, 1.0, (0, 7, 12), 0.0, 0.0, 2, 0.0)
 
 
+# ================================================================ los jefes de cada nivel: su Entrada y su Victoria
+
+def doce(*compases):
+    """Una frase escrita en corcheas de 12/8 (doce por compás), pasada a dieciseisavos."""
+    return tuple(re.sub(r"/(\d+(?:\.\d+)?)", lambda m: f"/{float(m[1]) * 4 / 3:.7f}", t) for t in compases)
+
+
+gruñe = lambda m, d, v: ic.coro_ritual(m, d, v, "a", m % 3, 0.04, None, 0.6, 5)
+garganta = lambda m, d, v: ic.garganta(m, d, v, m % 4, (6, 8, 9))
+bandoneon = lambda m, d, v: ij.bandoneon(m, d, v, m % 3)
+jarana = lambda m, d, v: ij.jarana(m, max(d, 0.25), v, m % 4, m % 5)
+enjambre = lambda m, d, v: ij.enjambre(m, d, v, m % 3)
+diente = lambda m, d, v: id_.diente(m, v, m % 4)
+pellizco = lambda m, d, v: id_.pizzicato(m, v, m % 3)
+suena_doce = lambda c, *a, **k: ritmo(c.bpm * 0.75, *a, **k)      # el patrón, en corcheas de 12/8
+
+
+def sarro(c):
+    return {
+        "Entrada": lambda: [c.linea(gruñe, ("F3/3! F3/1 C3/3! C3/1 F3/2! Ab3/2 C4/2! E4/2",), 0.55), c.linea(piedra, ("F4/3! F4/1 C4/3! C4/1 F4/2! Ab4/2 C5/2! E5/2",), 0.35, 0.2), c.hasta(id_.carraca(round(c.compas, 3), 1.0, 8, 44, 1), 0.3), c.ritmo(lambda v, k: id_.roca(v, k % 5), "X...X...X.X.XXXX", 0.42, crece=0.6),
+                            c.golpes(16, (golpe_grave(41, 1.6, 3), 1.0), (id_.porton(1.0, 1, 29), 0.7), (id_.roca(1.0, 2), 0.6), (id_.muela(1.0, 1), 0.4))],
+        "Victoria": lambda: [c.linea(clave, ("F4/2! Ab4/2 C5/2 F5/2 Ab5/1! G5/1 F5/1 E5/1 F5/2! C5/2", "F5/2! A5/2 F5/4! r/8")), c.ritmo(lambda v, k: id_.colmillo(v, k % 4), "x.x.x.xxX.X.XXXX", 0.3), c.acorde(organillo, "F3 C4 F4 A4", 16, 12, 0.34),
+                             c.golpes(16, (id_.roca(1.0, 4), 0.6), (id_.porton(1.0, 2, 29), 0.6)), c.golpes(18, (id_.roca(0.9, 1), 0.4, -0.4)), c.golpes(20, (id_.roca(0.8, 3), 0.35, 0.4)), c.golpes(23, (id_.resorte(0.8, 1, 65), 0.2))],
+    }
+
+
+def bezoar(c):
+    return {
+        "Entrada": lambda: [c.hasta(ij.rueda(round(c.compas, 3), 1.0, 1), 0.6), c.linea(SOPLO("fagot", 2), doce("G3/1! A3/1 Bb3/1 D4/3! G3/1! Bb3/1 D4/1 F#4/3!"), 0.5), suena_doce(c, lambda v, k: im.tambor_hueco(33, v, k % 4), "X..x..X..XXX", 0.45, crece=0.5),
+                            c.golpes(16, (golpe_grave(43, 1.6, 3), 1.0), (ij.nam(1.0, 1), 0.75), (im.tambor_hueco(26, 1.0, 1), 0.6), (im.lamina(1.0, 2, 1.8), 0.25))],
+        "Victoria": lambda: [c.linea(organillo, doce("G4/1! A4/1 B4/1 D5/3! G5/1! F#5/1 E5/1 D5/3", "G5/3! B5/3 r/6")), c.linea(SOPLO("fagot", 2), doce("G3/3! D3/3 G3/3! D3/3", "G3/9! r/3"), 0.45, -0.2), suena_doce(c, lambda v, k: id_.quijada(v, k % 5, 0.3), "X..x..X.xXXX", 0.3), c.acorde(tubo, "G3 D4 G4 B4", 16, 13, 0.34),
+                             c.golpes(16, (im.tambor_hueco(26, 1.0, 2), 0.7), (id_.zambullida(1.0, 1), 0.4), (im.lamina(0.9, 1, 1.8), 0.25)), c.golpes(20, (id_.semillas(0.9, 1, 0.3), 0.3)), c.golpes(24, (id_.huevo(0.8, 2), 0.25))],
+    }
+
+
+def tenia(c):
+    return {
+        "Entrada": lambda: [c.linea(bandoneon, ("E5/2! D#5/2 D5/2 C#5/2 C5/2! B4/2 A4/2 G#4/2",), 0.55), c.linea(pellizco, ("E3/2! r/2 E3/2! r/2 E3/2! r/2 E3/2! r/2",), 0.4, -0.2), c.ritmo(lambda v, k: id_.palo(v, k % 3, 91), "x..x..x.x.x.xxxx", 0.25, crece=0.6), c.hasta(id_.latigo(0.6, 1.0, 1), 0.5),
+                            c.golpes(16, (golpe_grave(45, 1.6, 3), 1.0), (im.tambor_hueco(33, 1.0, 1), 0.5), (id_.muela(1.0, 2), 0.4)), c.acorde(bandoneon, "A3 E4 A4 C5", 16, 2, 0.5), c.golpes(16, (id_.cascabel(1.2, 1.0, 1), 0.3))],
+        "Victoria": lambda: [c.linea(bandoneon, ("A4/2! C5/2 E5/2 A5/2 G#5/2! E5/2 B5/2 r/2", "")), c.acorde(bandoneon, "E3 B3 D4 G#4", 14, 1.6, 0.5), c.acorde(bandoneon, "A3 E4 A4 C#5", 16, 2.5, 0.6), c.linea(clave, ("r/8 G#5/1! A5/1 B5/1 C#6/1 D6/1! E6/1 r/2", "A5/3! r/13"), 0.35, 0.25),
+                             c.ritmo(lambda v, k: id_.palo(v, k % 3, 91), "x..x..x.x.xx....", 0.25), c.golpes(14, (im.tambor_hueco(33, 0.9, 2), 0.5)), c.golpes(16, (im.tambor_hueco(26, 1.0, 1), 0.7), (id_.muela(1.0, 1), 0.4), (id_.reja(0.9, 1, 0.8), 0.25))],
+    }
+
+
+def lombriz(c):
+    return {
+        "Entrada": lambda: [c.hasta(id_.reptar(round(c.compas, 3), 1.0, 1), 0.5), c.linea(SOPLO("serpenton", 3), ("C4/2! G4/2 Eb4/2 C4/2 Db4/2! Ab4/2 F4/1! G4/1 Ab4/1 B4/1",), 0.55), c.linea(barro, ("C3/4! C3/4! Db3/4! Db3/4!",), 0.45, -0.2), c.ritmo(lambda v, k: id_.tambor_cueva(29, v, k % 4), "X...X...X.X.XXXX", 0.45, crece=0.6),
+                            c.golpes(16, (golpe_grave(36, 1.6, 3), 1.0), (id_.tambor_cueva(24, 1.0, 1), 0.7), (id_.muela(1.0, 1), 0.5), (im.lamina(1.0, 2, 2.0), 0.35), (id_.lodo(1.0, 1), 0.4))],
+        "Victoria": lambda: [c.linea(SOPLO("serpenton", 3), ("C4/2! G4/2 Eb4/2 C4/2 F4/2! Ab4/2 G4/4!", "C5/8! r/8")), c.linea(piedra, ("C5/1! G5/1 E5/1 C5/1 F5/1! C6/1 A5/1 F5/1 G5/1! D6/1 B5/1 G5/1 G5/1! B5/1 D6/1 G6/1", "C6/4! r/12"), 0.35, 0.25), c.acorde(tubo, "C3 G3 C4 E4", 16, 14, 0.4), c.ritmo(lambda v, k: im.tambor_hueco(31, v, k % 4), "X..x..X.X.x.xxxx", 0.42),
+                             c.golpes(16, (id_.tambor_cueva(24, 1.0, 2), 0.8), (id_.gong(36, 1.0, 1, 4.0), 0.4), (im.lamina(1.0, 1, 1.8), 0.25)), c.golpes(21, (id_.lodo(1.0, 3), 0.4))],
+    }
+
+
+def lombriz_huye(c):
+    return {
+        "Entrada": lambda: [c.linea(marimba, doce("B4/2! F#5/1 D5/2 B4/1 C#5/1! D5/1 E5/1 F#5/1 G#5/1 A#5/1"), 0.55), c.hasta(id_.reptar(round(c.compas, 3), 1.0, 2), 0.35), suena_doce(c, lambda v, k: id_.corteza(v, k % 5, "abierto" if v > 0.8 else "seco"), "X..x..X.xXXX", 0.4, crece=0.5),
+                            c.golpes(16, (golpe_grave(35, 1.4, 3), 0.9), (id_.tronco(35, 1.0, 1), 0.7), (id_.zambullida(1.0, 1), 0.4), (id_.cascabel(1.0, 1.0, 1), 0.3))],
+        "Victoria": lambda: [c.linea(marimba, doce("B4/1! D5/1 F#5/1 B5/1! F#5/1 D5/1 E5/1! G#5/1 B5/1 E6/1! D6/1 C#6/1", "B5/6! r/6")), c.linea(SOPLO("zampona", 2), doce("r/6 G#5/3! C#6/3", "D#6/9! r/3"), 0.4, 0.2), suena_doce(c, lambda v, k: id_.corteza(v, k % 5, "abierto" if v > 0.8 else "seco"), "X.xx.xX.xX.x", 0.35), c.acorde(arpa, "B3 F#4 B4 D#5", 16, 12, 0.36, rasga=0.03),
+                             c.golpes(16, (id_.tronco(35, 1.0, 2), 0.7), (id_.muela(1.0, 1), 0.3)), c.golpes(20, (id_.reptar(1.2, 0.9, 3), 0.3)), c.golpes(24, (id_.zambullida(0.9, 2), 0.35))],
+    }
+
+
+def rinovirus(c):
+    return {
+        "Entrada": lambda: [c.linea(SOPLO("sordina", 1), ("Bb4/2! D5/1 F5/1 Bb5/4! r/8",), 0.55), c.golpes(6, (ir.aspira(round(10 * c.paso, 3), 1.0, 1), 0.6)), c.ritmo(lambda v, k: ir.caja_militar(v, k % 6), "X.xxX...xxxxxxxx", 0.32, crece=0.5),
+                            c.golpes(16, (ir.estornudo(1.0, 1), 0.85), (golpe_grave(46, 1.4, 3), 0.9), (ir.platos_mano(1.0, 1, 2.0), 0.4), (ir.palmada_humeda(1.0, 2), 0.4))],
+        "Victoria": lambda: [c.linea(SOPLO("trompeta", 3), ("Bb4/2! D5/1 F5/1 Bb5/4! A5/1! Bb5/1 C6/2 D6/4!", "Bb5/6! r/10")), c.linea(trombones, ("Bb3/4! F3/4 Eb3/4! F3/4", "Bb3/6! r/10"), 0.45, -0.2), c.acorde(cuerdas, "Bb3 F4 Bb4 D5", 16, 8, 0.3), c.ritmo(lambda v, k: ir.caja_militar(v, k % 6), "X.xxX.xxXxxxXxxx", 0.32), c.golpes(16, (ir.bombo_marcha(1.0, 1), 0.7), (ir.platos_mano(1.0, 2, 2.0), 0.4)),
+                             c.golpes(23, (ir.estornudo(0.8, 3), 0.3)), c.golpes(26, (ir.armadura(0.9, 2), 0.2))],
+    }
+
+
+def reina(c):
+    return {
+        "Entrada": lambda: [c.linea(corto, ("G4/1! A4/1 B4/1 C5/1 D5/1! Eb5/1 F5/1 G5/1 G5/1! A5/1 B5/1 C6/1 D6/1! Eb6/1 F6/1 G6/1",), 0.5), c.hasta(ir.redoble_timbal(round(c.compas, 3), 1.0, 43, 1), 0.5), c.hasta(ir.plato_crece(round(c.compas, 3), 1.0, 1), 0.35), c.linea(trombones, ("G2/8! G3/4! B3/4!",), 0.45, -0.2),
+                            c.golpes(16, (golpe_grave(36, 1.6, 3), 1.0), (ir.timbal(36, 1.0, 1), 0.7), (ir.platos_mano(1.0, 1, 2.2), 0.45), (ir.tos(1.0, 1), 0.5)), c.golpes(18, (ir.tos(0.9, 2), 0.35))],
+        "Victoria": lambda: [c.linea(SOPLO("trompeta", 3), ("C5/3! C5/1 Eb5/3! D5/1 C5/2! E5/2 G5/2! B5/2", "C6/10! r/6")), c.linea(SOPLO("trompa", 3), ("C4/4! G4/4 Ab4/4! G4/4", "G4/10! r/6"), 0.42, -0.2), c.acorde(cuerdas, "C3 G3 C4 E4", 16, 15, 0.36), c.linea(SOPLO("flauta", 1), ("", "r/4 E6/4!^ C6/4 r/4"), 0.3, 0.3),
+                             c.golpes(16, (ir.timbal(36, 1.0, 2), 0.7), (ir.platos_mano(1.0, 1, 2.2), 0.4), (im.soplo(1.6, True, 1.0, 1), 0.4))],
+    }
+
+
+def colmena(c):
+    return {
+        "Entrada": lambda: [c.linea(enjambre, ("F#5/1! F#5/1 A5/1 F#5/1 E5/2! r/2 G5/1! G5/1 B5/1 G5/1 C#6/1! D6/1 E6/1 F6/1",), 0.5), c.linea(enjambre, ("r/4 F#4/1! F#4/1 A4/1 F#4/1 E4/2! r/2 G4/1! G4/1 B4/1 G4/1",), 0.4, 0.4), c.hasta(ij.nave(42, round(c.compas, 3), 1.0, 1)[::-1].copy(), 0.4), c.golpes(0, (ij.radar(1.0, 1), 0.3)), c.golpes(8, (ij.radar(1.0, 2), 0.3)),
+                            c.ritmo(lambda v, k: caja("house", k % 4) * v, "x...x...x.x.xxxx", 0.35, crece=0.6), c.golpes(16, (golpe_grave(42, 1.6, 3), 1.0), (ij.nave(30, 1.2, 1.0, 2), 0.6), (_plato(1.0, 2), 0.4), (im.golpe_aire(1.0, 1), 0.4))],
+        "Victoria": lambda: [c.linea(SOPLO("trompeta", 3), ("F#4/2! A4/2 C#5/2 F#5/2 E5/2! F#5/2 A5/2! C#6/2", "A#5/10! r/6")), c.linea(rueda, ("F#3/1! F#3/1 F#4/1 F#3/1 F#3/1! F#3/1 A3/1 F#3/1 D3/1! D3/1 D4/1 D3/1 E3/1! E3/1 G#3/1 B3/1", ""), 0.4), c.linea(trombones, ("", "F#3/10! r/6"), 0.45, -0.2), c.linea(trombones, ("", "C#4/10! r/6"), 0.4, 0.2),
+                             c.golpes(16, (ir.timbal(42, 1.0, 1), 0.7), (_plato(), 0.42), (bombo("psy"), 0.6)), c.golpes(17, (al_reves(ij.nave(54, 1.4, 1.0, 1)), 0.0), (ij.zumbido_dron(1.6, 0.9, 1), 0.25))],
+    }
+
+
+def absceso(c):
+    return {
+        "Entrada": lambda: [c.linea(SOPLO("fagot", 2), ("F#4/1! G4/1 F#4/1 G4/1 F#4/2! r/2 D4/1! C#4/1 D4/1 C#4/1 F#4/1! G4/1 A#4/1 C#5/1",), 0.55), *[c.golpes(p, (id_.palo(1.0, k, 72), 0.55), (id_.tronco(38, 0.9, k), 0.4)) for k, p in enumerate((6, 7, 14, 15))], c.hasta(ir.redoble_timbal(round(8 * c.paso, 3), 1.0, 42, 2), 0.45), c.hasta(cuerdas(66, round(c.compas, 3), 0.8)[::-1].copy(), 0.25),
+                            c.golpes(16, (golpe_grave(35, 1.6, 3), 1.0), (ir.bombo_marcha(1.0, 1), 0.7), (ir.platos_mano(1.0, 1, 2.0), 0.45), (ij.susto(1.0, 2), 0.45))],
+        "Victoria": lambda: [c.linea(SOPLO("trompeta", 3), ("B4/2! B4/1 B4/1 D5/2! F#5/2 E5/2! F#5/2 G5/2 A#5/2", "B5/10! r/6")), c.linea(SOPLO("trompa", 3), ("B3/4! F#4/4 G4/4! F#4/4", "D#4/10! r/6"), 0.42, -0.2), c.ritmo(lambda v, k: ir.caja_militar(v, k % 6), "X.xxX.xxXxxxXxxx", 0.35), c.acorde(cuerdas, "B3 F#4 B4 D#5", 16, 14, 0.32),
+                             c.golpes(16, (ir.bombo_marcha(1.0, 2), 0.7), (ir.platos_mano(1.0, 2, 2.0), 0.4), (ir.espada(0.9, 1, 0.9), 0.2))],
+    }
+
+
+def poliovirus(c):
+    return {
+        "Entrada": lambda: [c.linea(GUITARRA, ("F#4/1! A4/1 G#4/1 B4/1 A4/1! C#5/1 B4/1 D5/1 C#5/1! E5/1 D5/1 F#5/1 E5/1! G#5/1 F5/1! G#5/1",), 0.5), c.linea(PUA, ("F#2/2! F#2/2! D2/2! D2/2! B2/2! B2/2! C#3/1! C#3/1 C#3/1! C#3/1",), 0.5, -0.2), c.hasta(_reves(c.compas, 1), 0.4), c.ritmo(lambda v, k: im.caja_banda(v, k % 5), "x...x...x.x.xxxx", 0.38, crece=0.6),
+                            c.golpes(16, (golpe_grave(42, 1.6, 3), 1.0), (im.bombo_banda(1.0, 1), 0.6), (_plato(1.0, 2), 0.45), (im.descarga(1.0, 1, 0.9), 0.45))],
+        "Victoria": lambda: [c.linea(GUITARRA, ("E4/2! A4/2 C#5/2 E5/2 D5/2! C#5/2 B4/2 G#4/2", "A5/10! r/6")), c.linea(organo, ("A4/4! E5/4 F#5/4! E5/4", "C#5/12! r/4"), 0.35, 0.2), c.linea(PUA, ("A2/4! C#3/4! D3/4! E3/4!", "A2/10! r/6"), 0.45), c.ritmo(lambda v, k: im.caja_banda(v, k % 5), "....X.......XXXX", 0.4), c.ritmo(lambda v, k: im.bombo_banda(v, k % 4), "X.....X.X.X.....", 0.5),
+                             c.golpes(16, (im.bombo_banda(1.0, 2), 0.7), (_plato(), 0.45), (im.descarga(0.9, 2, 0.7), 0.25))],
+    }
+
+
+def toxoplasma(c):
+    return {
+        "Entrada": lambda: [c.linea(cajita, ("D5/4! D5/4! D5/4! r/4",), 0.6), c.linea(pellizco, ("D3/4! D3/4! D3/4! r/4",), 0.5, -0.2), *[c.golpes(p, (id_.palo(1.0, 1, 72), 0.4)) for p in (0, 4, 8)], c.hasta(iv.haz(round(8 * c.paso, 3), 1.0, -0.8, 0.4, 62), 0.4), c.golpes(12, (ij.risita(1.0, 1), 0.5)),
+                            c.golpes(16, (golpe_grave(38, 1.6, 3), 1.0), (ij.susto(1.0, 1), 0.7), (im.descarga(1.0, 2, 0.8), 0.35), (_plato(1.0, 1), 0.35))],
+        "Victoria": lambda: [c.linea(cajita, ("D6/2! A5/2 F5/2 D5/2 G#5/1! A5/1 r/2 C#6/1! D6/1 r/2", "D6/2! r/2 A5/2! r/2 D5/2! r/6")), c.linea(limpia, ("D4/4! A3/4 Bb3/4! A3/4", "D4/8! r/8"), 0.4, -0.2), c.ritmo(lambda v, k: iv.chasquido(v, k), "....x.......x...", 0.32), c.acorde(digital, "D3 A3 D4 F#4", 16, 12, 0.32), c.golpes(16, (im.bombo_banda(0.9, 1), 0.6), (iv.contrabajo(38, 1.2, 1.0, 1), 0.6)),
+                             *[c.golpes(p, (id_.palo(0.9, k % 3, 84 - 5 * k), 0.3, (-0.4, 0.4)[k % 2])) for k, p in enumerate((20, 21, 22, 24, 27))], c.golpes(28, (id_.cruje(0.8, 1, 0.7), 0.2))],
+    }
+
+
+def epstein(c):
+    return {
+        "Entrada": lambda: [c.linea(SOPLO("chelo", 2), ("G3/2! C4/2 Eb4/2 G4/2 C5/4!^ B4/4",), 0.6), c.linea(coro, ("C3/8! G3/8!",), 0.35, 0.2), c.ritmo(lambda v, k: ic.huesos(v, k % 8), "x..x..x...x.x.xx", 0.35, crece=0.4), c.ritmo(lambda v, k: ic.tambor_ritual(34, v, k % 6), "X..X..X.X.X.XXXX", 0.4, crece=0.5), c.golpes(12, (ij.beso(1.0, 1), 0.6)),
+                            c.golpes(16, (golpe_grave(36, 1.6, 3), 0.95), (ic.taiko(31, 1.0, 1), 0.7), (campana(48, 1, 1.0), 0.45), (ic.coro_ritual(36, 1.2, 1.0, "a", 1, 0.03), 0.4))],
+        "Victoria": lambda: [c.linea(SOPLO("chelo", 2), ("G4/3! F4/1 Eb4/2 C4/2 Ab4/2! G4/2 F4/2 D4/2", "E4/10! r/6"), 0.6), c.linea(SOPLO("hueso", 1), ("", "r/2 G5/2! C6/2 E6/6! r/4"), 0.35, 0.25), c.acorde(coro, "C3 G3 C4 E4", 16, 14, 0.38), c.ritmo(lambda v, k: ic.tambor_ritual(34, v, k % 6), "X..x..X...X..X..", 0.4), c.golpes(16, (ic.taiko(31, 1.0, 2), 0.65), (campana(60, 1, 0.9), 0.35)), c.golpes(24, (ij.beso(0.8, 2), 0.25))],
+    }
+
+
+def cruzi(c):
+    return {
+        "Entrada": lambda: [c.linea(SOPLO("trompeta", 2), doce("A4/3! E5/3! C5/2! D5/2 G#5/2"), 0.5), c.linea(jarana, doce("A3/3! A3/3! A3/2! B3/2! E3/2!"), 0.5, -0.2), c.acorde(jarana, "E4 A4 C5", 0, 4, 0.35, rasga=0.008), c.acorde(jarana, "E4 A4 C5", 4, 4, 0.35, rasga=0.008), c.hasta(ic.rugido(round(c.compas, 3), 1.0, 1, 33), 0.4), suena_doce(c, lambda v, k: ic.taiko((33, 38, 36)[k % 3], v, k % 6), "X..X..X.XXXX", 0.45, crece=0.5),
+                            c.golpes(16, (golpe_grave(33, 1.6, 3), 1.0), (ic.taiko(28, 1.0, 1), 0.7), (ic.llamarada(1.4, 1.0, 1), 0.5), (ic.aletazo(1.0, 1, 0.6), 0.4))],
+        "Victoria": lambda: [c.linea(SOPLO("trompeta", 2), doce("A4/3! E5/3! C5/2! D5/2 E5/2", "A5/9! r/3")), c.linea(SOPLO("cuerno", 3), doce("A3/3! E4/3! F4/3! G#4/3", "C#4/9! r/3"), 0.42, -0.2), c.linea(arpa, doce("A3/1! C4/1 E4/1 A4/1! C5/1 E5/1 F5/1! D5/1 A4/1 E5/1! G#5/1 B5/1", ""), 0.4, 0.25), c.acorde(jarana, "A3 E4 A4 C#5", 16, 6, 0.5, rasga=0.012), suena_doce(c, lambda v, k: id_.palo(v, k % 3, 79), "x.xx.xX.X.X.", 0.3),
+                             c.golpes(16, (ic.taiko(28, 1.0, 2), 0.7), (_plato(), 0.38)), c.golpes(20, (ic.latido(1.0, 0), 0.5)), c.golpes(21.5, (ic.latido(0.8, 1), 0.4)), c.golpes(26, (ic.latido(1.0, 0), 0.4)), c.golpes(27.5, (ic.latido(0.8, 1), 0.3))],
+    }
+
+
+def ateroma(c):
+    return {
+        "Entrada": lambda: [c.golpes(0, (ij.bostezo(round(10 * c.paso, 3), 1.0, 1), 0.55)), c.linea(SOPLO("cuerno", 3), ("r/6 F#3/2! A3/2^ C#4/2^ C4/2! F4/2",), 0.5), c.hasta(im.presion(round(8 * c.paso, 3), 1.0, 1), 0.35), c.ritmo(lambda v, k: ic.taiko((33, 38)[k % 2], v, k % 6), "X.......X.X.XXXX", 0.42, crece=0.5),
+                            c.golpes(16, (golpe_grave(30, 1.8, 3), 1.0), (ic.martillo_pilon(1.0, 1), 0.7), (ij.grieta(1.0, 1), 0.35), (ic.herreros(42, 0.6, 1.0, "o", 1), 0.4), (id_.zambullida(1.0, 1), 0.3))],
+        "Victoria": lambda: [c.linea(SOPLO("cuerno", 3), ("F#3/3! A3/1 C#4/3! E4/1 D4/2! C#4/2 G#3/2! C#4/2", "F#4/10! r/6")), c.linea(fibrina, ("F#5/1! A5/1 C#6/1 A5/1 F#5/1! A5/1 C#6/1 E6/1 D6/1! F#6/1 D6/1 A5/1 C#6/1! F6/1 C#6/1 G#5/1", ""), 0.32, 0.25), c.acorde(coro, "F#3 C#4 F#4 A#4", 16, 14, 0.38), c.golpes(16, (ic.taiko(28, 1.0, 1), 0.7), (_plato(), 0.35), (gigante(66, 1, 0.9), 0.3)),
+                             c.golpes(18, (al_reves(ic.torrente(int(1.4 * SR), 9, 2, 1, 0.3), 1.2), 0.35)), c.golpes(25, (ij.bostezo(0.9, 0.7, 2), 0.2))],
+    }
+
+
+def proteus(c):
+    return {
+        "Entrada": lambda: [c.linea(vidrio, ("A4/1! B4/1 C#5/1 D5/1 E5/1! F#5/1 G5/1 A5/1 A5/1! B5/1 C#6/1 D6/1 E6/1! F#6/1 G6/1 A6/1",), 0.45), c.linea(SOPLO("chelo", 2), ("A2/8! C#3/4! E3/4!",), 0.5, -0.2), c.ritmo(lambda v, k: im.yunque((93, 90)[k % 2], v, k % 3, 0.35), "X...X...X.X.XXXX", 0.25, crece=0.6), c.ritmo(lambda v, k: im.tambor_agua((45, 50)[k % 2], v, k % 4), "X...X...X.X.XXXX", 0.35, crece=0.6),
+                            c.golpes(16, (golpe_grave(38, 1.6, 3), 0.95), (ij.cristal(1.0, 1), 0.55), (campana(62, 1, 1.0), 0.4), (im.golpe_sumergido(1.0, 1, 33), 0.6), (_plato(0.9, 1), 0.25))],
+        "Victoria": lambda: [c.linea(vidrio, ("A5/2! G5/1 F#5/1 E5/2! F#5/2 D5/2! F#5/2 A5/2! C#6/2", "D6/4! A5/2 F#5/2 r/8")), c.linea(corto, ("D4/2! A4/2 C#4/2 A4/2 B3/2! F#4/2 A3/2! E4/2", "D4/2! r/14"), 0.4, -0.2), c.acorde(copa, "D4 A4 D5 F#5", 16, 14, 0.34), c.acorde(coro, "D3 A3 D4", 16, 12, 0.28), c.golpes(16, (im.golpe_sumergido(1.0, 2, 33), 0.6), (ij.cristal(1.0, 3), 0.4)),
+                             c.golpes(19, (ij.cristal(0.9, 4), 0.35, -0.4)), c.golpes(22, (ij.cristal(0.8, 2), 0.3, 0.4)), c.golpes(26, (im.gota(86, 0.8, 3), 0.25))],
+    }
+
+
+def calculo(c):
+    return {
+        "Entrada": lambda: [*[c.golpes(p, (ic.martillo_pilon(1.0, k), 0.55 + 0.1 * k), (ic.taiko(28, 1.0, k), 0.6), (id_.roca(1.0, k), 0.35)) for k, p in enumerate((0, 5, 10))], c.linea(garganta, ("Bb2/5! Gb2/5! F2/6!",), 0.55), c.linea(SOPLO("cuerno", 3), ("Bb2/5! Gb3/5! A3/6!",), 0.45, -0.2), c.hasta(ij.rueda(round(8 * c.paso, 3), 1.0, 2), 0.4),
+                            c.golpes(16, (golpe_grave(34, 1.8, 3), 1.0), (ic.martillo_pilon(1.0, 4), 0.7), (ic.taiko(26, 1.0, 1), 0.7), (gigante(58, 1, 1.0), 0.4), (ij.grieta(1.0, 2), 0.3))],
+        "Victoria": lambda: [c.linea(SOPLO("cuerno", 3), ("Bb3/4! F4/4! Gb4/4! Eb4/2 F4/2", "Bb4/10! r/6")), c.linea(piedra, ("Bb5/1! F5/1 D5/1 F5/1 Bb5/1! F5/1 D5/1 F5/1 Gb5/1! Eb5/1 Bb4/1 Eb5/1 F5/1! A5/1 C6/1 F6/1", "Bb5/3! F5/2 D5/2 Bb4/2 r/7"), 0.35, 0.25), c.acorde(coro, "Bb2 F3 Bb3 D4", 16, 14, 0.4), c.golpes(16, (ic.taiko(26, 1.0, 2), 0.7), (ij.grieta(1.0, 3), 0.5), (id_.roca(1.0, 1), 0.5)),
+                             *[c.golpes(p, (id_.roca(0.9 - 0.08 * k, k % 5), 0.35 - 0.04 * k, (-0.5, 0.5)[k % 2])) for k, p in enumerate((18, 19.5, 21, 23.5, 26))], c.golpes(27, (im.gota(82, 0.9, 1), 0.25))],
+    }
+
+
 CASAS = {      # la clave del nivel en el juego: (bpm, sus remates)
     "Digestivo_Estomago": (128, estomago), "Digestivo_Boca": (124, boca), "Digestivo_IntestinoDelgado": (126, delgado), "Digestivo_IntestinoGrueso": (130, grueso), "Digestivo_Jefe": (134, jefe_digestivo),
     "Respiratorio_Nariz": (136, nariz), "Respiratorio_Traquea": (138, traquea), "Respiratorio_Pulmones": (138, pulmones), "Respiratorio_Amigdalas": (136, amigdalas), "Respiratorio_Jefe": (145, jefe_respiratorio),
     "Nervioso_Medula": (172, medula), "Nervioso_Cerebro": (174, cerebro), "Nervioso_Hipocampo": (174, hipocampo), "Nervioso_Ojo": (160, ojo), "Nervioso_Jefe": (176, jefe_nervioso),
     "Circulatorio_Rinon": (108, rinon), "Circulatorio_Bazo": (112, bazo), "Circulatorio_Corazon": (136, corazon), "Circulatorio_ArteriasVenas": (124, arterias), "Circulatorio_Jefe": (140, jefe_circulatorio), "Circulatorio_GranTrombo": (130, gran_trombo),
+    "Digestivo_Sarro": (104, sarro), "Digestivo_Bezoar": (122, bezoar), "Digestivo_Tenia": (132, tenia), "Digestivo_Lombriz_Huye": (144, lombriz_huye), "Digestivo_Lombriz": (156, lombriz),
+    "Respiratorio_RinovirusCornete": (160, rinovirus), "Respiratorio_TosFerina": (126, reina), "Respiratorio_Colmena": (152, colmena), "Respiratorio_Absceso": (144, absceso),
+    "Nervioso_Poliovirus": (174, poliovirus), "Nervioso_Toxoplasma": (148, toxoplasma),
+    "Circulatorio_EpsteinBarr": (112, epstein), "Circulatorio_TCruzi": (138, cruzi), "Circulatorio_Ateroma": (88, ateroma), "Circulatorio_ProteusColonia": (126, proteus), "Circulatorio_Calculo": (96, calculo),
     "Final_Paciente000": (160, paciente), "Final_Fase1": (132, fase1), "Final_Fase2": (142, fase2), "Final_Fase3": (146, fase3), "Final_Fase4": (174, fase4),
 }
 
@@ -362,7 +529,7 @@ def _pide(clave):
     """Los remates que busca AdaptiveMusic.cs en la carpeta de cada canción."""
     if clave.endswith("_Jefe"):
         return "Entrada", "Victoria", "Minijefe_Victoria"
-    if clave == "Circulatorio_GranTrombo":
+    if clave == "Circulatorio_GranTrombo" or set(CASAS[clave][1](casa(120))) == {"Entrada", "Victoria"}:      # el Gran Trombo y los jefes de cada nivel
         return "Entrada", "Victoria"
     return ("Entrada",) if clave.startswith("Final_Fase") else ("Victoria", "Elite", "EliteVencido")
 
