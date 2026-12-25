@@ -1209,7 +1209,7 @@ los estados usan histéresis (para bajar hay que quedar 0.08 abajo del umbral) y
 | Arena limpiada | remate `Victoria` del nivel en el siguiente tiempo del compás |
 | Élite aparece / vencido | remate corto `Elite` / `EliteVencido` (la canción baja poquito) |
 | Minijefe | versión REDUCIDA del tema de jefe del sistema (sin la melodía principal, sin Entrada), en el siguiente compás; al vencerlo, `Minijefe_Victoria` |
-| Jefe | `<Sistema>_Jefe` (o su tema propio si existe: el Gran Trombo usa `Circulatorio_GranTrombo`) con la subida `Entrada` que cae justo en un compás; al **morir** suena su `Victoria` y la canción del nivel regresa cuando acaba |
+| Jefe | su propia canción, `<Sistema>_<nombre del jefe>` (tabla de jefes, abajo), con la subida `Entrada` que cae justo en un compás; al **morir** suena su `Victoria` y la canción del nivel regresa cuando acaba |
 | Paciente 000 | `Final_Paciente000` antes y después; en la pelea, una canción por fase (`Final_Fase1..4`) que entra con su Entrada mientras el Homúnculo se transforma; en las salas de metástasis su tema se oye lejos (filtro) |
 | Poca vida (35 % → 15 %) | todo "bajo el agua" (filtro) + latido que se acelera; nadando también se filtra |
 | Morir | la música sigue (no se reinicia ni se duplica); si había jefe, regresa la del nivel |
@@ -1222,7 +1222,8 @@ El ambiente baja un poco en las peleas y mientras suena un remate.
 
 - Archivos: `Assets/_Project/Audio/Resources/MusicAdaptive/<Clave>/` con `Ambiente, Armonia, Melodia, Bajo,
   Percusion, Combate` + remates (`Victoria`, `Entrada`, `Elite`, `EliteVencido`, `Minijefe_Victoria`) + `manifest.json`
-  (BPM, compases, largo). La clave es el nombre de la escena, `<Sistema>_Jefe`, `Final_Fase1..4` o `Final_Paciente000`.
+  (BPM, compases, largo). La clave es el nombre de la escena, `<Sistema>_<jefe>`, `<Sistema>_Jefe` (minijefes),
+  `Final_Fase1..4` o `Final_Paciente000`.
 - Memoria: al cambiar de nivel (o de fase del Homúnculo) la canción anterior se suelta de la memoria. En Android el
   importador guarda la música a 32 000 Hz (pesa ~27 % menos).
 - El mapa (`Resources/Music/Musica_Mapa.ogg`) y el latido los hace `Tools/Audio/generar_musica_adaptativa.py --mapa`.
@@ -1252,6 +1253,35 @@ El ambiente baja un poco en las peleas y mientras suena un remate.
 | Fase 2 · Mutación | Mutación | 142, tonos enteros | 2:02 | la misma frase con un gen equivocado |
 | Fase 3 · Angiogénesis | Angiogénesis | 146, Re menor | 2:12 | órgano y coro sobre un lamento |
 | Fase 4 · Colapso celular | Colapso celular | 174, Re menor → mayor | 2:12 | se cae a pedazos y el reino gana |
+
+**Los jefes: cada uno con su canción**, su Entrada y su Victoria. El juego la busca en
+`<Sistema>_<nombre>`, donde el nombre es el de su `EnemyData` sin `Jefe_` (`Jefe_Bezoar` → `Digestivo_Bezoar`). Si esa
+carpeta no existe, toca `<Sistema>_Jefe`, que es también la de los minijefes (ahí, sin la melodía).
+
+| Jefe | Nivel | Canción | BPM y tono | Dura | Cómo es |
+| --- | --- | --- | --- | --- | --- |
+| Sarro | Boca | Sarro fuerte | 104, Fa menor | 2:09 | pasos de piedra que llegan tarde, y sin placas una carrera de caricatura |
+| Bezoar | Estómago | ¡Ven a mi barriga! | 122, Sol menor | 2:05 | una bola que da vueltas cada vez más rápido |
+| Tenia | Intestino delgado | La dueña de todo esto | 132, La menor | 2:10 | tango: marcato, arrastre y corte |
+| La lombriz se escapa | Intestino delgado (persecución) | Nunca podrás alcanzarme | 144, Si dórico | 2:00 | una giga que no para de correr |
+| Lombriz | Intestino grueso | ¡Apártate! | 156, Do frigio | 2:03 | una locomotora de barro que embiste en semicorcheas |
+| Rinovirus | Nariz | Su Alteza Estornudísima | 160, Si bemol mayor | 2:00 | polca de corte con fanfarrias que acaban en estornudo |
+| Reina de la tosferina | Tráquea | Nadie respira sin mi permiso | 126, Do menor | 2:01 | obertura francesa con puntillos, y la tos que la parte en cinco |
+| Colmena | Pulmones | Nosotros somos multitud | 152, Fa sostenido menor | 2:06 | pulso de máquina con respuestas en eco |
+| Absceso | Amígdalas | ¿Quién está ahí? | 144, Si menor | 2:00 | de puntillas, con golpes en la puerta que lo interrumpen |
+| Poliovirus | Médula | El usurpador | 174, Fa sostenido menor | 2:01 | galope de metal y compases enteros que se quedan paralizados |
+| Rabia | Hipocampo | Rabia | 176, Mi menor con tritono | 2:00 | surf y metal que se desbocan: suena `Nervioso_Jefe`, que se escribió para él |
+| Toxoplasma | Ojo | ¿Jugamos a las escondidas? | 148, Re menor | 2:09 | teatro de marionetas: tres golpes, silencio y risita |
+| Epstein-Barr | Bazo | Una propuesta para ti | 112, Do menor | 2:00 | bolero de tambores de mano y claves de hueso |
+| T. cruzi | Corazón | ¡Que el corazón baile a mi ritmo! | 138, La menor | 2:05 | son de tarima, tres-tres-dos-dos-dos, que se descompone en arritmia |
+| Ateroma | Arterias y venas | Cinco minutitos más | 88, Fa sostenido menor | 2:10 | un paso pesado que siempre llega tarde |
+| Plasmodium | Arterias y venas | La marea roja | 140, Mi frigio dominante | 2:03 | danza de guerra con fiebre: suena `Circulatorio_Jefe`, que se escribió para él |
+| Colonia de Proteus | Riñón | ¡No son cristales! ¡Son arte! | 126, Re mayor | 2:01 | cinceles y corcheas de invención barroca |
+| Cálculo | Riñón | Nada lo mueve | 96, Si bemol menor | 2:00 | pisadas de coloso y rebotes que se juntan como canicas |
+
+El Gran Trombo sigue con la suya (`Circulatorio_GranTrombo`, El tapón: 130, Re menor, 2:13). Para darle canción a un jefe
+nuevo basta con crear su carpeta con las 6 capas, el `manifest.json`, `Entrada` y `Victoria`: no hay que tocar código.
+
 - **Para cambiar la música:** exporta cada canción en esas 6 capas (mismo largo exacto, en loop) con los
   mismos nombres, y edita el `manifest.json` (sobre todo `bpm` y `bars`, que se usan para cambiar en el compás).
 - Si una escena no tiene carpeta, suena la pista normal de `Resources/Music` como antes.
@@ -1273,7 +1303,7 @@ minutos. Los scripts no escriben en `Assets`: dejan las capas en su carpeta y de
   Melodía = el tema; Bajo; Percusión; Combate = riffs, metales y las llegadas entre secciones.
 - El `manifest.json` dice `"generator": 7`; con eso el juego usa las curvas de capas v7 (`AdaptiveMusic.LayerWeight`).
   El panel F8 muestra "(v7)" junto al nombre de la canción.
-- Cada canción lleva el BPM y la tónica que ya tenía su nivel.
+- Cada canción de nivel lleva el BPM y la tónica que ya tenía; las de los jefes de nivel tienen los suyos.
 
 ### Probar la música (sin jugar todo el nivel)
 
