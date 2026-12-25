@@ -1225,76 +1225,55 @@ El ambiente baja un poco en las peleas y mientras suena un remate.
   (BPM, compases, largo). La clave es el nombre de la escena, `<Sistema>_Jefe`, `Final_Fase1..4` o `Final_Paciente000`.
 - Memoria: al cambiar de nivel (o de fase del Homúnculo) la canción anterior se suelta de la memoria. En Android el
   importador guarda la música a 32 000 Hz (pesa ~27 % menos).
-- Las capas de cada canción están **compuestas** (v7, ver abajo: `obras_v7.py`). Los remates, el mapa y el latido los
-  hace `Tools/Audio/generar_musica_adaptativa.py` (**siempre sale igual**, misma canción con el mismo script):
-  | Comando | Qué hace |
-  |---|---|
-  | `--remates` | solo los remates que falten (no toca las capas) |
-  | `--mapa` | `Resources/Music/Musica_Mapa.ogg` |
-  | `--nivel X --solo-preview` | escuchar cómo sonaba una canción en la v5 (con `--v6`, en la v6), sin tocar el juego |
-  | `--nivel X --forzar-v5` | regresar una canción a la v5 (sin esto, el script ya no pisa una canción v7) |
+- El mapa (`Resources/Music/Musica_Mapa.ogg`) y el latido los hace `Tools/Audio/generar_musica_adaptativa.py --mapa`.
   Necesita numpy, scipy y ffmpeg.
-- Cada nivel sigue el género de su sistema, con su propio tema:
+- Cada nivel es un lugar con su propia canción (compuesta desde cero, unos 2 minutos cada una):
 
-| Nivel | Género | BPM | Tono | El tema y lo que la hace distinta |
+| Nivel | Canción | BPM y tono | Dura | Qué se oye |
 |---|---|---|---|---|
-| Boca (secreto) | Acid house | 124 | La dórico | Juguetona: tema de onda cuadrada que rebota, shuffle, 303 cuadrada; gotas al explorar |
-| Estómago | Acid house | 128 | Re menor | El clásico: tema con respuesta, 303 escrita con su filtro, burbujas en tresillo al explorar |
-| Intestino delgado | Acid house | 126 | Mi dórico | Groove que fluye: más swing, órgano de house al pelear, cuerdas en la parte B ("el viaje") |
-| Intestino grueso | Acid techno | 130 | Do menor + Reb | Oscuro: la célula Do-Reb-Do es la amenaza; bombo techno, 303 distorsionada, campanas de cueva |
-| Jefe digestivo | Acid house pesado | 134 | Re frigio dominante | Peligro: Mib → Re en cada frase, dos 303, palmadas en cada tiempo al final |
-| Nariz | Trance | 136 | Re lidio | Aire: el Sol# que flota, bajo galopante, silbido al inhalar, "respiro" en la B |
-| Tráquea | Trance | 138 | Sol dórico | El tubo que sube: trance clásico, supersaw, arpegios que empujan |
-| Pulmones | Trance | 138 | La menor | Respira: trancegate en la A, la B es un respiro, el clímax abre todo |
-| Amígdalas (secreto) | Trance aireado | 136 | La dórico | El tema en campanitas de vidrio |
-| Jefe respiratorio | Psytrance | 145 | Fa frigio dominante | Frenético: bajo "bum-ba-ba-ba", 303 aguda, tema en sierra picada |
-| Médula | Neurofunk | 172 | Mi menor | Reese escrito, medio tiempo en la B, growl en el clímax |
-| Cerebro | Neurofunk | 174 | Mi frigio | Eléctrico: tema que salta con el Fa a medio tono, chispas, rhodes que responde |
-| Hipocampo | Neurofunk | 174 | Sib menor | Memoria: el tema en campanas de vidrio con eco, recuerdos al revés |
-| Ojo (secreto) | Liquid drum & bass | 160 | Fa# menor armónico | Sigilo con alma: rhodes, reese suave; la B ("esperanza") se abre |
-| Jefe nervioso | Neurofunk pesado | 176 | Mi menor + tritono | Batería partida (el bombo cambia cada compás), reese y growl duros |
-| Bazo | Tribal (aldea) | 112 | Sol dórico | Ceremonia: el tema en flauta de madera, marimba, coro "ooo" |
-| Arterias y venas | Industrial (tubería) | 124 | La menor | Metales con el tema, bajo EBM, coro y taikos; en el clímax el tema sube una octava |
-| Corazón | Tribal (latido) | 136 | Mi menor | El coro canta el tema; el taiko hace lub-dub cada 2 tiempos (68 latidos por minuto) |
-| Riñón (secreto) | Industrial (planta de agua) | 108 | Si dórico | Tranquilo: campanas de vidrio, agua que se filtra, bajo suave |
-| El gran trombo (jefe) | Industrial (máquina) | 130 | Re menor + Lab | Una máquina enorme: tema martillado, bombo siempre, tritono |
-| Jefe circulatorio | Tribal de guerra | 140 | Mi frigio dominante | La tribu contra la máquina: metales, tambores de guerra, gritos |
-| Paciente 000 | Liquid + orquesta | 160 | Re menor | Antes y después: el motivo del Homúnculo en rhodes, coro; termina en Re mayor |
-| Fase 1 · Proliferación | Acid oscuro + orquesta | 132 | Re | Misterio y amenaza: el motivo se divide en voces nuevas |
-| Fase 2 · Mutación | Psytrance + orquesta | 142 | Re | Adrenalina: el motivo muta (tonos enteros, tritonos) |
-| Fase 3 · Angiogénesis | Tribal de guerra + orquesta | 146 | Re | Grandeza y desesperación: bajo de lamento Re-Do-Sib-La, coro y tambores de guerra |
-| Fase 4 · Colapso celular | Neurofunk + orquesta | 174 | Re → Re mayor | Heroísmo: el tema del mapa pelea contra el motivo y gana en Re mayor |
+| Boca (secreto) | La fortaleza de los colmillos | 124, La dórico | 2:19 | xilófono de dientes, clavecín y silbido; colmillos que muerden |
+| Estómago | La cámara corrosiva | 128, Re menor | 2:15 | ácido, órgano de tubos y yunque; aprieta y suelta |
+| Intestino delgado | El bosque encantado | 126, Mi dórico, 12/8 | 2:32 | ocarina, marimba y zampoña sobre el río |
+| Intestino grueso | Las cavernas de la serpiente | 130, Do frigio | 2:28 | serpentón, piedra y barro, a paso lento |
+| Nariz | El paso de la ventisca | 136, Re lidio | 2:21 | trompeta con sordina y clarinete que resbala; hipos y estornudos |
+| Tráquea | La marcha del aire | 138, Sol dórico | 2:19 | trombón, clarinete y trompeta; inhala y exhala |
+| Pulmones | El archipiélago de las nubes | 138, La mixolidio | 2:19 | trompas, flauta y violines, en olas |
+| Amígdalas (secreto) | La orden de los caballeros | 136, La dórico | 2:21 | trompetas, coro y caja militar |
+| Médula | Sobrecarga neuronal | 172, Mi menor | 2:14 | dos guitarras y batería de banda |
+| Cerebro | La torre del archimago | 174, Mi frigio dominante | 2:12 | arpegiador, órgano mágico y armónicos de guitarra |
+| Hipocampo | La biblioteca de los recuerdos | 174, Si bemol menor | 2:12 | caja de música, guitarra al revés y voz |
+| Ojo (secreto) | El palacio del tirano | 160, Fa sostenido menor | 2:12 | guitarra con trémolo y theremin, de puntillas |
+| Bazo | El cementerio sagrado | 112, Sol pentatónico menor | 2:34 | flauta de hueso, coro y campana |
+| Corazón | La gran forja | 136, Mi menor | 2:21 | yunques, cuerno y coro de herreros |
+| Arterias y venas | La persecución del dragón | 124, La menor | 2:19 | cuernos de guerra, cuerdas y taikos |
+| Riñón (secreto) | El santuario de filtración | 108, Si dórico | 2:22 | campanas de vidrio y copas frotadas |
+| Paciente 000 | El castillo del rey demonio | 160, Re menor | 2:12 | violonchelo del Homúnculo y órgano del castillo |
+| Fase 1 · Proliferación | Proliferación | 132, Re menor | 2:11 | piano de juguete que se multiplica |
+| Fase 2 · Mutación | Mutación | 142, tonos enteros | 2:02 | la misma frase con un gen equivocado |
+| Fase 3 · Angiogénesis | Angiogénesis | 146, Re menor | 2:12 | órgano y coro sobre un lamento |
+| Fase 4 · Colapso celular | Colapso celular | 174, Re menor → mayor | 2:12 | se cae a pedazos y el reino gana |
 - **Para cambiar la música:** exporta cada canción en esas 6 capas (mismo largo exacto, en loop) con los
   mismos nombres, y edita el `manifest.json` (sobre todo `bpm` y `bars`, que se usan para cambiar en el compás).
 - Si una escena no tiene carpeta, suena la pista normal de `Resources/Music` como antes.
-- El importador (`Editor/MusicAdaptiveImporter.cs`) pone esos audios en "Decompress On Load" para que las capas
-  no se desfasen.
+- El importador (`Editor/MusicAdaptiveImporter.cs`) pone esos audios en "Compressed In Memory": las canciones duran unos
+  2 minutos y descomprimidas pesarían ~130 MB cada una. No hay que tocar nada en el Inspector.
 
-### Canciones compuestas (v7)
+### Cómo están hechas las canciones
 
-Todas las canciones de nivel y de jefe son **v7**: compuestas nota por nota con forma de aventura
-**Intro (4 compases) · Tema A (8) · Segunda sección B (8) · Clímax (8) · Resolución (4)**, con una pausa dramática
-antes del clímax, un tema escrito para cada una, bajos y baterías escritos y música propia para explorar.
+Cada canción se compone nota por nota en un script (tema, acordes, bajo, ritmos e instrumentos propios) y dura unos dos
+minutos. Los scripts no escriben en `Assets`: dejan las capas en su carpeta y de ahí se copian.
 
-| Archivo | Qué tiene |
+| Carpeta | Qué tiene |
 |---|---|
-| `Tools/Audio/compositor_v7.py` | el motor (acordes, temas, instrumentos, forma, mezcla) y las 4 de prueba que se aprobaron (Estómago, Pulmones, Médula, Arterias y venas) |
-| `Tools/Audio/obras_v7.py` | las otras 22: progresión y tema de cada una + un arreglista por género (acid, trance/psy, neuro/liquid, tribal/industrial) |
+| `Tools/Audio_banda_sonora` | todas las canciones menos cuatro, los remates y sus pruebas (`LEEME.md` adentro) |
+| `Tools/Audio_mundos_v2` | Estómago, Tráquea, Médula y Riñón |
+| `Tools/Audio` | la música anterior (v5 a v7), el mapa y el latido. **Cuidado:** `obras_v7.py --instalar` vuelve a poner las canciones viejas encima de las nuevas |
 
-| Comando (en `Tools/Audio`) | Qué hace |
-|---|---|
-| `python obras_v7.py --revisar` | revisa los temas contra los acordes (sin sintetizar) |
-| `python obras_v7.py --preview --nivel Nervioso_Ojo` | una canción a `Tools/Audio/preview/v7/` con su escucha (no toca el juego) |
-| `python obras_v7.py --instalar` | todas al juego (las 4 aprobadas se copian tal cual se escucharon); ~1 min por canción |
-
-- **Capas en v7:** Ambiente = la música de explorar (ostinato, percusión ligera y la textura del órgano) y se retira
-  al pelear; Armonía = acordes, coro y contramelodías; Melodía = el tema; Bajo; Percusión; Combate = el tema doblado,
-  stabs o metales, segunda 303 y las subidas y golpes entre secciones.
-- El `manifest.json` dice `"generator": 7` y sus secciones; con eso el juego usa las curvas de capas v7
-  (`AdaptiveMusic.LayerWeight`). El panel F8 muestra "(v7)" junto al nombre de la canción.
-- **Paciente 000 es una suite:** el motivo del Homúnculo (Re-Mib-Re-Do#, una célula que crece) muta fase a fase; una
-  orquesta (cuerdas, coro, metales, timbales) une las 5 canciones, y en la fase 4 el tema del mapa le gana en Re mayor.
-- Mismo BPM y misma tónica que antes: los remates (Victoria, Entrada, Elite, Minijefe_Victoria) siguen sirviendo.
+- **Capas:** Ambiente = lo que se oye al explorar (se retira al pelear); Armonía = acordes, coro y contramelodías;
+  Melodía = el tema; Bajo; Percusión; Combate = riffs, metales y las llegadas entre secciones.
+- El `manifest.json` dice `"generator": 7`; con eso el juego usa las curvas de capas v7 (`AdaptiveMusic.LayerWeight`).
+  El panel F8 muestra "(v7)" junto al nombre de la canción.
+- Cada canción lleva el BPM y la tónica que ya tenía su nivel.
 
 ### Probar la música (sin jugar todo el nivel)
 
