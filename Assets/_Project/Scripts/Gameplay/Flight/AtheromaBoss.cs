@@ -34,7 +34,11 @@ namespace HealingKnight.Gameplay.Flight
         [SerializeField] private float clotRegrow = 9f;
         [SerializeField] private float ruptureAt = 0.55f;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): grasa espesa y dura que late con la sangre.</summary>
+        private const string Bank = "Jefe_Ateroma";
+
         private EnemyHealth health;
+        private BossSfx sfx;
         private Collider2D solid;
         private ComponentPool<Projectile> pool;
         private Transform visual;
@@ -71,6 +75,7 @@ namespace HealingKnight.Gameplay.Flight
             poses = GetComponent<BossPoses>();
             if (poses != null && !poses.HasArt) poses = null;
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             solid = GetComponent<Collider2D>();
             visual = transform.Find("Dibujo");
             health.Died += OnDied;
@@ -102,6 +107,7 @@ namespace HealingKnight.Gameplay.Flight
                 if (route == null || route.View.xMax < transform.position.x + width * 0.5f) return;
                 started = true;
                 foamTimer = foamEvery * 0.6f;
+                sfx.Play("Entra");
                 GameplayEvents.RaiseBossStarted(bossName, health);
                 // (Corto: el aviso de "se rompió" llega a los pocos segundos y NODO los pone en fila.)
                 GameplayEvents.RaiseMessage("¡La PLACA DE ATEROMA! Casi tapa la arteria: rómpela (ANTIINFLAMATORIO) y esquiva su grasa.");
@@ -110,6 +116,7 @@ namespace HealingKnight.Gameplay.Flight
             // Late con el corazón (la sangre la golpea).
             if (visual != null) visual.localScale = Vector3.one * (1f + Heartbeat.SurgeNow * 0.025f);
 
+            sfx.Idle("Burbujea", 3f, 5.5f, 0.5f);
             foamTimer -= dt;
             if (foamTimer <= 0f)
             {
@@ -123,7 +130,7 @@ namespace HealingKnight.Gameplay.Flight
                 ruptured = true;
                 if (poses != null) poses.SetAngry(true);
                 GameplayEvents.RaiseMessage("¡Se ROMPIÓ y le salió un COÁGULO! Mientras esté, tus balas no le hacen nada: ¡ANTICOAGULANTE al coágulo!");
-                Sfx.EffectAt("Coagulo_Disuelve", Front, 0.6f);
+                sfx.Play("Rompe", Front);
                 GrowClot();
                 DialogueEvents.Raise(health, "coagulo");
             }
@@ -139,7 +146,11 @@ namespace HealingKnight.Gameplay.Flight
         {
             if (!started || health == null || !health.IsAlive) return;
             beats++;
-            if (beats % 2 != 0) return;   // cada dos latidos (rota dispara más gotas, no más seguido)
+            if (beats % 2 != 0)   // cada dos latidos (rota dispara más gotas, no más seguido)
+            {
+                sfx.Charge("CargaGrasa", Heartbeat.Current != null ? Heartbeat.Current.SecondsToNextBeat : 0.6f, 0.75f);   // la sangre la hincha
+                return;
+            }
             PlayerController player = PlayerController.Current;
             if (player == null || projectilePrefab == null) return;
             if (pool == null) pool = new ComponentPool<Projectile>(projectilePrefab, 6, 30);
@@ -165,10 +176,12 @@ namespace HealingKnight.Gameplay.Flight
                     sourceTeam = Team.Enemy,
                     targetTeam = Team.Player,
                     color = new Color(1f, 0.85f, 0.3f),
-                    groundMask = 0
+                    groundMask = 0,
+                    soundBank = Bank,
+                    impactSound = "Grasa_Cae"
                 }, finished => pool.Release(finished));
             }
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), from, CombatAudio.Enemies);
+            sfx.Play("Escupe", from, 0.85f, ruptured ? 1.08f : 1f);
         }
 
         /// <summary>Células espumosas: salen de la placa y te persiguen un rato.</summary>
@@ -177,6 +190,7 @@ namespace HealingKnight.Gameplay.Flight
             if (foamCellPrefab == null) return;
             FlightRoute route = FlightRoute.Current;
             if (route == null) return;
+            sfx.Play("Espumosas", Front, 0.8f);
             for (int i = 0; i < count; i++)
             {
                 // Salen de la cara de enfrente de la placa, una arriba de otra.
@@ -220,6 +234,7 @@ namespace HealingKnight.Gameplay.Flight
             go.AddComponent<ClotGate>().Configure(false, ClotSize, null);
             clot.Died += OnClotGone;
             health.Shelled = true;
+            sfx.Play("Coagulo", Front, 0.9f);
         }
 
         private void OnClotGone(EnemyHealth _)
@@ -228,6 +243,7 @@ namespace HealingKnight.Gameplay.Flight
             clotTimer = clotRegrow;
             if (ended) return;   // se deshizo junto con la placa
             if (health != null) health.Shelled = false;
+            sfx.Play("Queja");
             GameplayEvents.RaiseMessage("¡Coágulo fuera! Ahora sí: ¡dale a la placa!");
         }
 

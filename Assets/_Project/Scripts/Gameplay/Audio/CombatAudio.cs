@@ -22,6 +22,8 @@ namespace HealingKnight.Gameplay.Audio
         [Range(0f, 1f)] public float effectsVolume = 0.7f;
         [Tooltip("Disparos y muertes de los enemigos (son muchos: mejor más bajito).")]
         [Range(0f, 1f)] public float enemyVolume = 0.4f;
+        [Tooltip("Sonidos propios de jefes y minijefes (carpetas Audio/Resources/SFX/Jefe_...).")]
+        [Range(0f, 1f)] public float bossVolume = 0.7f;
         [Tooltip("Sonido de fondo de cada sistema (Ambiente_Digestivo, _Respiratorio, _Nervioso).")]
         [Range(0f, 1f)] public float ambienceVolume = 0.3f;
         [Tooltip("Música de cada nivel (Audio/Resources/Music).")]
@@ -47,6 +49,7 @@ namespace HealingKnight.Gameplay.Audio
 
         public static float Effects => Instance != null ? Instance.effectsVolume : 0.7f;
         public static float Enemies => Instance != null ? Instance.enemyVolume : 0.4f;
+        public static float Bosses => Instance != null ? Instance.bossVolume : 0.7f;
         /// <summary>Volumen de la música: el base (aquí) por el que eligió el jugador (AudioPrefs).</summary>
         public static float MusicLevel => (Instance != null ? Instance.musicVolume : 0.45f) * AudioPrefs.Music;
         /// <summary>Volumen del ambiente: el base (aquí) por el que eligió el jugador (AudioPrefs).</summary>

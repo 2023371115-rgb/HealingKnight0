@@ -28,10 +28,15 @@ namespace HealingKnight.Gameplay.Enemies
         [Tooltip("El antibiótico (no le hace daño y la hace crecer).")]
         [SerializeField] private MedicationData antibiotic;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): hongo esponjoso, hilos que crecen y truenan.</summary>
+        private const string Bank = "Jefe_Candida";
+        protected override string SoundBank => Bank;
+
         private enum Act { Idle, Hyphae, Spores, CeilingHyphae }
 
         private Act act = Act.Idle;
         private float actTime, nextAct = 2f, regrow;
+        private float growSound;   // con cápsulas de antibiótico muy seguidas, el sonido de crecer no se repite sin parar
         private int cycle;
         private float growth = 1f;
         private bool ripping, explainedAntibiotic, explainedSaliva;
@@ -96,6 +101,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (antibiotic == null || info.medication != antibiotic || stage != Stage.Fight) return;
             // El antibiótico no le hace nada... y mata a la flora buena: crece.
             growth = Mathf.Min(1.35f, growth + 0.04f);
+            if (Time.time >= growSound) { growSound = Time.time + 1.2f; sfx.Play("Crece", 0.7f, 1.25f - 0.3f * growth); }
             health.Heal(health.Data.maxHealth * 0.025f);
             for (int i = 0; i < flora.Count; i++)
             {
@@ -172,7 +178,7 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     regrow = phase == 2 ? 8f : 11f;
                     foreach (Vector2 spot in PatchSpots)
-                        if (!patches.Exists(p => p != null && (Vector2)p.localPosition == spot)) { GrowPatch(spot); break; }
+                        if (!patches.Exists(p => p != null && (Vector2)p.localPosition == spot)) { GrowPatch(spot); sfx.Play("Crece", 0.8f); break; }
                 }
             }
             for (int i = 0; i < patches.Count; i++)
@@ -186,6 +192,7 @@ namespace HealingKnight.Gameplay.Enemies
                     cycle++;
                     actTime = 0f;
                     act = phase == 2 && cycle % 3 == 0 ? Act.CeilingHyphae : cycle % 2 == 0 ? Act.Spores : Act.Hyphae;
+                    sfx.Charge(act == Act.Spores ? "CargaEsporas" : "CargaHifas", act == Act.Spores ? 0.5f : act == Act.Hyphae ? 0.6f : 0.4f, 0.85f);
                     break;
                 case Act.Hyphae:
                     if (actTime < 0.6f) return;
@@ -193,7 +200,7 @@ namespace HealingKnight.Gameplay.Enemies
                         float dir = Mathf.Sign(player.Position.x - transform.position.x);
                         Own(Hypha.Grow(new Vector2(transform.position.x + dir * 1.6f, floorY), dir, phase == 2 ? 11f : 8f, false, this).gameObject);
                         if (phase == 2) Own(Hypha.Grow(new Vector2(transform.position.x - dir * 1.6f, floorY), -dir, 6f, false, this).gameObject);
-                        Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.4f);
+                        sfx.Play("Hifa_Crece");
                     }
                     Done(2.4f);
                     break;
@@ -203,9 +210,9 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         float x = ClampArena(player.Position.x + Random.Range(-3.5f, 3.5f), 1.5f);
                         Vector2 from = (Vector2)transform.position + Vector2.up * 2.6f;
-                        Lob.Throw(from, new Vector2(x, floorY), 0.9f + i * 0.15f, 6f, Fungus, 0.45f, land => SporeLanded(land));
+                        Lob.Throw(from, new Vector2(x, floorY), 0.9f + i * 0.15f, 6f, Fungus, 0.45f, land => SporeLanded(land)).Sound(Bank, "Espora_Cae");
                     }
-                    Sfx.EffectAt("Virus_Poliovirus_Disparo", transform.position, 0.4f);
+                    sfx.Play("Esporas", 0.9f);
                     Done(2.2f);
                     break;
                 case Act.CeilingHyphae:
@@ -213,6 +220,7 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         float x = ClampArena(player.Position.x, 1.5f);
                         Own(Hypha.Grow(new Vector2(x, floorY + 9.6f), 0f, 7f, true, this).gameObject);
+                        sfx.Play("Hifa_Techo", new Vector2(x, floorY + 6f));
                     }
                     Done(2f);
                     break;
@@ -235,7 +243,7 @@ namespace HealingKnight.Gameplay.Enemies
             CodeSprites.Add(go.transform, CodeSprites.Circle, new Color(0.35f, 0.3f, 0.35f), 19, Vector2.zero, new Vector2(0.6f, 0.5f), "Borde");
             Breakable b = Breakable.Add(go, 6f, new Vector2(0.8f, 0.7f), Vector2.zero, true);
             b.SetFlash(r);
-            b.broken = br => Destroy(br.gameObject);
+            b.broken = br => { sfx.Play("Hifa_Rompe", br.transform.position, 0.6f, 1.3f); Destroy(br.gameObject); };
             go.AddComponent<SporeTimer>().Init(this, 4.5f);
             Own(go);
         }
@@ -245,6 +253,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (stage != Stage.Fight || !PlayerAlive) return;
             float dir = Mathf.Sign(player.Position.x - at.x);
             Own(Hypha.Grow(new Vector2(at.x, floorY), dir, 5f, false, this).gameObject);
+            sfx.Play("Hifa_Crece", at, 0.75f, 1.2f);
         }
 
         private void GrowPatch(Vector2 spot)
@@ -265,7 +274,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 patches.Remove(patch);
                 ParticleFX.Play(ParticleFX.Kind.Burst, patch.position, Fungus, 14);
-                Sfx.EffectAt("Placa_Rompe", patch.position, 0.8f);
+                sfx.Play("Parche_Arranca", patch.position);
                 if (stage == Stage.Fight)
                 {
                     ripping = true;
@@ -330,7 +339,7 @@ namespace HealingKnight.Gameplay.Enemies
                 }
                 Breakable b = Breakable.Add(go, 14f, new Vector2(0.6f, 0.6f), Vector2.zero, true);
                 b.SetFlash(h.main);
-                b.broken = br => Destroy(br.gameObject);
+                b.broken = br => { BossSfx.At(Bank, "Hifa_Rompe", br.transform.position, 0.8f); Destroy(br.gameObject); };
                 return h;
             }
 
@@ -364,7 +373,7 @@ namespace HealingKnight.Gameplay.Enemies
                 DamageInfo info = DamageInfo.Create(4f, DamageKind.Environment, Team.Enemy, tipPos);
                 info.blockable = false;
                 info.knockback = 0f;
-                p.Health.ApplyDamage(info);
+                if (p.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) BossSfx.At(Bank, "Hifa_Pica", p.Position, 0.7f);
             }
         }
     }

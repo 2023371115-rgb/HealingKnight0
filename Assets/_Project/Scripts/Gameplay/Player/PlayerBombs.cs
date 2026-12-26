@@ -152,6 +152,7 @@ namespace HealingKnight.Gameplay.Player
             MedicineBomb bomb = pool.Get();
             Vector2 origin = controller.Motor.Position + new Vector2(facing * 0.4f, 1.3f);
             Vector2 velocity = new Vector2(facing * c.bombThrowVelocity.x + controller.Motor.Velocity.x * 0.5f, c.bombThrowVelocity.y);
+            if (controller.Shooter != null) velocity += controller.Shooter.Carrier;   // surfeando no se queda atrás
             bomb.Launch(origin, velocity, c.bombDamage, c.bombBlastRadius, controller.Shooter != null ? controller.Shooter.Current : null,
                 groundMask, b => pool.Release(b));
 

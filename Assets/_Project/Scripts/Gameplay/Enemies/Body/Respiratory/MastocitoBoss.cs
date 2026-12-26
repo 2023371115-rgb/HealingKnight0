@@ -23,6 +23,10 @@ namespace HealingKnight.Gameplay.Enemies
     /// </summary>
     public class MastocitoBoss : ProfiledMiniBoss
     {
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): célula tuya, alérgica y exagerada (no es mala: se calma).</summary>
+        private const string Bank = "Jefe_Mastocito";
+        protected override string SoundBank => Bank;
+
         private enum Attack { Estornudo, Nube, Granulos, Polen }
 
         [Header("Irritación (independiente de la vida)")]
@@ -44,7 +48,7 @@ namespace HealingKnight.Gameplay.Enemies
         private readonly List<Transform> granules = new List<Transform>();
         private Attack current;
         private int attackStep;
-        private float attackTime, attackWindup, ambientTimer, swell;
+        private float attackTime, attackWindup, ambientTimer, swell, nextIrrita;
         private bool attacking, calmed;
         private Telegraph warning;
 
@@ -194,11 +198,11 @@ namespace HealingKnight.Gameplay.Enemies
             attackTime = 0f;
             float windup = AttackWindup(a == Attack.Estornudo ? "estornudo" : a == Attack.Nube ? "nube" : a == Attack.Granulos ? "granulos" : "polen", Tuning.windup);
             attackWindup = windup;
+            if (a != Attack.Polen) sfx.Charge(a == Attack.Estornudo ? "CargaEstornudo" : a == Attack.Nube ? "CargaNube" : "CargaGranulos", windup, 0.9f);
             switch (a)
             {
                 case Attack.Estornudo:
                     warning = Telegraph.Mark(transform, new Vector2(0f, 3.6f), windup, StatusColors.Warning, "!");
-                    Sfx.EffectAt("Tos_Inhala", transform.position, 0.6f);
                     break;
                 case Attack.Nube:
                     if (PlayerAlive) warning = Telegraph.Circle(player.Motor.Center, 1.6f, windup, StatusColors.Irritation);
@@ -242,7 +246,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             Vector2 c = (Vector2)transform.position + Vector2.up * 1.8f;
             float dir = PlayerAlive ? Mathf.Sign(player.Position.x - transform.position.x) : 1f;
-            Sfx.EffectAt("Tos_Fuerte", c, 0.8f);
+            sfx.Play("Estornuda", c);
             ScreenFeedback.Blast(0.35f);
             PushWave.Spawn(transform.position.x + dir * 1.8f, floorY, dir, 9f, 1.2f, AttackDamage("estornudo", 9f), new Color(1f, 0.8f, 0.9f), 0.25f, 9f);
             if (PlayerAlive && Mathf.Abs(player.Position.x - transform.position.x) < 9f)
@@ -250,7 +254,7 @@ namespace HealingKnight.Gameplay.Enemies
             for (int i = -1; i <= 1; i++)
             {
                 Vector2 v = new Vector2(dir * 8f, 3f + i * 2.2f);
-                Own(PathogenShot.Fire(c, v, AttackDamage("estornudo", 9f) * 0.6f, new Color(0.85f, 0.95f, 0.8f), 0.32f, 9f, 3f).gameObject);
+                Own(PathogenShot.Fire(c, v, AttackDamage("estornudo", 9f) * 0.6f, new Color(0.85f, 0.95f, 0.8f), 0.32f, 9f, 3f).Sound(Bank, "Gota_Cae").gameObject);
             }
         }
 
@@ -258,6 +262,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (!PlayerAlive) return;
             float life = profile != null ? Tuning.effectDuration : 4.5f;
+            sfx.Play("Nube", player.Position, 0.85f);
             for (int i = 0; i < count; i++)
             {
                 if (HazardCloud.Count("histamina", this) >= 4) break;
@@ -273,12 +278,12 @@ namespace HealingKnight.Gameplay.Enemies
         private void GranuleBurst(int count)
         {
             Vector2 c = (Vector2)transform.position + Vector2.up * 1.6f;
-            Sfx.EffectAt("Gas_Revienta", c, 0.7f);
+            sfx.Play("Granulos", c, 0.95f, count > 8 ? 1.08f : 1f);
             for (int i = 0; i < count; i++)
             {
                 float a = Mathf.Lerp(15f, 165f, count == 1 ? 0.5f : i / (float)(count - 1)) * Mathf.Deg2Rad;
                 Vector2 v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 7.5f;
-                Own(PathogenShot.Fire(c, v, AttackDamage("granulos", 7f), new Color(0.65f, 0.25f, 0.65f), 0.3f, 10f, 3.5f).gameObject);
+                Own(PathogenShot.Fire(c, v, AttackDamage("granulos", 7f), new Color(0.65f, 0.25f, 0.65f), 0.3f, 10f, 3.5f).Sound(Bank, "Granulo_Choca").gameObject);
             }
             // Onda de histamina: empuja (no daña).
             Own(RadialWave.Spawn(c, 8f, 7f, 0f, new Color(1f, 0.6f, 0.8f), 9f).gameObject);
@@ -299,6 +304,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             InteractionRule rule = EnemyInteractionSettings.Get(InteractionKind.MastocitoPolen);
             int cap = Mathf.Max(1, rule.maxEntities);
+            if (PollenAlive < cap) sfx.Play("Polen", 0.6f);
             Vector2 target = (Vector2)transform.position + Vector2.up * 1.6f;
             for (int i = 0; i < count && PollenAlive < cap; i++)
             {
@@ -317,6 +323,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (calmed || stage != Stage.Fight) return;
             meter.Add(pollenArrival * EnemyInteractionSettings.Get(InteractionKind.MastocitoPolen).strength);
+            sfx.Play("Comezon", 0.7f, 0.85f + 0.4f * meter.Normalized);   // más agudo entre más irritado
             ParticleFX.Play(ParticleFX.Kind.Sparkle, (Vector2)transform.position + Vector2.up * 1.6f, StatusColors.Irritation, 8);
         }
 
@@ -336,8 +343,10 @@ namespace HealingKnight.Gameplay.Enemies
             bool antihistamine = r != null && r.response == MedicationResponse.DisableEffects;
             if (antihistamine)
             {
+                bool calmedNow = !meter.Blocked;   // cada cápsula alarga el alivio, pero solo suena cuando empieza
                 meter.Block(r.duration > 0f ? r.duration : Tuning.effectDuration);
                 int cleared = HazardCloud.ClearTagged("histamina", transform.position, 0f);
+                if (calmedNow) sfx.Play("Alivio", 0.8f);
                 if (info.fromBomb) ClearPollen(true);
                 ParticleFX.Play(ParticleFX.Kind.Sparkle, (Vector2)transform.position + Vector2.up * 1.6f, StatusColors.Blocked, 14);
                 SayOnce("antihistaminico", "¡ANTIHISTAMÍNICO! Bloquea los receptores de la histamina: por un rato no salen descargas ni nubes, y se calma más rápido." +
@@ -345,6 +354,11 @@ namespace HealingKnight.Gameplay.Enemies
                 return;
             }
             meter.Add(info.fromBomb ? hitBomb : info.kind == DamageKind.Melee ? hitMelee : hitShot);
+            if (Time.time >= nextIrrita)   // con disparos seguidos no se queja en cada uno
+            {
+                nextIrrita = Time.time + 0.9f;
+                sfx.Play("Irrita", 0.6f, 0.85f + 0.4f * meter.Normalized);
+            }
             SayOnce("golpes", "¡No lo golpees a lo loco! Es TU célula: pegarle solo la IRRITA más. Quítale el polen y usa el antihistamínico.");
         }
 

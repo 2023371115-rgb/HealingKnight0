@@ -61,7 +61,7 @@ namespace HealingKnight.Gameplay.Final
             DamageInfo info = DamageInfo.Create(damage, kind, Team.Enemy, from);
             info.knockback = knockback;
             info.blockable = blockable && kind != DamageKind.Environment;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) Audio.BossSfx.At(HomunculusBoss.Bank, "Golpea", box.Center, 0.9f);
         }
 
         /// <summary>

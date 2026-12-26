@@ -20,6 +20,9 @@ namespace HealingKnight.Gameplay.Hazards
         private bool tinted;
         private Color tint;
 
+        /// <summary>Carpeta de sonidos del jefe que lo dejó (BossSfx): "Quema" cada vez que de verdad te quema.</summary>
+        public string SoundBank { get; set; }
+
         public static FirePatch Spawn(Vector2 floorPoint, float width, float duration, float damage)
         {
             var go = new GameObject("Llamas azules en el piso");
@@ -81,7 +84,8 @@ namespace HealingKnight.Gameplay.Hazards
             if (box == null || !box.IsAlive || !box.OverlapsRect(zone)) return;
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Environment, Team.Enemy, transform.position);
             info.knockback = 4f;
-            box.Damageable.ApplyDamage(info);
+            bool burned = box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged;
+            if (burned && SoundBank != null) Audio.BossSfx.At(SoundBank, "Quema", box.Center, 0.7f);
             tick = 0.5f;
         }
     }

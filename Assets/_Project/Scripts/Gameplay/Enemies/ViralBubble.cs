@@ -11,6 +11,7 @@ namespace HealingKnight.Gameplay.Enemies
     /// Burbuja viral del estallido del Rinovirus del Cornete. La reutiliza el jefe (pool): vuela recto, se anima,
     /// daña UNA vez a Knight (por su Hurtbox: respeta invulnerabilidad y escudo), revienta al tocarlo, al chocar con
     /// el piso, una plataforma o el techo, o al acabarse su vida. En fase 2 puede rebotar UNA vez en las paredes de la arena.
+    /// Suena a pelotita: el rebote sube de tono con la velocidad, y es distinto si truena contra algo, contra Knight o sola.
     /// Avanza con Time.deltaTime (respeta la pausa).
     /// </summary>
     public sealed class ViralBubble : MonoBehaviour
@@ -91,19 +92,25 @@ namespace HealingKnight.Gameplay.Enemies
                     bouncesLeft--;
                     velocity.x = -velocity.x;
                     p.x = Mathf.Clamp(p.x, minX + radius, maxX - radius);
+                    BossSfx.At(RinovirusCornete.Bank, "Esfera_Rebota", p, 0.6f, Mathf.Lerp(0.85f, 1.4f, velocity.magnitude / 9f));
                 }
                 else
                 {
                     transform.position = p;
-                    Pop();
+                    Pop("Esfera_Choca", 0.5f);
                     return;
                 }
             }
             transform.position = p;
 
-            if (life >= maxLife || p.y - radius < floorY || p.y > ceilingY || Physics2D.OverlapCircle(p, radius * 0.6f, groundMask) != null)
+            if (p.y - radius < floorY || p.y > ceilingY || Physics2D.OverlapCircle(p, radius * 0.6f, groundMask) != null)
             {
-                Pop();
+                Pop("Esfera_Choca", 0.5f);
+                return;
+            }
+            if (life >= maxLife)
+            {
+                Pop("Esfera_Truena", 0.35f);
                 return;
             }
 
@@ -112,11 +119,11 @@ namespace HealingKnight.Gameplay.Enemies
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Projectile, Team.Enemy, p);
             info.knockback = 3f;
             box.Damageable.ApplyDamage(info);   // un solo daño: la burbuja revienta enseguida
-            Pop();
+            Pop("Esfera_Golpea", 0.75f);
         }
 
-        /// <summary>Revienta con su animación (sin daño). silent = sin sonido (cuando revientan muchas a la vez).</summary>
-        public void Pop(bool silent = false)
+        /// <summary>Revienta con su animación (sin daño). Sin 'sound' no suena (cuando revientan muchas a la vez).</summary>
+        public void Pop(string sound = null, float volume = 1f)
         {
             if (!gameObject.activeSelf || popping) return;
             popping = true;
@@ -124,7 +131,7 @@ namespace HealingKnight.Gameplay.Enemies
             transform.localScale = Vector3.one * popScale;
             if (pop == null || pop.Length == 0) { gameObject.SetActive(false); return; }
             sr.sprite = pop[0];
-            if (!silent) Sfx.EffectAt("Gas_Revienta", transform.position, 0.25f);
+            if (sound != null) BossSfx.At(RinovirusCornete.Bank, sound, transform.position, volume, Random.Range(0.9f, 1.15f));
         }
 
         /// <summary>Desaparece sin animación (al reiniciar el encuentro).</summary>

@@ -90,7 +90,13 @@ namespace HealingKnight.Gameplay.Final
 
         private static readonly Color Mutant = new Color(0.72f, 0.3f, 1f);
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): carne que crece y una voz que cambia en cada fase.</summary>
+        public const string Bank = "Jefe_Homunculo";
+        /// <summary>Su voz por fase: balbuceo, mutante, varias a la vez y rota.</summary>
+        private static readonly string[] Murmur = { "VozA", "VozB", "VozC", "VozD" }, Roar = { "RugeA", "RugeB", "RugeC", "RugeD" };
+
         private EnemyHealth health;
+        private BossSfx sfx;
         private DialogueAnchor voiceAnchor;
         /// <summary>Su personaje en los guiones (Dialogos/Resources/Dialogos/homunculo.json).</summary>
         public const string Speaker = "homunculo";
@@ -135,6 +141,7 @@ namespace HealingKnight.Gameplay.Final
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             bodyBox = GetComponent<Hurtbox>();
             voiceAnchor = gameObject.AddComponent<DialogueAnchor>();   // sus globos salen arriba de la cabeza de cada fase
             health.DamageScale = ScaleDamage;
@@ -205,7 +212,7 @@ namespace HealingKnight.Gameplay.Final
             health.Invulnerable = true;
             float grow = fullIntro ? 2.4f : 1f;
             float k = 0f;
-            Sfx.Effect("Lombriz_Retumbo", 1f);
+            sfx.Charge("Crece", grow);
             while (k < 1f)
             {
                 k += Time.deltaTime / grow;
@@ -217,6 +224,7 @@ namespace HealingKnight.Gameplay.Final
                 yield return null;
             }
             visual.localScale = Vector3.one;
+            sfx.Play(Roar[phase - 1]);
             ParticleFX.Explosion((Vector2)transform.position + Vector2.up * 2.5f, FinalFX.Nucleus);
             ScreenFeedback.Blast(0.6f);
 
@@ -325,7 +333,7 @@ namespace HealingKnight.Gameplay.Final
             health.SetTint(new Color(0.55f, 0.45f, 0.65f), 0.5f);   // se apaga mientras manda la metástasis
             ParticleFX.Explosion(CorePosition, FinalFX.Nucleus);
             FinalFX.Shake(0.35f, 0.5f);
-            Sfx.Effect("Lombriz_Ruge", 0.9f);
+            sfx.Play("Metastasis");
             SpeedBanner.Show("¡METÁSTASIS!", new Color(1f, 0.5f, 0.85f), 2f);
             DialogueEvents.Raise(Speaker, "metastasis" + phase, transform);
             ThresholdReached?.Invoke(phase);
@@ -347,9 +355,9 @@ namespace HealingKnight.Gameplay.Final
             // La música de la fase siguiente entra con su subida mientras se transforma (cae en un compás).
             AdaptiveMusic.SetBossPhase(phase + 1);
             Vector4 f = changeFit != null && changeFit.Length >= phase ? changeFit[phase - 1] : new Vector4(1f, 1f, 0f, 0f);
-            Sfx.Effect("Lombriz_Ruge", 1f);
             FinalFX.Shake(0.3f, 1.2f);
             float duration = frames != null && frames.Length > 0 ? frames.Length / 5f : 1.2f;
+            sfx.Charge("Transforma", duration);
             if (frames != null && frames.Length > 0) { Play(frames, 5f, false); fit = f; fitting = true; }
             float k = 0f;
             while (k < duration)
@@ -364,6 +372,7 @@ namespace HealingKnight.Gameplay.Final
             health.SetHealth01(PhaseTop[phase - 1]);
             ApplyPhaseBody();
             PlayIdle();
+            sfx.Play(Roar[phase - 1]);
             ParticleFX.Explosion((Vector2)transform.position + Vector2.up * 2.5f, Mutant);
             ScreenFeedback.Blast(0.7f);
             // Cada fase nueva empieza con su conversación (pausa el juego; si ya la viste, solo su última frase).
@@ -410,8 +419,10 @@ namespace HealingKnight.Gameplay.Final
             coreFlash = Mathf.MoveTowards(coreFlash, 0f, dt * 3f);
 
             if (state == State.Fighting || state == State.OmegaReady) Move(dt);
+            if (state == State.OmegaReady) sfx.Idle("Agoniza", 1.3f, 2.2f, 0.8f);   // ya sabe lo que viene
             if (state == State.Fighting)
             {
+                sfx.Idle(Murmur[phase - 1], 5f, 9f, 0.55f);
                 TryContact();
                 if (phase <= 3 && health.Health01 <= PhaseFloor[phase - 1] + 0.0005f) StartMetastasis();
                 else PhaseUpdate(dt);
@@ -507,6 +518,7 @@ namespace HealingKnight.Gameplay.Final
         {
             if (fight != null) StopCoroutine(fight);
             fight = null;
+            sfx.CancelAll();
             StopAllCoroutines();
             if (health != null) health.SetTelegraph(false);
         }
@@ -535,8 +547,10 @@ namespace HealingKnight.Gameplay.Final
             }
         }
 
-        private IEnumerator Telegraph(float seconds)
+        /// <summary>Aviso de un ataque. 'charge' = su sonido de anticipación; 'more' = lo que falta después del aviso para que salga.</summary>
+        private IEnumerator Telegraph(float seconds, string charge, float more = 0f)
         {
+            sfx.Charge(charge, seconds + more, 0.9f);
             health.SetTelegraph(true);
             yield return new WaitForSeconds(seconds);
             health.SetTelegraph(false);
@@ -545,10 +559,9 @@ namespace HealingKnight.Gameplay.Final
         /// <summary>MITOSIS: se parte y suelta 3 clones que regresan a curarlo. Después su núcleo queda ABIERTO 3 s.</summary>
         private IEnumerator Mitosis(float cloneSpeed)
         {
-            yield return StartCoroutine(Telegraph(0.3f));
+            yield return StartCoroutine(Telegraph(0.3f, "CargaMitosis", 0.45f));
             Sprite[] frames = phase == 1 ? attack1 : null;
             if (frames != null && frames.Length > 0) Play(frames, 8f, false);
-            Sfx.Effect("Lombriz_Ruge", 0.6f);
             yield return new WaitForSeconds(0.45f);
             if (state != State.Fighting) yield break;
             if (!toldMitosis)
@@ -566,10 +579,11 @@ namespace HealingKnight.Gameplay.Final
                 SpawnClone(from, land, cloneSpeed);
                 ParticleFX.Play(ParticleFX.Kind.Burst, from, FinalFX.Flesh, 10);
             }
-            Sfx.Effect("Moco_Splat", 0.7f);
+            sfx.Play("Mitosis");
             yield return new WaitForSeconds(0.4f);
             PlayIdle();
             coreOpen = 3f;
+            sfx.Play("Nucleo_Abre", CorePosition, 0.8f);
             FloatingText.Spawn(CorePosition + Vector2.up * 0.9f, "¡NÚCLEO ABIERTO!", new Color(1f, 0.85f, 1f), 0.8f, 1.4f);
             if (!toldOpen)
             {
@@ -593,6 +607,7 @@ namespace HealingKnight.Gameplay.Final
             Vector2 at = clone.transform.position;
             Destroy(clone.gameObject);
             HealCapped(Max * CloneHeal);
+            sfx.Play("Absorbe", at, 0.9f);
             ParticleFX.Heal(at + Vector2.up * 0.5f);
             ParticleFX.Play(ParticleFX.Kind.Burst, at + Vector2.up * 0.5f, FinalFX.Flesh, 8);
             FloatingText.Spawn(at + Vector2.up * 1.6f, "+VIDA", new Color(0.6f, 1f, 0.6f), 0.6f);
@@ -608,7 +623,7 @@ namespace HealingKnight.Gameplay.Final
 
         private IEnumerator Tentacles(HomunculusTentacle.Kind kind, Sprite[] frames, int count)
         {
-            yield return StartCoroutine(Telegraph(0.25f));
+            yield return StartCoroutine(Telegraph(0.25f, "CargaTentaculo"));
             for (int i = 0; i < count && state == State.Fighting; i++)
             {
                 PlayerController p = FinalFX.AlivePlayer;
@@ -640,7 +655,7 @@ namespace HealingKnight.Gameplay.Final
         private IEnumerator SpitCells()
         {
             if (attack1 != null && attack1.Length > 0) Show(attack1[0]);
-            yield return StartCoroutine(Telegraph(0.35f));
+            yield return StartCoroutine(Telegraph(0.35f, "CargaEscupe"));
             PlayerController p = FinalFX.AlivePlayer;
             int dir = p != null && p.Position.x < transform.position.x ? -1 : 1;
             Vector2 from = (Vector2)transform.position + new Vector2(dir * 1.2f, 3.6f);
@@ -652,7 +667,7 @@ namespace HealingKnight.Gameplay.Final
                 CellSpit.Launch(from, v, 14f, 1, spitDamage, floorY, FinalFX.Flesh);
             }
             ParticleFX.Play(ParticleFX.Kind.Burst, from, FinalFX.Flesh, 14);
-            Sfx.EffectAt("Moco_Dispara", from, 0.8f);
+            sfx.Play("Escupe", from);
             yield return new WaitForSeconds(0.3f);
             PlayIdle();
         }
@@ -661,7 +676,7 @@ namespace HealingKnight.Gameplay.Final
         private IEnumerator Fireballs(int count)
         {
             if (attack2 != null && attack2.Length > 0) Play(attack2, 10f, true, 2);
-            yield return StartCoroutine(Telegraph(0.25f));
+            yield return StartCoroutine(Telegraph(0.25f, "CargaEscupe", 0.12f));
             for (int i = 0; i < count && state == State.Fighting; i++)
             {
                 yield return new WaitForSeconds(0.12f);
@@ -670,9 +685,9 @@ namespace HealingKnight.Gameplay.Final
                 Vector2 mouth = (Vector2)transform.position + new Vector2(0.3f, 3.6f);
                 float x = p.Position.x + p.Motor.Velocity.x * 0.35f + Random.Range(-1.3f, 1.3f);
                 x = Mathf.Clamp(x, arenaMin + 0.5f, arenaMax - 0.5f);
-                DragonFireball.Launch(mouth, new Vector2(x, floorY), Random.Range(0.9f, 1.15f), floorY, fireballDamage, false, Mutant);
+                DragonFireball.Launch(mouth, new Vector2(x, floorY), Random.Range(0.9f, 1.15f), floorY, fireballDamage, false, Bank, Mutant);
                 ParticleFX.Play(ParticleFX.Kind.Fire, mouth, Mutant, 6);
-                Sfx.EffectAt("Jefe_Disparo", mouth, 0.7f);
+                sfx.Play("EscupeFuego", mouth, 0.85f);
                 yield return new WaitForSeconds(0.28f);
             }
             PlayIdle();
@@ -687,9 +702,8 @@ namespace HealingKnight.Gameplay.Final
                 GameplayEvents.RaiseMessage("NODO: ¡Copió la TOS de la Reina! Las olas BAJAS (naranjas) se SALTAN; las ALTAS (rosas) se esquivan AGACHADO.");
             }
             if (attack3 != null && attack3.Length >= 6) { Show(attack3[0]); }
-            yield return StartCoroutine(Telegraph(0.25f));
+            yield return StartCoroutine(Telegraph(0.25f, "Inhala", 0.35f));
             if (attack3 != null && attack3.Length >= 6) Show(attack3[1]);
-            Sfx.Effect("Tos_Inhala", 0.8f);
             yield return new WaitForSeconds(0.35f);
             bool firstHigh = Random.value < 0.5f;
             for (int i = 0; i < 3 && state == State.Fighting; i++)
@@ -700,7 +714,7 @@ namespace HealingKnight.Gameplay.Final
                 Vector2 at = new Vector2(transform.position.x, floorY);
                 CoughWave.Spawn(at + Vector2.left * 1.8f, -1, high, speed, coughDamage);
                 CoughWave.Spawn(at + Vector2.right * 1.8f, 1, high, speed, coughDamage);
-                Sfx.Effect("Tos_Fuerte", 0.8f);
+                sfx.Play("Tos", 0.95f, high ? 1.12f : 0.9f);   // aguda = la ola va alta (agáchate); grave = va baja (salta)
                 FinalFX.Shake(0.12f, 0.15f);
                 yield return new WaitForSeconds(hard ? 0.5f : 0.6f);
             }
@@ -715,17 +729,17 @@ namespace HealingKnight.Gameplay.Final
             for (int n = 0; n < times && state == State.Fighting; n++)
             {
                 if (attack4 != null && attack4.Length >= 6) Show(attack4[0]);
-                yield return StartCoroutine(Telegraph(0.3f));
+                yield return StartCoroutine(Telegraph(0.3f, "CargaGolpe", 0.3f));
                 if (attack4 != null && attack4.Length >= 6) Show(attack4[1]);
                 yield return new WaitForSeconds(0.3f);
                 if (attack4 != null && attack4.Length >= 6) Play(attack4, 9f, false, 0, 2);
                 Vector2 at = new Vector2(transform.position.x, floorY);
-                GroundPulseWave.Spawn(at + Vector2.left * 2f, -1f, 8.5f, slamDamage, FinalFX.Nucleus);
-                GroundPulseWave.Spawn(at + Vector2.right * 2f, 1f, 8.5f, slamDamage, FinalFX.Nucleus);
+                GroundPulseWave.Spawn(at + Vector2.left * 2f, -1f, 8.5f, slamDamage, FinalFX.Nucleus, Bank);
+                GroundPulseWave.Spawn(at + Vector2.right * 2f, 1f, 8.5f, slamDamage, FinalFX.Nucleus, Bank);
                 ParticleFX.Explosion(at + Vector2.up * 0.4f, FinalFX.Nucleus);
                 ScreenFeedback.Blast(0.4f);
                 FinalFX.Shake(0.35f, 0.3f);
-                Sfx.Effect("Bomba_Explota", 0.7f);
+                sfx.Play("Azota", at);
                 yield return new WaitForSeconds(0.55f);
             }
             PlayIdle();
@@ -758,7 +772,7 @@ namespace HealingKnight.Gameplay.Final
 
         public void OnVesselCut()
         {
-            Sfx.Effect("Lombriz_Ruge", 0.4f);
+            sfx.Play("Queja", 0.9f);
             DialogueEvents.Raise(Speaker, "vaso_cortado", transform);
         }
 
@@ -924,7 +938,7 @@ namespace HealingKnight.Gameplay.Final
             RefreshName();
             string name = resisted.displayName.ToUpperInvariant();
             FloatingText.Spawn(CorePosition + Vector2.up * 1.4f, $"RESISTE: {name}", resisted.color, 0.9f, 1.8f);
-            Sfx.Effect("Rebote_Ineficaz", 0.8f);
+            sfx.Play("Resiste", CorePosition, 0.9f);
             if (!toldResist)
             {
                 toldResist = true;
@@ -967,8 +981,7 @@ namespace HealingKnight.Gameplay.Final
 
         private IEnumerator DeathFX()
         {
-            Sfx.Effect("Jefe_Muere", 1f);
-            Vector2 core = CorePosition;
+            Vector2 core = CorePosition;   // (su grito de muerte lo hace sonar EnemyHealth)
             for (int i = 0; i < 8; i++)
             {
                 ParticleFX.Play(ParticleFX.Kind.Explosion, core, FinalFX.Formula[i % 4], 12);
@@ -979,7 +992,7 @@ namespace HealingKnight.Gameplay.Final
             ParticleFX.Explosion(core, FinalFX.Nucleus);
             ScreenFeedback.Blast(1f);
             FinalFX.Shake(0.6f, 0.6f);
-            Sfx.Effect("Bomba_Explota", 1f);
+            sfx.Play("Estalla", core);
         }
 
         /// <summary>Quita todo lo suelto de los ataques (clones, tentáculos, células, olas, necrosis y pedazos).</summary>

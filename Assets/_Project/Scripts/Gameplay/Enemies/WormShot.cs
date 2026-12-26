@@ -108,7 +108,7 @@ namespace HealingKnight.Gameplay.Enemies
                 else tail = CodeSprites.Add(transform, CodeSprites.Capsule, new Color(0.95f, 0.6f, 0.6f, 1f), 19, Vector2.zero, new Vector2(0.5f, 1.4f), "Cola");
                 tail.enabled = false;
                 if (cracked) mound.enabled = false;   // con la grieta animada ya no hace falta el montículo
-                Audio.Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.6f);
+                Audio.BossSfx.At(LombrizBoss.Bank, "Cola_Asoma", transform.position, 0.8f);
             }
 
             private void Update()
@@ -137,7 +137,7 @@ namespace HealingKnight.Gameplay.Enemies
 
             private void Fire()
             {
-                Audio.Sfx.EffectAt("Lombriz_Sale", transform.position, 0.6f);
+                Audio.BossSfx.At(LombrizBoss.Bank, "Taladro", transform.position, 0.9f);
                 PlayerController player = PlayerController.Current;
                 Vector2 from = (Vector2)transform.position + Vector2.up * 0.9f;
                 Vector2 aim = player != null ? (player.Position + Vector2.up * 0.6f - from) : Vector2.up;
@@ -156,7 +156,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             PlayerController player = PlayerController.Current;
             if (player == null) return;
-            Audio.Sfx.EffectAt("Lombriz_Ruge", mouth, 0.5f);
+            Audio.BossSfx.At(LombrizBoss.Bank, "Escupe", mouth, 0.9f);
             const float flight = 0.85f, g = 16f;
             for (int i = 0; i < count; i++)
             {
@@ -200,7 +200,8 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 DamageInfo info = DamageInfo.Create(damage, DamageKind.Contact, Team.Enemy, p);
                 info.knockback = 5f;
-                box.Damageable.ApplyDamage(info);
+                if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged)
+                    Audio.BossSfx.At(LombrizBoss.Bank, acid ? "Quema" : "Taladro_Golpea", p, 0.8f);
                 Finish(p, landed: false);
                 return;
             }
@@ -216,7 +217,8 @@ namespace HealingKnight.Gameplay.Enemies
             // El ácido deja un charco que quema mientras estés encima.
             if (acid && landed)
             {
-                FirePatch.Spawn(at, 1.5f, 2.6f, damage * 0.35f, AcidColor);
+                FirePatch.Spawn(at, 1.5f, 2.6f, damage * 0.35f, AcidColor).SoundBank = LombrizBoss.Bank;
+                Audio.BossSfx.At(LombrizBoss.Bank, "Acido_Cae", at, 0.6f);
                 // Salpica al caer y queda el charco burbujeando (animados si hay cuadros; si no, el dibujo fijo).
                 WormArt.Play("Acido_Impacto", at, 1.6f, 0.35f, 45);
                 if (!WormArt.Play("Charco", at + Vector2.down * 0.05f, 1.7f, 2.6f, 44, loop: true, life: 2.6f, fps: 8f))

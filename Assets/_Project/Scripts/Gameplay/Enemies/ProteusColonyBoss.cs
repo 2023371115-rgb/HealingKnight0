@@ -32,7 +32,12 @@ namespace HealingKnight.Gameplay.Enemies
 
         private class Shard { public Transform t, shadow; public float x, y, wait; public bool alive; }
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): pared de baba con miles de bacterias y cristales.</summary>
+        private const string Bank = "Jefe_ProteusColonia";
+
         private EnemyHealth health;
+        private BossSfx sfx;
+        private bool shotWarned;
         private bool regenerating;
         private BossPoses poses;
         private Transform art;
@@ -50,6 +55,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             poses = GetComponent<BossPoses>();
             if (poses != null && !poses.HasArt) poses = null;
             health.Died += OnDied;
@@ -77,6 +83,7 @@ namespace HealingKnight.Gameplay.Enemies
             GameplayEvents.RaiseBossStarted(bossName, health);
             GameplayEvents.RaiseMessage("¡Una COLONIA DE PROTEUS! Es una BIOPELÍCULA: muchas bacterias pegadas en una baba que las protege. " +
                 "Si dejas de dispararle se REGENERA: no le des descanso. Antibiótico, a la CARA.");
+            sfx.Play("Entra");
         }
 
         /// <summary>La pared de baba con figuras (mientras no hay dibujo en Art/Jefes/ProteusColonia).</summary>
@@ -127,12 +134,18 @@ namespace HealingKnight.Gameplay.Enemies
             bool regen = t - lastHit > 2.5f && health.Health01 < 1f;
             if (regen && !regenerating) DialogueEvents.Raise(health, "regenera");
             regenerating = regen;
-            if (regen) health.Heal(regenPerSecond * dt);
+            if (regen)
+            {
+                health.Heal(regenPerSecond * dt);
+                sfx.Hold("Regenera", 0.45f, 0.9f + 0.3f * health.Health01);   // se oye que se está rehaciendo: ¡dispárale!
+            }
+            else sfx.Idle("Burbujea", 2.6f, 4.8f, 0.5f);
             lastHealth = health.Health01;
 
             if (!angry && health.Health01 < 0.5f)
             {
                 angry = true;
+                sfx.Play("Enfurece");
                 if (poses != null) poses.SetAngry(true);
                 Flight.SpeedBanner.Show("¡SE ENOJÓ!", new Color(0.8f, 0.6f, 1f), 1f);
                 GameplayEvents.RaiseMessage("¡La colonia suelta CRISTALES desde arriba! Fíjate en las sombras.");
@@ -145,7 +158,12 @@ namespace HealingKnight.Gameplay.Enemies
             if (player == null || !player.Health.IsAlive) return;
 
             shootTimer -= dt;
-            if (shootTimer <= 0f) { shootTimer = angry ? 1.8f : 2.6f; Shoot(player); }
+            if (!shotWarned && shootTimer <= 0.5f)
+            {
+                shotWarned = true;
+                sfx.Charge("CargaCristales", Mathf.Max(0.05f, shootTimer), 0.75f);
+            }
+            if (shootTimer <= 0f) { shootTimer = angry ? 1.8f : 2.6f; shotWarned = false; Shoot(player); }
 
             spawnTimer -= dt;
             if (spawnTimer <= 0f) { spawnTimer = angry ? 6f : 8f; SpawnMinion(); }
@@ -162,7 +180,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 DamageInfo info = DamageInfo.Create(10f, DamageKind.Contact, Team.Enemy, me + new Vector2(0f, c.y - me.y));
                 info.knockback = 9f;
-                player.Health.ApplyDamage(info);
+                if (player.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", player.Position);
                 contactCooldown = 1f;
             }
         }
@@ -193,10 +211,12 @@ namespace HealingKnight.Gameplay.Enemies
                     sourceTeam = Team.Enemy,
                     targetTeam = Team.Player,
                     color = new Color(0.95f, 0.97f, 1f),
-                    groundMask = 0
+                    groundMask = 0,
+                    soundBank = Bank,
+                    impactSound = "Cristal_Choca"
                 }, finished => pool.Release(finished));
             }
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), from, CombatAudio.Enemies);
+            sfx.Play("Cristales", from, 0.85f, angry ? 1.08f : 1f);
         }
 
         private void SpawnMinion()
@@ -206,7 +226,7 @@ namespace HealingKnight.Gameplay.Enemies
             Vector3 at = (Vector3)Face + new Vector3(-width * 0.5f - 0.8f, Random.Range(-1.5f, 1.5f), 0f);
             EnemyHealth e = Instantiate(proteusPrefab, at, Quaternion.identity);
             minions.Add(e);
-            Sfx.EffectAt("Coagulo_Disuelve", at, 0.4f);
+            sfx.Play("Suelta", at, 0.7f);
         }
 
         // ---- Cristales que caen desde arriba (con sombra de aviso) ----
@@ -231,6 +251,7 @@ namespace HealingKnight.Gameplay.Enemies
             foreach (Shard s in shards)
             {
                 if (!s.alive) continue;
+                if (s.wait > 0f && s.wait <= dt) sfx.Play("Cristal_Cae", new Vector2(s.x, floor + 5f), 0.7f);   // ya viene: silba hasta que llega al piso
                 if (s.wait > 0f) { s.wait -= dt; s.shadow.localScale = Vector3.one * (1f + Mathf.Sin(Time.time * 20f) * 0.1f); continue; }
                 s.y -= 9f * dt;   // en el agua cae despacio
                 s.t.position = new Vector3(s.x, s.y, 0f);
@@ -247,7 +268,7 @@ namespace HealingKnight.Gameplay.Enemies
                     s.alive = false;
                     s.t.gameObject.SetActive(false);
                     s.shadow.gameObject.SetActive(false);
-                    Sfx.EffectAt("Coagulo_Disuelve", new Vector2(s.x, floor), 0.35f);
+                    sfx.Play("Cristal_Rompe", new Vector2(s.x, floor), 0.75f);
                 }
             }
         }

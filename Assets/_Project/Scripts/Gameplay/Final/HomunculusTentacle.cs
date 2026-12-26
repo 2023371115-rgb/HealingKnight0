@@ -88,7 +88,7 @@ namespace HealingKnight.Gameplay.Final
                 Color skin = kind == Kind.Grab ? new Color(0.75f, 0.12f, 0.18f) : kind == Kind.Slam ? new Color(0.55f, 0.3f, 0.32f) : FinalFX.Flesh;
                 fallback = CodeSprites.Add(holder, CodeSprites.Circle, skin, 8, Vector2.zero, new Vector2(0.9f, 0.3f), "Tentaculo");
             }
-            Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.45f);
+            BossSfx.At(HomunculusBoss.Bank, "Tentaculo_Avisa", transform.position, 0.75f);
             timer = times[0];
         }
 
@@ -130,7 +130,7 @@ namespace HealingKnight.Gameplay.Final
             frame++;
             if (frame >= times.Length) { Destroy(gameObject); return; }
             timer = times[frame];
-            if (frame == 1) { Sfx.EffectAt("Lombriz_Sale", at, 0.6f); ParticleFX.Play(ParticleFX.Kind.Burst, at + Vector2.up * 0.3f, FinalFX.Flesh, 12); }
+            if (frame == 1) { BossSfx.At(HomunculusBoss.Bank, "Tentaculo_Sale", at, 0.9f, kind == Kind.Stab ? 1.12f : kind == Kind.Slam ? 0.88f : 1f); ParticleFX.Play(ParticleFX.Kind.Burst, at + Vector2.up * 0.3f, FinalFX.Flesh, 12); }
             if (kind == Kind.Slam && frame == 4 && !slammed)
             {
                 slammed = true;
@@ -138,7 +138,7 @@ namespace HealingKnight.Gameplay.Final
                 NecrosisPatch.Spawn(hit, 1.4f, 2.8f, 9f, 16f, 6f);
                 ParticleFX.Play(ParticleFX.Kind.Explosion, hit + Vector2.up * 0.3f, new Color(0.35f, 0.1f, 0.35f), 20);
                 FinalFX.Shake(0.25f, 0.2f);
-                Sfx.EffectAt("Bomba_Explota", hit, 0.5f);
+                BossSfx.At(HomunculusBoss.Bank, "Tentaculo_Azota", hit);
             }
         }
 
@@ -198,7 +198,7 @@ namespace HealingKnight.Gameplay.Final
             grabbing = true;
             grabLeft = 1.2f;
             tick = 0f;
-            Sfx.Effect("Lombriz_Ruge", 0.6f);
+            BossSfx.At(HomunculusBoss.Bank, "Tentaculo_Atrapa", transform.position);
             FloatingText.Spawn(transform.position + new Vector3(facing * 1.6f, 3.2f, 0f), "¡TE ATRAPÓ!", new Color(1f, 0.4f, 0.45f), 0.8f);
         }
 

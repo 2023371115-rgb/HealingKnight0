@@ -40,7 +40,8 @@ namespace HealingKnight.Gameplay.Enemies
             if (d.magnitude < 0.8f)
             {
                 target.ApplyDamage(DamageInfo.Create(damage, DamageKind.Projectile, Team.Player, p));
-                Sfx.EffectAt("Coagulo_Disuelve", p, 0.8f);
+                Sfx.EffectAt("Coagulo_Disuelve", p, 0.6f);
+                BossSfx.At(EpsteinBarrBoss.Bank, "Queja", p, 0.9f);
                 Destroy(gameObject);
                 return;
             }

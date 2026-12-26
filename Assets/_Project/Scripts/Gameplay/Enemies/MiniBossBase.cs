@@ -35,6 +35,13 @@ namespace HealingKnight.Gameplay.Enemies
 
         protected Stage stage = Stage.Waiting;
         protected EnemyHealth health;
+        /// <summary>
+        /// Sus sonidos propios. Todos traen en su carpeta: Entra, Enfurece (cambio de fase), Golpea (te pega) y Muere;
+        /// los de cada ataque los toca él mismo.
+        /// </summary>
+        protected BossSfx sfx;
+        /// <summary>Su carpeta en Audio/Resources/SFX.</summary>
+        protected abstract string SoundBank { get; }
         protected Hurtbox hurtbox;
         protected PlayerController player;
         protected Transform art;
@@ -73,6 +80,7 @@ namespace HealingKnight.Gameplay.Enemies
         protected virtual void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, SoundBank);
             hurtbox = GetComponent<Hurtbox>();
             home = transform.position;
             art = new GameObject("Dibujo").transform;
@@ -142,7 +150,7 @@ namespace HealingKnight.Gameplay.Enemies
                         if (!string.IsNullOrEmpty(banner))
                         {
                             SpeedBanner.Show(banner, new Color(1f, 0.55f, 0.35f), 1.1f);
-                            Sfx.Effect("Lombriz_Ruge", 0.6f);
+                            sfx.Play("Enfurece");
                         }
                         OnPhaseChanged(p);
                     }
@@ -172,7 +180,7 @@ namespace HealingKnight.Gameplay.Enemies
             GameplayEvents.RaiseBossStarted(BarName, health);
             if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
             SpeedBanner.Show("¡MINIJEFE!", new Color(1f, 0.75f, 0.3f), 1.3f);
-            Sfx.Effect("Lombriz_Ruge", 0.7f);
+            sfx.Play("Entra");
         }
 
         private void OnPlayerRespawned(Vector2 at)
@@ -181,6 +189,7 @@ namespace HealingKnight.Gameplay.Enemies
             WalkableArea.Unlock();
             GameplayEvents.RaiseBossEnded();
             ClearSpawned();
+            sfx.CancelAll();
             health.SetHealth01(1f);
             health.Invulnerable = true;
             phase = 1;
@@ -218,8 +227,8 @@ namespace HealingKnight.Gameplay.Enemies
             spawned.Clear();
         }
 
-        /// <summary>Daña al jugador si su hurtbox toca el círculo.</summary>
-        protected bool HurtPlayer(Vector2 center, float radius, float damage, float knockback, bool blockable = true)
+        /// <summary>Daña al jugador si su hurtbox toca el círculo ('sound' = cómo suena el golpe si de verdad le pega).</summary>
+        protected bool HurtPlayer(Vector2 center, float radius, float damage, float knockback, bool blockable = true, string sound = "Golpea")
         {
             if (!PlayerAlive) return false;
             Hurtbox box = player.GetComponent<Hurtbox>();
@@ -227,7 +236,7 @@ namespace HealingKnight.Gameplay.Enemies
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Contact, Team.Enemy, center);
             info.knockback = knockback;
             info.blockable = blockable;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play(sound, box.Center);
             return true;
         }
 
@@ -254,6 +263,15 @@ namespace HealingKnight.Gameplay.Enemies
             private Vector2 velocity;
             private float damage, gravity = 14f, radius, life = 4f;
             private System.Action<Vector2> landed;
+            private string soundBank, sound;
+
+            /// <summary>Cómo suena al caer o al pegarte (carpeta del jefe y evento).</summary>
+            public Lob Sound(string bank, string evento)
+            {
+                soundBank = bank;
+                sound = evento;
+                return this;
+            }
 
             public static Lob Throw(Vector2 from, Vector2 target, float time, float damage, Color color, float size, System.Action<Vector2> onLand)
             {
@@ -283,6 +301,7 @@ namespace HealingKnight.Gameplay.Enemies
                     RaycastHit2D hit = Physics2D.Linecast(from, to, 1 << 6);
                     if (hit.collider != null)
                     {
+                        if (sound != null) BossSfx.At(soundBank, sound, hit.point, 0.55f);
                         landed?.Invoke(hit.point);
                         Destroy(gameObject);
                         return;
@@ -296,6 +315,7 @@ namespace HealingKnight.Gameplay.Enemies
                 DamageInfo info = DamageInfo.Create(damage, DamageKind.Projectile, Team.Enemy, to);
                 info.knockback = 2.5f;
                 box.Damageable.ApplyDamage(info);
+                if (sound != null) BossSfx.At(soundBank, sound, to, 0.75f);
                 landed?.Invoke(new Vector2(to.x, to.y));
                 Destroy(gameObject);
             }

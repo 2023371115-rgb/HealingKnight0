@@ -46,7 +46,11 @@ namespace HealingKnight.Gameplay.Enemies
 
         private class Wave { public Transform root; public float x; public int dir; public bool hit, alive; }
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): piedra, esmalte y dientes que rechinan.</summary>
+        private const string Bank = "Jefe_Sarro";
+
         private EnemyHealth health;
+        private BossSfx sfx;
         private ComponentPool<Projectile> pool;
         private readonly List<FlossHook> plates = new List<FlossHook>();
         private readonly List<Wave> waves = new List<Wave>();
@@ -56,7 +60,11 @@ namespace HealingKnight.Gameplay.Enemies
         private bool explainedExposed, panicStomped;
         private float exposedFrom;
 
-        private void Awake() => health = GetComponent<EnemyHealth>();
+        private void Awake()
+        {
+            health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
+        }
         private void OnEnable() => health.Died += OnDied;
         private void OnDisable() => health.Died -= OnDied;
 
@@ -75,6 +83,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (!string.IsNullOrEmpty(introText)) GameplayEvents.RaiseMessage(introText);
             GrowPlates();
             timer = 1.5f;
+            sfx.Play("Entra");
         }
 
         private void GrowPlates()
@@ -110,8 +119,9 @@ namespace HealingKnight.Gameplay.Enemies
             // Arrancarla le duele aunque esté blindado.
             health.Invulnerable = false;
             health.ApplyDamage(DamageInfo.Create(ripDamage, DamageKind.Environment, Team.Player, hook.transform.position));
-            Sfx.EffectAt("Lombriz_Ruge", transform.position, 0.8f);
+            sfx.Play("Placa_Arranca", hook.transform.position);
             if (!health.IsAlive) return;
+            sfx.Play(plates.Count > 0 ? "Queja" : "Expuesto", 0.9f, 0.9f + 0.08f * (plateSpots.Length - plates.Count));   // cada placa le duele más
             if (plates.Count > 0) { health.Invulnerable = true; DialogueEvents.Raise(health, "placa"); return; }
             state = State.Exposed;
             DialogueEvents.Raise(health, "desnudo");
@@ -140,17 +150,18 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
                 case State.Walk:
                     if (alive && Mathf.Abs(player.Position.x - transform.position.x) > 2.2f) MoveX(facing * walkSpeed * dt);
+                    sfx.Idle("Rechina", 1.8f, 3.4f);
                     if (timer <= 0f)
                     {
-                        if (Random.value < 0.5f) { state = State.Stomp; timer = 0.9f; }
-                        else { state = State.Throw; timer = 0.7f; }
+                        if (Random.value < 0.5f) { state = State.Stomp; timer = 0.9f; sfx.Charge("CargaPisoton", timer, 0.9f); }
+                        else { state = State.Throw; timer = 0.7f; sfx.Charge("CargaLanza", timer, 0.85f); }
                     }
                     break;
                 case State.Stomp:
                     if (timer <= 0f)
                     {
                         SpawnWave(-1); SpawnWave(1);
-                        Sfx.EffectAt("Lombriz_Retumbo", transform.position, 1f);
+                        sfx.Play("Pisoton");
                         Camera cam = Camera.main;
                         if (cam != null && cam.TryGetComponent(out GameCamera gc)) gc.Shake(0.25f, 0.2f);
                         BeginWalk();
@@ -169,7 +180,7 @@ namespace HealingKnight.Gameplay.Enemies
                         {
                             panicStomped = true;
                             SpawnWave(-1); SpawnWave(1);
-                            Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.8f);
+                            sfx.Play("Pisoton", 0.8f, 1.18f);   // de pánico: más ligero y más agudo
                         }
                     }
                     // Si ya le quitaste bastante en esta vez, le vuelve a crecer el sarro antes.
@@ -177,6 +188,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f)
                     {
                         GrowPlates();
+                        sfx.Play("Crece");
                         GameplayEvents.RaiseMessage("¡Le volvió a crecer la placa! Arráncala otra vez.");
                         DialogueEvents.Raise(health, "recupera");
                         BeginWalk();
@@ -221,11 +233,12 @@ namespace HealingKnight.Gameplay.Enemies
             Vector2 dir = new Vector2(dist >= 0f ? 1f : -1f, 1.1f).normalized;
             float speed = Mathf.Clamp(Mathf.Sqrt(Mathf.Abs(dist) * 16f), 5f, 14f);
             Projectile p = pool.Get();
+            sfx.Play("Lanza", from, 0.9f);
             p.Launch(new ProjectileShot
             {
                 origin = from, direction = dir, speed = speed, range = 30f, damage = 10f, knockback = 4f, radius = 0.4f,
                 sourceTeam = Team.Enemy, targetTeam = Team.Player, color = new Color(0.85f, 0.75f, 0.45f),
-                groundMask = groundMask, gravity = 16f
+                groundMask = groundMask, gravity = 16f, soundBank = Bank, impactSound = "Pedazo_Choca"
             }, done => pool.Release(done));
         }
 
@@ -261,7 +274,7 @@ namespace HealingKnight.Gameplay.Enemies
                     w.hit = true;
                     DamageInfo info = DamageInfo.Create(12f, DamageKind.Contact, Team.Enemy, new Vector2(w.x, floorY));
                     info.knockback = 6f;
-                    player.Health.ApplyDamage(info);
+                    if (player.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", player.Position, 0.8f);
                 }
             }
         }
@@ -274,7 +287,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (box == null || !box.IsAlive || !box.OverlapsCircle(center, 1.7f)) return;
             DamageInfo info = DamageInfo.Create(14f, DamageKind.Contact, Team.Enemy, center);
             info.knockback = 7f;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center);
             contactCooldown = 1f;
         }
 

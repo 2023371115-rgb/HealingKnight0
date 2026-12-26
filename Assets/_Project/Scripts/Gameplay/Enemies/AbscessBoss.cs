@@ -40,7 +40,12 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private Projectile projectilePrefab;
         [SerializeField] private LayerMask groundMask = 1 << 6;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): una bolsa de pus a presión.</summary>
+        private const string Bank = "Jefe_Absceso";
+
         private EnemyHealth health;
+        private BossSfx sfx;
+        private bool spitWarned;
         private ComponentPool<Projectile> pool;
         private readonly List<EnemyHealth> minions = new List<EnemyHealth>();
         private float spitTimer = 2f, summonTimer = 1.5f, hurtTimer, attackTimer, reminder = 14f, contactCooldown, marked;
@@ -50,7 +55,11 @@ namespace HealingKnight.Gameplay.Enemies
         private SpriteRenderer shellGlow;
         private readonly HashSet<Projectile> pusShots = new HashSet<Projectile>(), caught = new HashSet<Projectile>();
 
-        private void Awake() => health = GetComponent<EnemyHealth>();
+        private void Awake()
+        {
+            health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
+        }
         private void OnEnable() { health.Died += OnDied; Projectile.AnyHit += OnAnyHit; }
         private void OnDisable() { health.Died -= OnDied; Projectile.AnyHit -= OnAnyHit; }
 
@@ -72,6 +81,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (projectilePrefab != null) pool = new ComponentPool<Projectile>(projectilePrefab, 8, 30);
             GameplayEvents.RaiseBossStarted(bossName, health);
             if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
+            sfx.Play("Entra");
         }
 
         /// <summary>Un anticuerpo lo alcanzó: le hace daño y lo MARCA (opsonización): unos segundos tus balas sí entran.</summary>
@@ -84,6 +94,7 @@ namespace HealingKnight.Gameplay.Enemies
             hurtTimer = 0.25f;
             reminder = 18f;
             if (dead) return;
+            if (marked <= 0f) sfx.Play("Marcado");   // ¡ahora sí le entran tus disparos!
             marked = markTime;
             health.SetTint(new Color(1f, 0.9f, 0.3f), 0.45f);
             DialogueEvents.Raise(health, "marcado");
@@ -109,13 +120,21 @@ namespace HealingKnight.Gameplay.Enemies
             if (contactCooldown > 0f) contactCooldown -= dt;
             PlayerController player = PlayerController.Current;
 
+            sfx.Idle("Late", 2.6f, 4.6f);
             spitTimer -= dt * rate;
+            if (!spitWarned && spitTimer <= 0.6f * rate && player != null && player.Health.IsAlive)
+            {
+                spitWarned = true;
+                sfx.Charge("CargaEscupe", Mathf.Max(0.05f, spitTimer / rate), 0.85f);
+            }
             if (spitTimer <= 0f && player != null && player.Health.IsAlive)
             {
+                spitWarned = false;
                 spitTimer = 2.8f;
                 attackTimer = 0.5f;
                 volley++;
                 GerminalCenter target = volley % 2 == 0 ? NearestCenter() : null;
+                sfx.Play(target != null ? "EscupeGrande" : "Escupe");
                 if (target != null) SpitAt(target);
                 else for (int i = -1; i <= 1; i++) Spit(player, i);
             }
@@ -164,7 +183,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 origin = from, direction = dir, speed = speed, range = 30f, damage = 8f, knockback = 3f, radius = 0.35f,
                 sourceTeam = Team.Enemy, targetTeam = Team.Player, color = new Color(1f, 0.95f, 0.75f),
-                groundMask = groundMask, gravity = 16f
+                groundMask = groundMask, gravity = 16f, soundBank = Bank, impactSound = "Gota_Cae"
             }, done => pool.Release(done));
         }
 
@@ -174,6 +193,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (!encapsulated && nextShell > 0f && health.Health01 <= nextShell + 0.001f)
             {
                 encapsulated = true;
+                sfx.Play("Encapsula");
                 shellTimer = 14f;
                 marked = 0f;
                 health.Shelled = true;
@@ -198,7 +218,7 @@ namespace HealingKnight.Gameplay.Enemies
             health.HealthFloor01 = Mathf.Max(0f, nextShell);
             health.SetTint(Color.white, 0f);
             summonTimer = 9f;
-            Sfx.EffectAt("Gas_Revienta", transform.position, 0.9f);
+            sfx.Play("SeAbre");
             GameplayEvents.RaiseMessage("¡La cápsula se abrió! Que lo marquen los anticuerpos y dispárale.");
         }
 
@@ -228,7 +248,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 origin = from, direction = v.normalized, speed = v.magnitude, range = 40f, damage = 10f, knockback = 4f, radius = 0.55f,
                 sourceTeam = Team.Enemy, targetTeam = Team.Player, color = new Color(0.95f, 0.9f, 0.55f),
-                groundMask = groundMask, gravity = g
+                groundMask = groundMask, gravity = g, soundBank = Bank, impactSound = "Gota_Cae"
             }, done =>
             {
                 bool blocked = caught.Remove(done);
@@ -250,7 +270,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Summon(int count)
         {
             if (minionPrefab == null) return;
-            Sfx.EffectAt("Colmena_Enjambre", transform.position, 0.8f);
+            sfx.Play("Llama", 0.8f);
             for (int i = 0; i < count; i++)
             {
                 float side = i % 2 == 0 ? -1f : 1f;
@@ -274,7 +294,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (box == null || !box.IsAlive || !box.OverlapsCircle(center, 1.9f)) return;
             DamageInfo info = DamageInfo.Create(12f, DamageKind.Contact, Team.Enemy, center);
             info.knockback = 8f;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center);
             contactCooldown = 1f;
         }
 

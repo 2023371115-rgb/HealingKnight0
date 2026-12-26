@@ -58,6 +58,12 @@ namespace HealingKnight.Gameplay.Player
         public float SpreadDegrees { get; set; } = 16f;
         /// <summary>No dispara ni da cuchillazos (mientras se usa la FÓRMULA OMEGA el botón de disparo es el rayo).</summary>
         public bool Suppressed { get; set; }
+        /// <summary>
+        /// Velocidad de lo que te lleva (la tabla del surf: AxonSurf). Las cápsulas la heredan, como en la vida real: así
+        /// llegan igual de rápido y de lejos que si estuvieras parado. Sin esto se quedaban atrás y no alcanzaban a un
+        /// enemigo que avanza contigo (el Poliovirus). Cero = parado (lo normal).
+        /// </summary>
+        public Vector2 Carrier { get; set; }
         public int SelectedIndex => selectedIndex;
 
         private void Awake()
@@ -273,14 +279,25 @@ namespace HealingKnight.Gameplay.Player
         {
             PlayerConfig c = controller.Config;
             MedicationData m = Current;
+            float speed = c.capsuleSpeed * Positive(m.speedMultiplier);
+            float range = c.capsuleRange * RangeMultiplier * Positive(m.rangeMultiplier);
+            if (Carrier != Vector2.zero)
+            {
+                // El alcance se mide desde la tabla: el recorrido en el mundo crece (o se acorta) en la misma proporción.
+                Vector2 real = dir * speed + Carrier;
+                float realSpeed = Mathf.Max(0.5f, real.magnitude);
+                range *= realSpeed / Mathf.Max(0.01f, speed);
+                dir = real / realSpeed;
+                speed = realSpeed;
+            }
             Projectile capsule = pool.Get();
             // Cada medicamento tiene su estilo (MedicationData, "Cómo dispara"): velocidad, alcance, tamaño, perfora...
             capsule.Launch(new ProjectileShot
             {
                 origin = origin,
                 direction = dir,
-                speed = c.capsuleSpeed * Positive(m.speedMultiplier),
-                range = c.capsuleRange * RangeMultiplier * Positive(m.rangeMultiplier),
+                speed = speed,
+                range = range,
                 damage = c.capsuleDamage * damageScale * Positive(m.damageMultiplier),
                 knockback = c.capsuleKnockback * Positive(m.knockbackMultiplier),
                 radius = 0.18f * Positive(m.radiusMultiplier),

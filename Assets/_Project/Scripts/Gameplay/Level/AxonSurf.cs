@@ -44,12 +44,14 @@ namespace HealingKnight.Gameplay.Level
     /// <summary>
     /// SURF DEL IMPULSO NERVIOSO (Médula). Súbete al impulso (un rayo que corre por el axón) y te lleva sobre un hueco
     /// largo. Vas "pegado" a la tabla: saltas y caes en ella.
-    ///  - Hasta 3 FIBRAS paralelas (carriles): ↑ / ↓ te cambia de fibra con un brinquito (no te puedes caer).
+    ///  - Hasta 4 FIBRAS paralelas (carriles): ↑ / ↓ te cambia de fibra con un brinquito (no te puedes caer). La carrera
+    ///    contra el Poliovirus tiene las cuatro (SurfTrack); la sala de la Médula de la pelea final, tres.
     ///  - → ACELERA, ← FRENA (sirve para cruzar las DESCARGAS cuando están apagadas).
     ///  - LESIONES (placas sin mielina, como en la esclerosis múltiple): sáltalas.
     ///  - BLOQUEOS DE CONDUCCIÓN (la fibra está cortada): no se saltan; cámbiate de fibra.
     ///  - GÉRMENES flotando: dispárales, sáltalos o cámbiate de fibra.
-    ///  - DESCARGAS: columnas de rayo en una o varias fibras que se prenden y apagan (con aviso). No se saltan.
+    ///  - DESCARGAS: columnas de rayo en una o varias fibras que se prenden y apagan (con aviso). No se saltan. Una línea
+    ///    tenue marca siempre dónde caen; al cargarse parpadea. En la carrera nunca tapan todas las fibras a la vez.
     ///  - NEUROTRANSMISORES: recógelos (puntos; cada 5 te curan un poco). Seguidos hacen COMBO (x2, x3...).
     ///  - Vaina de MIELINA: te protege del siguiente golpe (la mielina aísla el axón).
     ///  - Al final, la SINAPSIS te lanza a tierra firme.
@@ -63,8 +65,8 @@ namespace HealingKnight.Gameplay.Level
         [SerializeField] private float cruise = 6f;
         [SerializeField] private float boardWidth = 3.2f;
         [SerializeField] private float damage = 10f;
-        [Tooltip("Fibras (carriles) paralelas: 1 = un solo axón; 3 = te cambias de fibra con ↑ / ↓.")]
-        [SerializeField, Range(1, 3)] private int lanes = 1;
+        [Tooltip("Fibras (carriles) paralelas: 1 = un solo axón; 3 o 4 = te cambias de fibra con ↑ / ↓.")]
+        [SerializeField, Range(1, 4)] private int lanes = 1;
         [Tooltip("Distancia entre una fibra y la de arriba (unidades).")]
         [SerializeField] private float laneGap = 2.3f;
         [SerializeField] private List<SurfObstacle> obstacles = new List<SurfObstacle>();
@@ -81,6 +83,8 @@ namespace HealingKnight.Gameplay.Level
         [SerializeField] private List<Vector2> crossings = new List<Vector2>();
         [Tooltip("Puntos de regreso a media carrera: si te caes o mueres, vuelves a la tabla aquí y no al inicio.")]
         [SerializeField] private List<float> resumes = new List<float>();
+        [Tooltip("Distribución con la que se armó la carrera (SurfTrack.Layout). Las escenas viejas (0) se rearman solas al abrir.")]
+        [SerializeField, HideInInspector] private int layout;
 
         /// <summary>El surf que vas montando ahora (null si ninguno).</summary>
         public static AxonSurf Active { get; private set; }
@@ -98,6 +102,8 @@ namespace HealingKnight.Gameplay.Level
         public int PlayerLane => lane;
         public float StartX => startX;
         public float EndX => endX;
+        /// <summary>Velocidad de crucero (0.6 a 1.3 veces con ← y →).</summary>
+        public float Cruise => cruise;
         /// <summary>Altura de la tabla de esa fibra en esa X (cuenta los cruces de la decusación).</summary>
         public float LaneY(int index, float x) => LaneTopAt(index, x);
 
@@ -109,6 +115,8 @@ namespace HealingKnight.Gameplay.Level
         private const float LaunchDuration = 0.55f;
         private const float Accel = 7f;                          // acelera / frena (antes 14 y con acelerones: costaba controlarlo)
         private const float SwitchTime = 0.2f, SwitchArc = 0.35f; // el brinquito de cambiar de fibra
+        // Descargas: avisan 0.8 s (antes 0.45), los primeros 0.1 s no pegan y la columna daña lo que se ve de ella.
+        private const float DischargeWarning = 0.8f, DischargeGrace = 0.1f, DischargeHalfWidth = 0.5f;
         private bool attached, said, shielded, ownsCamera, switching, laneArmed;
         private int collected, total, combo, bestCombo;
         private float comboTimer, airTime;
@@ -133,10 +141,12 @@ namespace HealingKnight.Gameplay.Level
             public LightningBolt bolt;
             public SpriteRenderer warn;
             public bool hit, popped;
-            public bool On;
+            public bool On, charging;
+            public float onSince;       // descarga: cuándo se prendió
             public bool runtime;        // lo puso el jefe durante la carrera (se borra al reiniciar)
             public float activeAt;      // fibra muerta: desde cuándo "mata" (antes avisa)
-            public SpriteRenderer body; // fibra muerta: el tramo oscuro
+            public SpriteRenderer body; // fibra muerta: el tramo oscuro. Descarga: la línea tenue que marca dónde cae
+            public Transform emitter, receiver;
         }
 
         private class PickupView
@@ -184,11 +194,111 @@ namespace HealingKnight.Gameplay.Level
             startX = fromX; endX = toX; boardY = topY; floorY = floor; cruise = cruiseSpeed; introMessage = message;
         }
 
-        /// <summary>Cuántas fibras paralelas (1 a 3) y qué tan separadas.</summary>
+        /// <summary>Cuántas fibras paralelas (1 a 4) y qué tan separadas.</summary>
         public void ConfigureLanes(int count, float gap = 2.3f)
         {
-            lanes = Mathf.Clamp(count, 1, 3);
+            lanes = Mathf.Clamp(count, 1, 4);
             laneGap = gap;
+        }
+
+        // ---------- La carrera contra el Poliovirus (la arma SurfTrack) ----------
+
+        /// <summary>Cuatro líneas y más arriba. 'rise' = altura de la de abajo sobre el piso.</summary>
+        internal void UseRaceLayout(int count, float gap, float rise, int layoutVersion)
+        {
+            ConfigureLanes(count, gap);
+            boardY = floorY + rise;
+            layout = layoutVersion;
+        }
+
+        /// <summary>Quita obstáculos, premios y puntos de regreso (para volver a armar la carrera).</summary>
+        internal void ClearTrack()
+        {
+            obstacles.Clear();
+            items.Clear();
+            pickups.Clear();
+            resumes.Clear();
+        }
+
+        /// <summary>Hasta dónde iba el armado (para deshacer un patrón que no dejaba por dónde pasar).</summary>
+        internal struct TrackMark { public int obstacles, items; }
+
+        internal TrackMark Mark() => new TrackMark { obstacles = obstacles.Count, items = items.Count };
+
+        internal void Rewind(TrackMark mark)
+        {
+            obstacles.RemoveRange(mark.obstacles, obstacles.Count - mark.obstacles);
+            items.RemoveRange(mark.items, items.Count - mark.items);
+        }
+
+        /// <summary>¿Esa X está en un cruce de la decusación o a menos de 'margin' de uno?</summary>
+        internal bool NearCrossing(float x, float margin)
+        {
+            foreach (Vector2 c in crossings) if (x > c.x - margin && x < c.y + margin) return true;
+            return false;
+        }
+
+        /// <summary>El obstáculo visto como regla (qué tapa y cuándo), con el ancho del caballero ya sumado.</summary>
+        internal static SurfHazard HazardOf(SurfObstacle o, float activeAt = 0f)
+        {
+            var h = new SurfHazard { laneLow = o.lane, laneHigh = Mathf.Max(o.lane, o.laneTo), activeAt = activeAt };
+            float half = 0.8f;
+            switch (o.kind)
+            {
+                case SurfObstacle.Kind.Lesion: h.needsJump = true; break;
+                case SurfObstacle.Kind.Germ: h.needsJump = true; half = 0.9f; break;   // también se le puede disparar
+                case SurfObstacle.Kind.Block: half = 1f; break;
+                case SurfObstacle.Kind.Discharge:
+                    half = DischargeHalfWidth + 0.1f;
+                    h.period = Mathf.Max(0.5f, o.period);
+                    h.onTime = o.onTime;
+                    h.phase = o.phase;
+                    break;
+                case SurfObstacle.Kind.Dead:
+                    h.from = o.x;
+                    h.to = o.x + o.length;
+                    return h;
+            }
+            h.from = o.x - half;
+            h.to = o.x + half;
+            return h;
+        }
+
+        internal List<SurfHazard> HazardsBetween(float fromX, float toX)
+        {
+            var list = new List<SurfHazard>();
+            foreach (SurfObstacle o in obstacles)
+            {
+                SurfHazard h = HazardOf(o);
+                if (h.to >= fromX && h.from <= toX) list.Add(h);
+            }
+            return list;
+        }
+
+        private readonly List<SurfHazard> ahead = new List<SurfHazard>();
+
+        /// <summary>
+        /// ¿Queda por dónde pasar si además ponen 'extra'? Lo pregunta el jefe antes de cada ataque: mira lo que viene en
+        /// los próximos 'seconds' segundos (descargas con su ritmo de verdad, fibras muertas, bloqueos...) desde donde
+        /// vas ahora. canSwitch / canJump = false si esa acción está paralizada.
+        /// </summary>
+        public bool RouteOpen(IList<SurfHazard> extra, bool canSwitch = true, bool canJump = true, float seconds = 3f)
+        {
+            if (lanes <= 1) return false;
+            float x = boardX + offset, reach = cruise * 1.25f * seconds + 4f;
+            ahead.Clear();
+            foreach (ObstacleView v in views)
+            {
+                if (v.hit || v.popped) continue;
+                SurfHazard h = HazardOf(v.data, v.activeAt);
+                if (h.to >= x - 1f && h.from <= x + reach) ahead.Add(h);
+            }
+            if (extra != null) for (int i = 0; i < extra.Count; i++) ahead.Add(extra[i]);
+            // A la velocidad que llevas (también con el acelerón de un nodo de Ranvier) y a la de crucero: que baste con
+            // cambiar de fibra o saltar, sin tener que frenar.
+            float now = Mathf.Max(speed, cruise * 0.6f);
+            return SurfRouteRules.Exists(ahead, lanes, lane, x, now, Time.time, Mathf.Min(seconds, reach / now), canSwitch, canJump, 0.3f) &&
+                   SurfRouteRules.Exists(ahead, lanes, lane, x, cruise, Time.time, seconds, canSwitch, canJump, 0.3f);
         }
 
         public void SetArt(Sprite board, Sprite[] frames, Sprite germ)
@@ -273,6 +383,12 @@ namespace HealingKnight.Gameplay.Level
 
         private void Start()
         {
+            // Escena armada con la distribución anterior (tres fibras, más abajo): se rearma igual que una nueva.
+            if (tramo > 0 && layout < SurfTrack.Layout)
+            {
+                SurfTrack.Build(this, tramo);
+                if (!string.IsNullOrEmpty(introMessage)) introMessage = introMessage.Replace("vete a la tercera", "vete a una libre");
+            }
             // Escenas viejas: sus neurotransmisores eran (x, altura) en la única fibra.
             foreach (Vector2 p in pickups) AddItem(SurfPickup.Kind.Neurotransmitter, p.x, p.y, 0);
             pickups.Clear();
@@ -460,8 +576,11 @@ namespace HealingKnight.Gameplay.Level
                     v.root.position = new Vector3(o.x, top, 0f);
                     v.warn = CodeSprites.Add(v.root, CodeSprites.Glow, new Color(1f, 0.95f, 0.4f, 0f), 4, new Vector2(0f, (emitter - 0.55f) * 0.5f),
                         new Vector2(1.6f, emitter + 1.2f), "Aviso");
-                    CodeSprites.Add(v.root, CodeSprites.Circle, new Color(0.9f, 0.85f, 0.3f, 0.9f), 5, new Vector2(0f, emitter), new Vector2(0.9f, 0.5f), "Emisor");
-                    CodeSprites.Add(v.root, CodeSprites.Circle, new Color(0.9f, 0.85f, 0.3f, 0.9f), 5, new Vector2(0f, -0.55f), new Vector2(0.9f, 0.4f), "Receptor");
+                    // La línea por donde cae: siempre se ve un poco, para saber qué fibras tapa aunque esté apagada.
+                    v.body = CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.5f, 0.9f, 1f, 0.12f), 4, new Vector2(0f, (emitter - 0.55f) * 0.5f),
+                        new Vector2(0.14f, emitter + 0.5f), "Guia");
+                    v.emitter = CodeSprites.Add(v.root, CodeSprites.Circle, new Color(0.9f, 0.85f, 0.3f, 0.9f), 5, new Vector2(0f, emitter), new Vector2(0.9f, 0.5f), "Emisor").transform;
+                    v.receiver = CodeSprites.Add(v.root, CodeSprites.Circle, new Color(0.9f, 0.85f, 0.3f, 0.9f), 5, new Vector2(0f, -0.55f), new Vector2(0.9f, 0.4f), "Receptor").transform;
                     v.bolt = LightningBolt.Create(transform, new Color(1f, 0.92f, 0.45f, 0.6f), 9, 8, 2, 0.45f, 0.75f, 0.11f);
                     v.bolt.SetEnds(new Vector2(o.x, top + emitter - 0.1f), new Vector2(o.x, top - 0.5f));
                     v.bolt.Show(false);
@@ -660,6 +779,7 @@ namespace HealingKnight.Gameplay.Level
                     body.position = new Vector2(boardX + offset, y);
                     body.linearVelocity = new Vector2(0f, vy);
                     player.Motor.SetFacing(1);
+                    if (player.Shooter != null) player.Shooter.Carrier = new Vector2(BoardSpeed, 0f);
                     if (state == State.Riding)
                     {
                         CheckLanding(player, dt);
@@ -768,15 +888,23 @@ namespace HealingKnight.Gameplay.Level
             if (attached == on) return;
             attached = on;
             PlayerController p = PlayerController.Current;
-            if (p != null) p.Surfing = on;
+            if (p == null) return;
+            p.Surfing = on;
+            if (!on && p.Shooter != null) p.Shooter.Carrier = Vector2.zero;
         }
 
-        /// <summary>La cámara ve más adelante y, con varias fibras, se queda a una altura donde se ven las tres.</summary>
+        /// <summary>
+        /// La cámara ve más adelante y, con varias fibras, se queda a una altura donde se ven todas. En la carrera se
+        /// aleja un poco: las cuatro líneas quedan repartidas en la pantalla y la de abajo ya no va pegada a la orilla.
+        /// </summary>
         private void TakeCamera()
         {
             ownsCamera = true;
+            bool race = tramo > 0;
             GameCamera.ExtraLookAhead = 3f;
-            GameCamera.HoldY = lanes > 1 ? LaneTop(0) + (lanes - 1) * laneGap * 0.5f + 1.5f : (float?)null;
+            GameCamera.HoldY = lanes <= 1 ? (float?)null
+                : race ? LaneTop(0) + SurfTrack.ViewCenter : LaneTop(0) + (lanes - 1) * laneGap * 0.5f + 1.5f;
+            GameCamera.HoldSize = race ? SurfTrack.ViewSize : (float?)null;
         }
 
         private void ReleaseCamera()
@@ -785,6 +913,7 @@ namespace HealingKnight.Gameplay.Level
             ownsCamera = false;
             GameCamera.ExtraLookAhead = 0f;
             GameCamera.HoldY = null;
+            GameCamera.HoldSize = null;
         }
 
         private void OnDisable()
@@ -929,18 +1058,27 @@ namespace HealingKnight.Gameplay.Level
                         float c = Mathf.Repeat(t + v.data.phase, period);
                         bool on = c < v.data.onTime;
                         float untilOn = period - c;
+                        bool charging = !on && untilOn < DischargeWarning;
+                        // Solo suenan las que tienes enfrente (o apenas pasaste): si no, sería un chisporroteo continuo.
+                        bool near = state == State.Riding && v.data.x > boardX - 2f && v.data.x < boardX + 13f;
                         if (on != v.On)
                         {
                             v.On = on;
+                            v.onSince = t;
                             v.bolt.Show(on);
-                            if (on && Mathf.Abs(boardX - v.data.x) < 14f) Sfx.EffectAt("Rayo_Cae", new Vector2(v.data.x, LaneTop(v.data.lane) + 2f), 0.35f);
+                            if (on && near) Sfx.EffectAt("Rayo_Cae", new Vector2(v.data.x, LaneTop(v.data.lane) + 2f), 0.35f);
                         }
+                        v.charging = charging;
                         if (on && Random.value < 0.3f) ParticleFX.Electric(new Vector2(v.data.x, LaneTop(v.data.lane) - 0.4f), 2);
+                        float load = charging ? 1f - untilOn / DischargeWarning : 0f;   // 0 a 1 mientras se carga
+                        float blink = Mathf.Abs(Mathf.Sin(t * Mathf.Lerp(9f, 30f, load)));
                         if (v.warn != null)
-                        {
-                            float a = on ? 0.35f : untilOn < 0.45f ? Mathf.Abs(Mathf.Sin(t * 30f)) * 0.45f : 0f;
-                            v.warn.color = new Color(1f, 0.95f, 0.4f, a);
-                        }
+                            v.warn.color = new Color(1f, 0.95f, 0.4f, on ? 0.35f : charging ? blink * Mathf.Lerp(0.2f, 0.5f, load) : 0f);
+                        if (v.body != null)
+                            v.body.color = on ? new Color(1f, 0.9f, 0.4f, 0f) : charging ? new Color(1f, 0.75f, 0.25f, 0.3f + blink * 0.5f) : new Color(0.5f, 0.9f, 1f, 0.12f);
+                        float swell = on ? 1.35f : 1f + load * 0.35f;
+                        if (v.emitter != null) v.emitter.localScale = new Vector3(0.9f * swell, 0.5f * swell, 1f);
+                        if (v.receiver != null) v.receiver.localScale = new Vector3(0.9f * swell, 0.4f * swell, 1f);
                         break;
                     }
                 }
@@ -1006,8 +1144,8 @@ namespace HealingKnight.Gameplay.Level
                         touch = (new Vector2(cx, cy) - g).sqrMagnitude < 0.5f * 0.5f;
                         break;
                     }
-                    case SurfObstacle.Kind.Discharge:   // no se salta
-                        touch = v.On && Mathf.Abs(feet.x - o.x) < 0.6f;
+                    case SurfObstacle.Kind.Discharge:   // no se salta (recién prendida todavía no pega)
+                        touch = v.On && Time.time - v.onSince > DischargeGrace && Mathf.Abs(feet.x - o.x) < DischargeHalfWidth;
                         break;
                     case SurfObstacle.Kind.Block:       // no se salta: hay que cambiarse de fibra
                         touch = Mathf.Abs(feet.x - o.x) < 0.9f;

@@ -89,7 +89,12 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float phase2At = 0.6f;
         [SerializeField] private float phase3At = 0.3f;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): nave viva, mitad enjambre y mitad máquina.</summary>
+        private const string Bank = "Jefe_Colmena";
+
         private EnemyHealth health;
+        private BossSfx sfx;
+        private int soundPhase = 1;
         private ComponentPool<Projectile> pool;
         private readonly List<EnemyHealth> minions = new List<EnemyHealth>();
 
@@ -119,6 +124,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
         }
 
         private void OnEnable() { health.Died += OnDied; health.Hit += OnHit; }
@@ -211,6 +217,7 @@ namespace HealingKnight.Gameplay.Enemies
             // Entra volando desde arriba.
             transform.position = new Vector3(transform.position.x, hoverY + 4f, 0f);
             EnterState(State.Intro, 1.5f);
+            sfx.Play("Entra");
         }
 
         private void Update()
@@ -225,6 +232,7 @@ namespace HealingKnight.Gameplay.Enemies
 
             PlayerController player = PlayerController.Current;
             bool playerAlive = player != null && player.Health != null && player.Health.IsAlive;
+            if (Phase > soundPhase) { soundPhase = Phase; sfx.Play("Enfurece", 0.95f, Phase == 3 ? 1.12f : 1f); }
 
             switch (state)
             {
@@ -235,6 +243,7 @@ namespace HealingKnight.Gameplay.Enemies
 
                 case State.Patrol:
                     if (playerAlive) MoveTowards(new Vector2(player.Position.x, hoverY), patrolSpeed * Speed, dt);
+                    sfx.Idle("Zumba", 2.8f, 4.8f, 0.55f);
                     if (timer <= 0f && playerAlive) ChooseAttack(player);
                     break;
 
@@ -338,6 +347,7 @@ namespace HealingKnight.Gameplay.Enemies
                 swarmUsed = true;
                 lastAttack = Attack.Swarm;
                 EnterState(State.Swarm, 0.8f);
+                sfx.Charge("CargaEnjambre", timer, 0.9f);
             }
             else if (Phase == 3 && !missileUsed) BeginMissileWarning(player);
             else if (Phase == 3 || lastAttack == Attack.Spray) BeginBombWarning(Phase == 3);
@@ -353,6 +363,7 @@ namespace HealingKnight.Gameplay.Enemies
             spraysLeft = Phase == 3 ? 3 : Phase == 2 ? 2 : 1;
             SetCells(true);
             EnterState(State.SprayWarning, telegraphTime);
+            sfx.Charge("CargaRafaga", timer, 0.9f);
         }
 
         private void LockSprayAim(PlayerController player)
@@ -371,12 +382,12 @@ namespace HealingKnight.Gameplay.Enemies
             if (pool == null) return;
             Vector2 origin = Position + Vector2.down * 0.8f;
             int shots = Mathf.Max(1, sprayShots + Phase - 1);
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), origin, CombatAudio.Effects);
+            sfx.Play("Rafaga", origin, 0.95f, Mathf.Lerp(1f, Speed, 0.4f));
             for (int i = 0; i < shots; i++)
             {
                 float offset = shots == 1 ? 0f : Mathf.Lerp(-spraySpreadDegrees * 0.5f, spraySpreadDegrees * 0.5f, i / (float)(shots - 1));
                 float angle = (sprayAngle + offset) * Mathf.Deg2Rad;
-                Shoot(origin, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), spraySpeed * Mathf.Lerp(1f, Speed, 0.5f), 0.22f);
+                Shoot(origin, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), spraySpeed * Mathf.Lerp(1f, Speed, 0.5f), 0.22f, "Espora_Choca");
             }
         }
 
@@ -402,17 +413,20 @@ namespace HealingKnight.Gameplay.Enemies
             DialogueEvents.Raise(health, "bombardeo");
             SetCells(false);
             EnterState(State.BombWarning, BombWarningTime);
+            sfx.Charge("AvisoBombardeo", timer, 0.9f);
         }
 
         private void UpdateBombing(PlayerController player, float dt)
         {
             MoveTowards(new Vector2(bombingTargetX, hoverY + 0.6f), bombingSpeed * Speed, dt);
+            sfx.Hold("Motor", 0.6f, Speed);
             while (nextBomb < bombMarkers.Count)
             {
                 SpriteRenderer marker = bombMarkers[nextBomb];
                 float x = marker.transform.position.x;
                 if ((Position.x - x) * bombDirection < 0f) break;
-                Shoot(new Vector2(x, Position.y - 1f), Vector2.down, sporeSpeed, 0.3f);
+                Shoot(new Vector2(x, Position.y - 1f), Vector2.down, sporeSpeed, 0.3f, "Espora_Revienta");
+                sfx.Play("Espora_Cae", new Vector2(x, Position.y - 1f), 0.7f);
                 marker.gameObject.SetActive(false);
                 nextBomb++;
             }
@@ -444,9 +458,9 @@ namespace HealingKnight.Gameplay.Enemies
             missileLocked = false;
             missileTarget = SurfaceAt(player.Position.x);
             missileMark = MarkFloor("Marca del misil", missileTarget.x, MissileRadius * 2f, MissileMarkColor);
-            Sfx.EffectAt("Tos_Inhala", Position, 0.8f);
             GameplayEvents.RaiseMessage("NODO: ¡Misil! Muévete cuando la marca se detenga.");
             EnterState(State.MissileWarning, MissileWarningTime);
+            sfx.Charge("Misil_Apunta", MissileWarningTime - MissileLockTime, 0.9f);   // los pitidos se apuran hasta que la marca se detiene
         }
 
         private void UpdateMissileWarning(PlayerController player, float dt)
@@ -469,7 +483,7 @@ namespace HealingKnight.Gameplay.Enemies
                 missileLocked = true;
                 missileMark.color = MissileMarkColor;
                 missileRack.color = MissileMarkColor;
-                Sfx.EffectAt("Colmena_Enjambre", Position, 0.65f);
+                sfx.Charge("Misil_Fijo", MissileLockTime, 0.95f);
             }
 
             if (timer <= 0f) LaunchMissile();
@@ -486,7 +500,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (flameSprite != null)
                 CodeSprites.AddArt(missileInFlight, flameSprite, 0.42f, 37, new Vector2(0f, 0.48f), "Llama");
             missileTravelTime = Mathf.Clamp(Vector2.Distance(missileOrigin, missileTarget) / 15f, 0.34f, 0.78f);
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), missileOrigin, CombatAudio.Effects);
+            sfx.Play("Misil_Sale", missileOrigin);
             EnterState(State.MissileFlight, missileTravelTime);
         }
 
@@ -517,7 +531,7 @@ namespace HealingKnight.Gameplay.Enemies
             blast.transform.position = center;
             blastTime = 0.28f;
             ParticleFX.Play(ParticleFX.Kind.Burst, center, new Color(1f, 0.66f, 0.26f), 14);
-            Sfx.EffectAt("Placa_Rompe", center, 0.75f);
+            sfx.Play("Misil_Explota", center);
             BeginRecovery();
         }
 
@@ -538,6 +552,7 @@ namespace HealingKnight.Gameplay.Enemies
             SetCells(false);
             recoveryStartY = Position.y;
             EnterState(State.Recover, RecoveryTime);
+            sfx.Play("Falla", 0.8f);   // se le ahoga el motor: aprovecha
         }
 
         private void UpdateRecovery(float dt)
@@ -565,7 +580,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (blast != null) Destroy(blast.gameObject);
         }
 
-        private void Shoot(Vector2 origin, Vector2 direction, float speed, float radius)
+        private void Shoot(Vector2 origin, Vector2 direction, float speed, float radius, string impactSound)
         {
             if (pool == null) return;
             Projectile p = pool.Get();
@@ -582,7 +597,9 @@ namespace HealingKnight.Gameplay.Enemies
                 targetTeam = Team.Player,
                 medication = null,
                 color = projectileColor,
-                groundMask = groundMask
+                groundMask = groundMask,
+                soundBank = Bank,
+                impactSound = impactSound
             }, finished => pool.Release(finished));
         }
 
@@ -590,7 +607,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             SetCells(false);
             if (minionPrefab == null) return;
-            Sfx.EffectAt("Colmena_Enjambre", Position);
+            sfx.Play("Enjambre");
             DialogueEvents.Raise(health, "invoca");
             minions.RemoveAll(m => m == null || !m.IsAlive);
             int toSpawn = Mathf.Min(minionsPerSwarm, maxMinionsAlive - minions.Count);
@@ -616,7 +633,7 @@ namespace HealingKnight.Gameplay.Enemies
 
             DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, Position);
             info.knockback = 7f;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center);
             contactCooldown = 1f;
         }
 

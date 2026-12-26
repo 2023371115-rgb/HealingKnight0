@@ -29,6 +29,10 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private EnemyHealth minionPrefab;
         [SerializeField] private EnemyData minionData;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): espiral que taladra el moco, burbuja y ácido.</summary>
+        private const string Bank = "Jefe_HPyloriMadre";
+        protected override string SoundBank => Bank;
+
         private enum Act { Move, WhipAim, Whip, Sink, Travel, Rise, Spawn }
 
         private Act act = Act.Move;
@@ -151,6 +155,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (!CloudUp || info.sourceTeam != Team.Player) return;
             cloud -= info.fromBomb ? 999f : info.amount * 1.6f;
+            if (cloud > 0f) sfx.Play("Burbuja_Golpe", 0.45f, 0.9f + 0.5f * (1f - cloud / 100f));   // más agudo entre más cerca está de romperse
             if (cloud <= 0f) BreakCloud(info.fromBomb ? "¡La bomba rompió su burbuja!" : "¡Rompiste su burbuja a disparos!");
         }
 
@@ -169,7 +174,7 @@ namespace HealingKnight.Gameplay.Enemies
             Vector2 c = (Vector2)transform.position + Vector2.up * 1.3f;
             BubblePop.Spawn(c, CloudColor);
             ParticleFX.Play(ParticleFX.Kind.Burst, c, CloudColor, 22);
-            Sfx.EffectAt("Placa_Rompe", c, 0.8f);
+            sfx.Play("Burbuja_Rompe", c);
         }
 
         // ---------------------------------------------------------------- presentación y reinicio
@@ -208,6 +213,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (newPhase != 2) return;
             // Corta lo que estuviera haciendo y vuelve a la superficie.
+            sfx.CancelAll();
             if (bulge != null) Destroy(bulge.gameObject);
             SetVisible(true);
             art.localScale = new Vector3(Mathf.Sign(art.localScale.x == 0f ? 1f : art.localScale.x), 1f, 1f);
@@ -258,7 +264,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (exposed > 0f)
             {
                 exposed -= dt;
-                if (exposed <= 0f && !cloudGone) { cloud = 100f; GameplayEvents.RaiseMessage("Volvió a armar su burbuja."); }
+                if (exposed <= 0f && !cloudGone) { cloud = 100f; sfx.Play("Burbuja_Arma", 0.8f); GameplayEvents.RaiseMessage("Volvió a armar su burbuja."); }
             }
             bool up = CloudUp && !hidden;
             if (cloudGlow != null) cloudGlow.enabled = up;
@@ -321,7 +327,7 @@ namespace HealingKnight.Gameplay.Enemies
                     Vector2 c = (Vector2)transform.position + Vector2.up * 1.3f;
                     whipDir = ((player.Position + Vector2.up * 0.8f) - c).normalized;
                     PlaceWhipLine(c, whipDir, 6f, new Color(1f, 0.3f, 0.3f, 0.25f + Mathf.Abs(Mathf.Sin(actTime * 20f)) * 0.4f));
-                    if (actTime >= 0.65f / speed) { act = Act.Whip; actTime = 0f; whipAngle = Mathf.Atan2(whipDir.y, whipDir.x) * Mathf.Rad2Deg + 35f; Sfx.EffectAt("Jugador_Dash", c, 0.5f); }
+                    if (actTime >= 0.65f / speed) { act = Act.Whip; actTime = 0f; whipAngle = Mathf.Atan2(whipDir.y, whipDir.x) * Mathf.Rad2Deg + 35f; sfx.Play("Latigo", c, 1f, secondSweep ? 1.12f : 1f); }
                     break;
                 }
                 case Act.Whip:
@@ -340,6 +346,7 @@ namespace HealingKnight.Gameplay.Enemies
                             secondSweep = true;
                             act = Act.WhipAim;
                             actTime = 0.3f;
+                            sfx.Charge("CargaLatigo", 0.65f / speed - actTime, 0.7f);
                             break;
                         }
                         secondSweep = false;
@@ -356,6 +363,7 @@ namespace HealingKnight.Gameplay.Enemies
                         travelX = transform.position.x;
                         bulge = MakeBulge();
                         act = Act.Travel; actTime = 0f;
+                        sfx.Charge("Excava", 2f / speed);   // taladra cada vez más fuerte hasta que sale debajo de ti
                     }
                     break;
                 case Act.Travel:
@@ -373,7 +381,7 @@ namespace HealingKnight.Gameplay.Enemies
                         health.Invulnerable = false;
                         HurtPlayer(new Vector2(travelX, floorY + 0.9f), 1.6f, 14f, 7f);
                         ParticleFX.Play(ParticleFX.Kind.Burst, new Vector2(travelX, floorY + 0.3f), new Color(0.8f, 0.95f, 0.85f), 14);
-                        Sfx.EffectAt("Lombriz_Ruge", transform.position, 0.5f);
+                        sfx.Play("Sale");
                         act = Act.Rise; actTime = 0f;
                     }
                     break;
@@ -394,6 +402,7 @@ namespace HealingKnight.Gameplay.Enemies
                                 Own(m.gameObject);
                             }
                         ParticleFX.Play(ParticleFX.Kind.Sparkle, transform.position + Vector3.up * 1.3f, Spiral, 12);
+                        sfx.Play("Crias", 0.9f);
                         EndAct(1.4f);
                     }
                     break;
@@ -405,9 +414,10 @@ namespace HealingKnight.Gameplay.Enemies
             cycle++;
             actTime = 0f;
             int pick = cycle % 3;
-            if (pick == 0) { act = Act.WhipAim; return; }
-            if (pick == 1) { act = Act.Sink; Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.5f); return; }
+            if (pick == 0) { act = Act.WhipAim; sfx.Charge("CargaLatigo", 0.65f / (phase == 2 ? 1.35f : 1f), 0.9f); return; }
+            if (pick == 1) { act = Act.Sink; sfx.Play("Entierra", 0.9f); return; }
             act = Act.Spawn;
+            sfx.Charge("CargaCrias", 0.5f, 0.8f);
         }
 
         private void EndAct(float wait)
@@ -458,7 +468,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 if (j == null || !j.Firing) continue;
                 if (PlayerAlive && Mathf.Abs(player.Position.x - j.X) < 0.75f && player.Position.y < floorY + 5f)
-                    HurtPlayer(player.Position + Vector2.up * 0.8f, 0.6f, 9f, 4f, false);
+                    HurtPlayer(player.Position + Vector2.up * 0.8f, 0.6f, 9f, 4f, false, "Quema");
                 if (CloudUp && act != Act.Travel && Mathf.Abs(transform.position.x - j.X) < 1.6f)
                     BreakCloud("¡El chorro de ácido deshizo su burbuja!");
             }
@@ -549,6 +559,7 @@ namespace HealingKnight.Gameplay.Enemies
                     edge.color = new Color(0.9f, 0.2f, 0.2f, 0.3f + Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.6f);
                     if (warn > 0f || PlayerInside(out _)) return;   // nunca se activa debajo de ti
                     active = true;
+                    BossSfx.At(Bank, "Ulcera_Abre", transform.position, 0.8f);
                     crater.color = new Color(0.35f, 0.04f, 0.06f, 0.95f);
                     edge.color = new Color(0.9f, 0.25f, 0.25f, 0.9f);
                     ParticleFX.Play(ParticleFX.Kind.Burst, transform.position, new Color(0.8f, 0.2f, 0.2f), 10);
@@ -562,7 +573,7 @@ namespace HealingKnight.Gameplay.Enemies
                 DamageInfo info = DamageInfo.Create(8f, DamageKind.Environment, Team.Enemy, transform.position);
                 info.blockable = false;
                 info.knockback = 3f;
-                player.Health.ApplyDamage(info);
+                if (player.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) BossSfx.At(Bank, "Quema", player.Position, 0.8f);
             }
         }
 
@@ -573,6 +584,15 @@ namespace HealingKnight.Gameplay.Enemies
             private SpriteRenderer column, glow, mouth;
             public bool Firing { get; private set; }
             public float X => transform.position.x;
+            private bool warned;
+
+            /// <summary>El chorro de junto se oye claro; los de lejos, apenas.</summary>
+            private void Sound(string evento, float volume)
+            {
+                Player.PlayerController p = Player.PlayerController.Current;
+                float near = p != null ? Mathf.Clamp01(1.25f - Mathf.Abs(p.Position.x - X) / 9f) : 0.5f;
+                BossSfx.At(Bank, evento, (Vector2)transform.position + Vector2.up, volume * near);
+            }
 
             /// <summary>Fase 2: mismo aviso de 1 s, pero menos descanso entre chorros.</summary>
             public void SetFast() { cycleTime = 3.8f; warnAt = 1.4f; fireAt = 2.4f; }
@@ -597,7 +617,11 @@ namespace HealingKnight.Gameplay.Enemies
                 timer += Time.deltaTime;
                 float t = timer % cycleTime;
                 bool warn = t > warnAt && t < fireAt;
+                bool wasFiring = Firing;
                 Firing = t >= fireAt && t < cycleTime;
+                if (warn && !warned) Sound("Chorro_Avisa", 0.6f);
+                if (Firing && !wasFiring) Sound("Chorro", 0.8f);
+                warned = warn;
                 glow.color = new Color(Acid.r, Acid.g, Acid.b, warn ? 0.3f + Mathf.Abs(Mathf.Sin(timer * 16f)) * 0.5f : Firing ? 0.6f : 0f);
                 column.enabled = Firing;
                 if (Firing)

@@ -45,7 +45,12 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float lensRecharge = 5f;
         [SerializeField] private float phase2At = 0.5f;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): burlón, medio gato y medio baba, que juega a las escondidas.</summary>
+        private const string Bank = "Jefe_Toxoplasma";
+
         private EnemyHealth health;
+        private BossSfx sfx;
+        private bool peeking, shotWarned;
         private bool hidOnce;
         private ComponentPool<Projectile> pool;
         private State state = State.Hidden;
@@ -65,7 +70,11 @@ namespace HealingKnight.Gameplay.Enemies
 
         public void Configure(Vector2[] spots) => cysts = spots;
 
-        private void Awake() => health = GetComponent<EnemyHealth>();
+        private void Awake()
+        {
+            health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
+        }
         private void OnEnable() => health.Died += OnDied;
         private void OnDisable() => health.Died -= OnDied;
 
@@ -105,6 +114,7 @@ namespace HealingKnight.Gameplay.Enemies
             Hide();
             GameplayEvents.RaiseBossStarted(bossName, health);
             if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
+            sfx.Play("Entra");
         }
 
         /// <summary>El cristalino colgado arriba de la arena y el rayo de luz que enfoca.</summary>
@@ -152,6 +162,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (Angry && !reactivated)
             {
                 reactivated = true;
+                sfx.Play("Reactiva");
                 GameplayEvents.RaiseMessage("¡Toxoplasma se REACTIVÓ (taquizoíto)! Ahora salta de quiste en quiste: esquiva las esporas.");
             }
 
@@ -189,6 +200,8 @@ namespace HealingKnight.Gameplay.Enemies
                     if (visual != null)
                     {
                         bool peek = peekTimer < 0.35f;
+                        if (peek && !peeking) sfx.Play("Asoma", 0.55f);   // pista para el oído: se le oye del lado donde está
+                        peeking = peek;
                         visual.gameObject.SetActive(peek);
                         if (peek) visual.localScale = new Vector3(0.55f * Mathf.Sign(visual.localScale.x == 0f ? 1f : visual.localScale.x), 0.55f, 1f);
                         if (peekTimer <= 0f) peekTimer = Random.Range(1.4f, 2.4f);
@@ -198,7 +211,7 @@ namespace HealingKnight.Gameplay.Enemies
                     bool noticed = meter != null && (meter.Level > 0.55f || meter.Alerted);
                     if (d < 2.6f && !noticed)
                     {
-                        Stun(surpriseStun, "¡Lo SORPRENDISTE! Está mareado: ¡ANTIPARASITARIO!");
+                        Stun(surpriseStun, "¡Lo SORPRENDISTE! Está mareado: ¡ANTIPARASITARIO!", "Sorprendido");
                         DialogueEvents.Raise(health, "sorprendido");
                         break;
                     }
@@ -207,7 +220,7 @@ namespace HealingKnight.Gameplay.Enemies
                         if (noticed && d < 8f) DialogueEvents.Raise(health, "detecta");
                         state = State.WindPop;
                         timer = 0f;
-                        Sfx.EffectAt("Parasito_Prepara", transform.position, 0.9f);
+                        sfx.Charge("CargaSale", 0.6f, 0.9f);
                     }
                     break;
                 }
@@ -219,6 +232,11 @@ namespace HealingKnight.Gameplay.Enemies
                 case State.Out:
                     if (CheckSweepingLight()) break;
                     shootTimer -= dt;
+                    if (!shotWarned && shootTimer <= 0.35f && patternsLeft > 0 && alive)
+                    {
+                        shotWarned = true;
+                        sfx.Charge("CargaDisparo", Mathf.Max(0.05f, shootTimer), 0.8f);
+                    }
                     if (shootTimer <= 0f && alive)
                     {
                         if (patternsLeft <= 0) { Leave(); break; }
@@ -235,6 +253,7 @@ namespace HealingKnight.Gameplay.Enemies
                         state = State.Out;
                         patternsLeft = 1;
                         shootTimer = 0.4f;
+                        shotWarned = false;
                         timer = 0f;
                     }
                     break;
@@ -247,11 +266,11 @@ namespace HealingKnight.Gameplay.Enemies
                     transform.position = pos;
                     if (visual != null) visual.localRotation = Quaternion.Euler(0f, 0f, k * 360f * Mathf.Sign(leapFrom.x - leapTo.x));
                     shootTimer -= dt;
-                    if (shootTimer <= 0f) { shootTimer = 0.14f; Fire(pos, Vector2.down + new Vector2(Random.Range(-0.4f, 0.4f), 0f), 2.5f, 7f, 14f); }
+                    if (shootTimer <= 0f) { shootTimer = 0.14f; sfx.Play("Espora_Cae", pos, 0.4f, 1.2f - 0.35f * k); Fire(pos, Vector2.down + new Vector2(Random.Range(-0.4f, 0.4f), 0f), 2.5f, 7f, 14f); }
                     if (k >= 1f)
                     {
                         if (visual != null) visual.localRotation = Quaternion.identity;
-                        Sfx.EffectAt("Quiste_Entra", transform.position, 0.8f);
+                        sfx.Play("SeEsconde", 0.9f);
                         Hide();
                     }
                     break;
@@ -268,23 +287,25 @@ namespace HealingKnight.Gameplay.Enemies
             health.Invulnerable = false;
             patternsLeft = Angry ? 3 : 2;
             shootTimer = 0.35f;
+            shotWarned = false;
             timer = 0f;
         }
 
         private void Pop()
         {
             if (visual != null) { visual.gameObject.SetActive(true); visual.localPosition = Vector3.zero; visual.localScale = Vector3.one; }
-            Sfx.EffectAt("Quiste_Sale", transform.position, 0.9f);
+            sfx.Play("Sale", 0.9f);
         }
 
-        private void Stun(float duration, string message)
+        private void Stun(float duration, string message, string sound)
         {
+            sfx.CancelAll();   // lo que estuviera preparando
             Pop();
             state = State.Stunned;
             timer = 0f;
             shootTimer = duration;
             health.Invulnerable = false;
-            Sfx.Effect("Escudo_Parry", 0.8f);
+            sfx.Play(sound);
             if (!string.IsNullOrEmpty(message)) GameplayEvents.RaiseMessage(message);
         }
 
@@ -305,14 +326,16 @@ namespace HealingKnight.Gameplay.Enemies
                     Fire(from, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 6.5f, 8f, 0f);
                 }
                 shootTimer = 1.1f;
+                sfx.Play("Abanico");
             }
             else
             {
                 // Ráfaga directa: 3 rápidas a donde estás.
                 for (int i = 0; i < 3; i++) Fire(from - aim * (i * 0.6f), aim, 9.5f, 7f, 0f);
                 shootTimer = 0.9f;
+                sfx.Play("Rafaga");
             }
-            Sfx.EffectAt("Parasito_Disparo", from, 1f);
+            shotWarned = false;
         }
 
         private void Fire(Vector2 from, Vector2 dir, float speed, float damage, float gravity)
@@ -322,7 +345,8 @@ namespace HealingKnight.Gameplay.Enemies
             shot.Launch(new ProjectileShot
             {
                 origin = from, direction = dir.normalized, speed = speed, range = 22f, damage = damage, knockback = 3f, radius = 0.28f,
-                sourceTeam = Team.Enemy, targetTeam = Team.Player, color = new Color(0.7f, 1f, 0.6f), groundMask = groundMask, gravity = gravity
+                sourceTeam = Team.Enemy, targetTeam = Team.Player, color = new Color(0.7f, 1f, 0.6f), groundMask = groundMask, gravity = gravity,
+                soundBank = Bank, impactSound = "Espora_Choca"
             }, done => pool.Release(done));
         }
 
@@ -339,11 +363,11 @@ namespace HealingKnight.Gameplay.Enemies
                 state = State.Leap;
                 timer = 0f;
                 shootTimer = 0.2f;
-                Sfx.EffectAt("Parasito_Ataca", transform.position, 0.9f);
+                sfx.Play("Salta");
                 return;
             }
             cyst = next;
-            Sfx.EffectAt("Quiste_Entra", transform.position, 0.8f);
+            sfx.Play("SeEsconde", 0.9f);
             Hide();
         }
 
@@ -359,7 +383,7 @@ namespace HealingKnight.Gameplay.Enemies
                 s.Consume();
                 lensCharge = 0f;
                 lensReady = Time.time + lensRecharge;
-                Sfx.Effect("Neurona_Carga", 0.6f);
+                BossSfx.At(Bank, "Lente_Carga", lensSpot, 0.8f);
                 break;
             }
         }
@@ -380,13 +404,13 @@ namespace HealingKnight.Gameplay.Enemies
             ray.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg + 90f);
             ray.localScale = new Vector3(1f, delta.magnitude, 1f);
             flashTimer = 0.45f;
-            Sfx.Effect("Campo_Neuroprotector", 0.7f);
+            BossSfx.At(Bank, "Lente_Rayo", to, 0.9f);
             Shake(0.08f, 0.2f);
 
             bool there = target == cyst && (state == State.Hidden || state == State.WindPop || state == State.Out);
             if (there)
             {
-                Stun(lightStun, "¡La luz lo DESLUMBRÓ! ¡Ahora!");
+                Stun(lightStun, "¡La luz lo DESLUMBRÓ! ¡Ahora!", "Deslumbrado");
                 DialogueEvents.Raise(health, "deslumbrado");
             }
             else if (!explainedLens)
@@ -401,7 +425,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (dazzledThisTrip || !LightBeam.Lights(transform.position)) return false;
             dazzledThisTrip = true;
-            Stun(1.8f, "¡El haz de luz lo deslumbró!");
+            Stun(1.8f, "¡El haz de luz lo deslumbró!", "Deslumbrado");
             DialogueEvents.Raise(health, "deslumbrado");
             return true;
         }

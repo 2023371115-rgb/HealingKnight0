@@ -34,6 +34,8 @@ namespace HealingKnight.Gameplay.Combat
         public float splashRadius;       // daño alrededor al pegar
         public float splashFactor;
         public float stunTime;           // aturde a enemigos comunes
+        // Sonido propio al estrellarse (en el piso, una pared o contra ti): Resources/SFX/<soundBank>/<impactSound>.
+        public string soundBank, impactSound;
     }
 
     /// <summary>
@@ -119,6 +121,13 @@ namespace HealingKnight.Gameplay.Combat
             {
                 Audio.Sfx.Play(Audio.Sfx.HitSound(shot.medication), sounds != null ? sounds.hitVolume : 0.6f, jitter);
             }
+        }
+
+        /// <summary>El de los proyectiles de los jefes (cada uno el suyo).</summary>
+        private void PlayImpact()
+        {
+            if (shot.sourceTeam == Team.Enemy && shot.impactSound != null)
+                Audio.BossSfx.At(shot.soundBank, shot.impactSound, transform.position, 0.6f);
         }
 
         public void Launch(ProjectileShot data, Action<Projectile> finishedCallback)
@@ -209,7 +218,7 @@ namespace HealingKnight.Gameplay.Combat
 
                 if (target == null)
                 {
-                    if (wall.collider != null) { Finish(); return; }
+                    if (wall.collider != null) { PlayImpact(); Finish(); return; }
                     break;
                 }
                 if (!ResolveHit(target, from)) return;
@@ -261,6 +270,7 @@ namespace HealingKnight.Gameplay.Combat
             AnyHit?.Invoke(this, result);
             if (finished) return false;
             PlayHitSound(result);
+            if (result.outcome != HitOutcome.Ignored) PlayImpact();
             if (shot.slowMultiplier > 0f && result.Landed && target.TryGetComponent(out Player.PlayerController player))
                 player.ApplySlow(shot.slowMultiplier, shot.slowDuration);
 

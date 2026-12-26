@@ -248,8 +248,9 @@ namespace HealingKnight.Gameplay.Player
             // Encogerse (abajo: solo en el suelo y sin fijar; fijado, abajo apunta en diagonal abajo).
             SetCrouch(motor.IsGrounded && move.y < -0.5f && !shielding && !locked && !Surfing);
 
-            // Hacia dónde mira.
-            if (Mathf.Abs(move.x) > 0.3f) motor.SetFacing(move.x > 0f ? 1 : -1);
+            // Hacia dónde mira (surfeando, siempre hacia adelante: ← solo frena la tabla).
+            if (Surfing) motor.SetFacing(1);
+            else if (Mathf.Abs(move.x) > 0.3f) motor.SetFacing(move.x > 0f ? 1 : -1);
 
             // Correr: velocidad constante, sin inercia (como Metal Slug). Fijado no se mueve.
             float speed = crouching ? config.crouchSpeed : config.runSpeed;
@@ -328,6 +329,9 @@ namespace HealingKnight.Gameplay.Player
                 default:
                     if (crouching) aim = new Vector2(motor.Facing, 0f);
                     else if (locked) aim = AimMath.ResolveLocked(move, motor.Facing, motor.IsGrounded);
+                    // En la tabla las flechas son para frenar, acelerar y cambiar de fibra: los disparos van siempre al
+                    // frente (antes, al frenar salían hacia atrás y al cambiar de fibra hacia arriba). Con FIJAR apuntas libre.
+                    else if (Surfing) aim = Vector2.right;
                     else aim = AimMath.Resolve(move, motor.Facing, motor.IsGrounded);
                     break;
             }
@@ -508,6 +512,7 @@ namespace HealingKnight.Gameplay.Player
             paralyzedTimer = 0f;
             EndDash();
             Surfing = false;
+            if (shooter != null) shooter.Carrier = Vector2.zero;
             motor.Teleport(position);
             motor.SetFacing(1);
             lastSafePosition = position;

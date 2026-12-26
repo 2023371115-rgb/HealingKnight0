@@ -93,6 +93,9 @@ namespace HealingKnight.Gameplay.Enemies
         [Header("Dibujo (el SpriteRenderer del prefab)")]
         [SerializeField] private SpriteRenderer art;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): viento, silbido de tos ferina y hielo.</summary>
+        public const string Bank = "Jefe_TosFerina";
+
         // ------------------------------------------------------------------ arte
         private const string Art = "TosferinaV2/";
         private static readonly Dictionary<string, Sprite[]> cache = new Dictionary<string, Sprite[]>();
@@ -102,6 +105,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         // ------------------------------------------------------------------ estado
         private EnemyHealth health;
+        private BossSfx sfx;
         private Hurtbox hurtbox;
         private Transform fxRoot;
         private SpriteRenderer cone;
@@ -137,6 +141,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             health = GetComponent<EnemyHealth>();
             hurtbox = GetComponent<Hurtbox>();
+            sfx = BossSfx.For(this, Bank);
         }
 
         private void OnEnable()
@@ -172,7 +177,7 @@ namespace HealingKnight.Gameplay.Enemies
 
             GameplayEvents.RaiseBossStarted(Application.isMobilePlatform ? mobileBossName : bossName, health);   // abre la presentación
             bossBarOpen = true;
-            Sfx.EffectAt("Tos_Inhala", transform.position, 0.6f);
+            sfx.Play("Entra");
             Render();
         }
 
@@ -358,6 +363,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case State.HoverMovement:
                 {
                     float k = Progress;
+                    sfx.Hold("Vuela", 0.45f, phase == 3 ? 1.15f : 1f);
                     Vector2 p = Vector2.Lerp(moveFrom, moveTo, Mathf.SmoothStep(0f, 1f, k));
                     transform.position = new Vector2(p.x, p.y);
                     facing = moveTo.x >= moveFrom.x ? 1 : -1;
@@ -380,7 +386,7 @@ namespace HealingKnight.Gameplay.Enemies
                         Vector2 mouth = Mouth();
                         Vector2 dir = AimAt(player, mouth, 35f);
                         LaunchGust(mouth, dir, float.NaN, gustSpeed * (phase == 3 ? 1.15f : 1f), frontDamage, gustKnockback, 2.4f);
-                        Sfx.EffectAt("Tos_Fuerte", mouth, 0.9f);
+                        sfx.Play("Rafaga", mouth, 1f, phase == 3 ? 1.08f : 1f);
                         Shake(0.12f, 0.15f);
                         transform.position += new Vector3(-facing * 0.25f, 0f, 0f);   // retrocede por el esfuerzo
                     }
@@ -418,10 +424,10 @@ namespace HealingKnight.Gameplay.Enemies
                         coneOn = true;
                         coneTime = 0f;
                         breathHit = false;
-                        Sfx.EffectAt("Tos_Rafaga", transform.position, 0.6f);
-                        Sfx.EffectAt("Aire_Impulso", transform.position, 0.5f);
+                        sfx.Play("Aliento", Mouth());
                         DialogueEvents.Raise(health, "aliento");
                     }
+                    if (coneOn) sfx.Hold("Ventisca", 0.8f);
                     // La pose de expulsión se sostiene mientras dura el aliento.
                     if (coneOn && Frame >= 3) clipTime = Mathf.Min(clipTime, 3.99f / clipFps);
                     if (coneOn && coneTime >= breathDuration) { coneOn = false; clipTime = 4f / clipFps; }
@@ -449,7 +455,7 @@ namespace HealingKnight.Gameplay.Enemies
                         QueenSneezeWave w = waves[0];
                         float fromX = transform.position.x + facing * Height * 0.25f;
                         w.Launch(fromX, facing, floor, sneezeHeight, sneezeSpeed, sneezeDamage, sneezeKnockback, minX, maxX);
-                        Sfx.EffectAt("Estornudo", transform.position, 1f);
+                        sfx.Play("Estornudo", Mouth());
                         Shake(0.25f, 0.25f);
                         DialogueEvents.Raise(health, "achu");
                         foreach (QueenGust g in gusts) g.Dissipate();
@@ -467,18 +473,19 @@ namespace HealingKnight.Gameplay.Enemies
                         grounded = true;   // desde aquí Knight la alcanza: empieza el ×1.5
                         Play(pant, 5f, true);
                         Enter(State.Exhausted, phase == 3 ? exhaustPhase3 : phase == 2 ? exhaustPhase2 : exhaustPhase1);
-                        Sfx.EffectAt("Alveolo_Desinfla", transform.position, 0.6f);
+                        sfx.Play("Agotada");
                         DialogueEvents.Raise(health, "agotada");
                     }
                     break;
                 }
 
                 case State.Exhausted:
+                    sfx.Idle("Jadea", 0.85f, 1.2f, 0.7f);
                     if (stateTime >= stateDuration)
                     {
                         Play(recover, 8f, false);
                         Enter(State.Recover);
-                        Sfx.EffectAt("Aire_Impulso", transform.position, 0.5f);
+                        sfx.Play("Recupera", 0.8f);
                     }
                     break;
 
@@ -546,8 +553,8 @@ namespace HealingKnight.Gameplay.Enemies
             Play(to == 2 ? phase2Clip : phase3Clip, 6f, false);
             Enter(to == 2 ? State.Phase2Transition : State.Phase3Transition);
             DialogueEvents.Raise(health, to == 2 ? "fase2" : "fase3");
-            Sfx.EffectAt("Rabia_Chillido", transform.position, 0.6f);
-            Sfx.EffectAt("Escudo_Rompe", transform.position, 0.5f);   // la corona se agrieta
+            sfx.Play("Enfurece", 1f, to == 2 ? 1f : 0.88f);
+            sfx.Play("Corona_Cruje", 0.8f);   // la corona se agrieta
             Shake(0.12f, 0.6f);
         }
 
@@ -633,7 +640,7 @@ namespace HealingKnight.Gameplay.Enemies
             FacePlayer();
             Play(inhale, inhale.Length / Mathf.Max(0.1f, frontWindup * (phase == 3 ? 0.75f : 1f)), false);   // inhala ~0.8 s
             Enter(State.Inhale);
-            Sfx.EffectAt("Tos_Inhala", transform.position, 0.7f);
+            sfx.Charge("Inhala", ClipLength / clipFps + 2f / (phase == 3 ? 14f : 12f), 0.9f);   // hasta el cuadro en que tose
             DialogueEvents.Raise(health, "tos");
         }
 
@@ -686,8 +693,8 @@ namespace HealingKnight.Gameplay.Enemies
             float speed = phase == 3 ? fitSpeedPhase3 : phase == 2 ? fitSpeedPhase2 : fitSpeedPhase1;
             if (lane == Lane.Aimed) LaunchGust(mouth, AimAt(player, mouth, 40f), float.NaN, speed, fitDamage, 4f, 1.9f);
             else LaunchGust(mouth, new Vector2(facing, 0f), floor + (lane == Lane.Low ? 0.45f : 2.45f), speed, fitDamage, 4f, 1.9f);
-            // Un solo sonido de tos por ráfaga, alternando, para no saturar.
-            Sfx.EffectAt(fitShots % 2 == 0 ? "Tos_Fuerte" : "Tos_Rafaga", mouth, 0.45f);
+            // Una tos por ráfaga; el tono dice por dónde viene: aguda = alta, grave = a ras de piso.
+            sfx.Play("TosCorta", mouth, 0.75f, lane == Lane.High ? 1.18f : lane == Lane.Low ? 0.88f : 1f);
         }
 
         // ---------------------------------------------------------- agotamiento
@@ -713,8 +720,7 @@ namespace HealingKnight.Gameplay.Enemies
             FacePlayer();
             Play(charge, charge.Length / Mathf.Max(0.1f, breathCharge), false);   // 1.2 s con la corona brillando
             Enter(State.CryotoxicCharge);
-            Sfx.EffectAt("Alveolo_Infla", transform.position, 0.6f);
-            Sfx.EffectAt("Latido_Lub", transform.position, 0.4f);
+            sfx.Charge("CargaHielo", breathCharge + 2f / 8f);   // hasta el cuadro en que sopla
         }
 
         private void UpdateCone(float dt, PlayerController player)
@@ -757,12 +763,13 @@ namespace HealingKnight.Gameplay.Enemies
             HitResult result = box.Damageable.ApplyDamage(info);
             // El escudo o la invulnerabilidad lo detienen: sin parálisis.
             if (result.outcome != HitOutcome.Damaged || !player.Health.IsAlive) return;
-            if (PlayerCryoParalysis.TryParalyze(player, paralysisTime, paralysisImmunity, fxCrystal, fxShatter, 1.6f, this))
+            if (PlayerCryoParalysis.TryParalyze(player, paralysisTime, paralysisImmunity, fxCrystal, fxShatter, 1.6f, this, Bank))
             {
                 safeUntil = Time.time + paralysisTime + safetyAfterParalysis;
-                Sfx.EffectAt("Azucar_Rompe", player.Position, 0.5f);
+                sfx.Play("Congela", player.Position);
                 DialogueEvents.Raise(health, "paralisis");
             }
+            else sfx.Play("Rafaga_Golpea", player.Position, 0.7f, 1.2f);
         }
 
         // ---------------------------------------------------------- 4) niebla
@@ -777,7 +784,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             Play(mist, 8f, false);
             Enter(State.ToxicMistRelease);
-            Sfx.EffectAt("Tos_Inhala", transform.position, 0.5f);
+            sfx.Charge("CargaNiebla", 3f / clipFps, 0.7f);
         }
 
         private void ReleaseMist(PlayerController player)
@@ -805,8 +812,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (z >= zones.Count) break;
                 zones[z].Spawn(lo + step * (s + 0.5f), floor, Mathf.Min(mistWidth, step * 0.95f), mistWarning, mistDuration, mistSlow);
             }
-            Sfx.EffectAt("Gas_Revienta", transform.position, 0.4f);
-            Sfx.EffectAt("Acido_Burbujeo", transform.position, 0.4f);
+            sfx.Play("Niebla", 0.9f);
             DialogueEvents.Raise(health, "niebla");
         }
 
@@ -826,7 +832,7 @@ namespace HealingKnight.Gameplay.Enemies
             facing = transform.position.x < (minX + maxX) * 0.5f ? 1 : -1;   // hacia la arena
             Play(sneezePrep, sneezePrep.Length / Mathf.Max(0.1f, sneezeWindup), false);   // 1.8 s
             Enter(State.SneezeAnticipation);
-            Sfx.EffectAt("Estornudo_Aviso", transform.position, 0.9f);
+            sfx.Charge("CargaEstornudo", sneezeWindup + 2f / 12f);
             DialogueEvents.Raise(health, "estornudo");   // «¡AAAAH...!» + aviso de NODO
         }
 
@@ -857,7 +863,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (!box.OverlapsRect(body)) return;
             DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, transform.position);
             info.knockback = 6f;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center, 0.8f);
             contactCooldown = 1f;
         }
 
@@ -883,7 +889,6 @@ namespace HealingKnight.Gameplay.Enemies
             moveTo = new Vector2(transform.position.x, floor + Body(death[0]).y);
             Play(death, 6f, false);
             Enter(State.DeathCollapse, Mathf.Min(6, death.Length) / 6f);
-            Sfx.EffectAt("Tos_Fuerte", transform.position, 0.8f);
         }
 
         private void ClearHazards()
@@ -899,7 +904,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (state == State.DeathCollapse)
             {
                 transform.position = Vector2.Lerp(moveFrom, moveTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(stateTime / 0.8f)));
-                if (AnimEvent(4)) Sfx.EffectAt("Escudo_Rompe", transform.position, 0.7f);   // la corona se rompe
+                if (AnimEvent(4)) sfx.Play("Corona_Rompe");
                 if (stateTime < stateDuration) return;
                 grounded = true;
                 Play(death, 8f, false, Mathf.Min(6, death.Length - 1));

@@ -39,7 +39,11 @@ namespace HealingKnight.Gameplay.Enemies
         private readonly List<Crack> cracks = new List<Crack>();
         private readonly List<Pebble> pebbles = new List<Pebble>();
         private readonly List<Wave> waves = new List<Wave>();
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): piedra enorme con cristales adentro.</summary>
+        private const string Bank = "Jefe_Calculo";
+
         private EnemyHealth health;
+        private BossSfx sfx;
         private bool slammed;
         private Hurtbox box;
         private Transform art;
@@ -53,6 +57,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             box = GetComponent<Hurtbox>();
             poses = GetComponent<BossPoses>();
             if (poses != null && !poses.HasArt) poses = null;
@@ -86,6 +91,7 @@ namespace HealingKnight.Gameplay.Enemies
                 "LITOTRICIA: ondas de choque que rompen el cálculo por sus grietas.");
             slamTimer = slamEvery * 0.7f;
             UpdateCracks();
+            sfx.Play("Entra");
         }
 
         /// <summary>La piedra hecha con figuras (mientras no hay dibujo).</summary>
@@ -159,12 +165,14 @@ namespace HealingKnight.Gameplay.Enemies
             if (hop < 0f && slamTimer <= 0f)
             {
                 hop = 0f;
+                sfx.Charge("CargaSalto", 0.5f);
                 slamTimer = Mathf.Lerp(slamEvery * 0.6f, slamEvery, health.Health01);
                 if (poses != null) poses.Show(BossPoses.Pose.Attack, 1.4f);
             }
             float y = floorY, sx = 1f, sy = 1f;
             if (hop >= 0f)
             {
+                if (hop < 0.5f && hop + dt >= 0.5f) sfx.Play("Salta", 0.9f);
                 hop += dt;
                 if (hop < 0.5f) { sy = 1f - hop * 0.3f; sx = 1f + hop * 0.2f; }
                 else if (hop < 1.3f)
@@ -184,6 +192,7 @@ namespace HealingKnight.Gameplay.Enemies
                     hop = -1f;
                 }
             }
+            else sfx.Idle("Cruje", 1.8f, 3.4f, 0.5f);
             transform.position = new Vector3(transform.position.x, y, 0f);
             float shrink = Mathf.Lerp(0.7f, 1f, health.Health01);
             // Se voltea para que la grieta que brilla te dé la cara: si quedaba del otro lado (atrás de la piedra), las
@@ -195,6 +204,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (Mathf.Abs(crackX) > 0.3f && Mathf.Abs(toPlayer) > 1.2f && Mathf.Sign(crackX * face) != Mathf.Sign(toPlayer))
                 {
                     face = -face;
+                    sfx.Play("Voltea", 0.7f);
                     ParticleFX.Play(ParticleFX.Kind.Burst, (Vector2)transform.position + Vector2.up * radius, new Color(0.85f, 0.73f, 0.45f), 10);
                 }
             }
@@ -213,7 +223,7 @@ namespace HealingKnight.Gameplay.Enemies
                 Vector2 pp = pr.Position;
                 if ((pp - center).sqrMagnitude > r * r || (pp - CrackWorld).sqrMagnitude < 0.7f) continue;
                 pr.Consume();
-                if (tinkCooldown <= 0f) { tinkCooldown = 0.15f; Sfx.EffectAt("Impacto_Anticoagulante", pp, 0.4f); }
+                if (tinkCooldown <= 0f) { tinkCooldown = 0.12f; sfx.Play("Bala_Rebota", pp, 0.5f); }   // aquí no le duele
                 if (!toldTink)
                 {
                     toldTink = true;
@@ -229,7 +239,8 @@ namespace HealingKnight.Gameplay.Enemies
             if (poses != null) poses.SetAngry(true);
             UpdateCracks();
             SpeedBannerShow("¡CRACK!");
-            Sfx.EffectAt("Coagulo_Disuelve", transform.position, 1f);
+            sfx.Play("Grieta", 1f, next == 2 ? 0.9f : 1f);
+            sfx.Play("Piedritas", 0.8f);
             Camera cam = Camera.main;
             if (cam != null && cam.TryGetComponent(out GameCamera gc)) gc.Shake(0.3f, 0.3f);
             for (int i = 0; i < 3; i++) SpawnPebble(i % 2 == 0 ? -1f : 1f, i * 0.6f);
@@ -262,7 +273,7 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     DamageInfo info = DamageInfo.Create(10f, DamageKind.Contact, Team.Enemy, p.t.position);
                     info.knockback = 6f;
-                    player.Health.ApplyDamage(info);
+                    if (player.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Piedrita_Golpea", player.Position, 0.8f);
                     p.alive = false;
                     p.t.gameObject.SetActive(false);
                 }
@@ -273,7 +284,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (!slammed) DialogueEvents.Raise(health, "se_mueve");   // la primera vez que se mueve
             slammed = true;
-            Sfx.EffectAt("Tos_Fuerte", transform.position, 0.9f);
+            sfx.Play("Azota", 1f, 1.12f - 0.12f * health.Health01);   // entre más chica le queda la piedra, más agudo
             Camera cam = Camera.main;
             if (cam != null && cam.TryGetComponent(out GameCamera gc)) gc.Shake(0.25f, 0.25f);
             foreach (int dir in new[] { -1, 1 })
@@ -300,7 +311,7 @@ namespace HealingKnight.Gameplay.Enemies
                     w.hit = true;
                     DamageInfo info = DamageInfo.Create(11f, DamageKind.Contact, Team.Enemy, new Vector2(w.x, floorY));
                     info.knockback = 6f;
-                    player.Health.ApplyDamage(info);
+                    if (player.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", player.Position, 0.8f);
                 }
             }
         }
@@ -311,7 +322,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (Vector2.Distance(player.Motor.Center, center) > r + 0.4f) return;
             DamageInfo info = DamageInfo.Create(14f, DamageKind.Contact, Team.Enemy, center);
             info.knockback = 8f;
-            player.Health.ApplyDamage(info);
+            if (player.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", player.Position);
             contactCooldown = 1f;
         }
 

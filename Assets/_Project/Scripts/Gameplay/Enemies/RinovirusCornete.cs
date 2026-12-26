@@ -6,6 +6,7 @@ using HealingKnight.Gameplay.CameraSystem;
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Dialogue;
 using HealingKnight.Gameplay.Effects;
+using HealingKnight.Gameplay.Enemies.Rules;
 using HealingKnight.Gameplay.Hazards;
 using HealingKnight.Gameplay.Level;
 using HealingKnight.Gameplay.Movement;
@@ -19,6 +20,9 @@ namespace HealingKnight.Gameplay.Enemies
     /// Ciclo (fase 1): rebote viral (2 saltos) → se pega al cornete y escupe moco (3) → [cada 2 ciclos: el gran estornudo
     /// lo despega, gira con el viento, cae y queda aturdido 3 s] → se coloca y se INFLA (resiste: recibe 25 %) →
     /// ESTALLIDO radial de burbujas (8) → queda desinflado y vulnerable 2.5 s (recibe 150 %) → se recupera.
+    /// REBOTES A TODA VELOCIDAD (un ciclo sí y uno no; en fase 2, en todos): se comprime y tiembla (0.95 s, con la línea
+    /// de salida y la marca de su primera caída) → sale disparado y rebota por paredes, piso y techo → pierde fuerza en
+    /// tres brinquitos → queda mareado (recibe 150 %). La marca del piso SIEMPRE dice dónde va a caer (RicochetPath).
     /// Fase 2 (≤ 50 %): rebote de 3 saltos más rápido, alterna moco (5) e invocación de 3 rinovirus, inflado más rápido
     /// y 12 burbujas que rebotan una vez en las paredes.
     ///
@@ -40,11 +44,15 @@ namespace HealingKnight.Gameplay.Enemies
             Reposition, Landing, AttachToWall, WallAttached, Spit,
             InflateStart, InflatedHold, BubbleBurst, DeflatedStunned, Recover,
             Summon,
+            RicochetWindup, Ricochet, RicochetSettle, RicochetStunned,
             SneezeWarning, DetachFromWall, WindTumble, CrashLanding, SneezeStunned,
             DeathInflation, DeathDeflation, Defeated
         }
 
-        private enum Step { Bounce, Spit, Summon, Sneeze, Overload }
+        private enum Step { Bounce, Spit, Summon, Ricochet, Sneeze, Overload }
+
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): hule, moco y voz de nariz tapada.</summary>
+        public const string Bank = "Jefe_RinovirusCornete";
 
         // ------------------------------------------------------------------ Inspector (balance)
         [Header("General")]
@@ -60,6 +68,19 @@ namespace HealingKnight.Gameplay.Enemies
         [Tooltip("Altura del brinco (de la parte de abajo del cuerpo). Knight pasa por debajo.")]
         [SerializeField] private float bounceHeight = 3.2f;
         [SerializeField] private float bounceDamagePhase1 = 12f, bounceDamagePhase2 = 15f, bounceKnockback = 5f;
+
+        [Header("Rebotes a toda velocidad")]
+        [SerializeField] private float ricochetWindupPhase1 = 0.95f, ricochetWindupPhase2 = 0.75f;
+        [SerializeField] private float ricochetSpeedPhase1 = 13f, ricochetSpeedPhase2 = 16f;
+        [Tooltip("Cuántas veces cae al piso antes de perder fuerza (entre una y otra también pega en el techo y las paredes).")]
+        [SerializeField, Min(1)] private int ricochetLandingsPhase1 = 4, ricochetLandingsPhase2 = 6;
+        [SerializeField] private float ricochetDamagePhase1 = 12f, ricochetDamagePhase2 = 15f, ricochetKnockback = 7f;
+        [Tooltip("Con qué frecuencia busca caer donde estás (si no, cae donde salga).")]
+        [SerializeField, Range(0f, 1f)] private float ricochetAimPhase1 = 0.55f, ricochetAimPhase2 = 0.75f;
+        [Tooltip("Cuánto queda mareado al terminar (recibe más daño).")]
+        [SerializeField] private float ricochetStunPhase1 = 2.2f, ricochetStunPhase2 = 1.7f;
+        [Tooltip("Altura del techo donde rebota: la orilla de arriba de la pantalla.")]
+        [SerializeField] private float ricochetHeight = 7.7f;
 
         [Header("Bombardeo de mucosidad")]
         [SerializeField] private float spitWindup = 0.75f;
@@ -131,6 +152,22 @@ namespace HealingKnight.Gameplay.Enemies
         private bool clipLoop, eventFired;
         private int eventIndex = -1, frameOffset;
 
+        // rebotes a toda velocidad
+        private const float SquashTime = 0.055f;      // lo que se queda aplastado contra la superficie (y suelta el boing)
+        private const int GhostCount = 8;
+        private static readonly Color MarkColor = new Color(0.98f, 0.32f, 0.85f), GhostColor = new Color(0.95f, 0.45f, 1f, 0.5f);
+        private RicochetPath path;
+        private RicochetPath.Surface squashedOn;
+        private float squash, launchTime, ricochetHitCooldown, artSpin, ghostTimer, foldX;
+        private int landingsLeft, settleHop;
+        private Vector2 artPush;
+        private bool toldRicochet;
+        private SpriteRenderer landingMark, launchLine;
+        private readonly SpriteRenderer[] ghosts = new SpriteRenderer[GhostCount];
+        private int nextGhost;
+        private Sprite[] ricochetBall, ricochetStretch, ricochetSquash;
+        private BossSfx sfx;
+
         private Sprite[] idleClip, idleEnragedClip, entradaClip, adhesionClip, danoClip, prepClip, airClip, impactClip, spitClip,
             inflateClip, pressureClip, burstClip, stunClip, recoverClip, summonClip, detachClip, spinClip, crashClip,
             enrageClip, deathClip, bubbleFly, bubblePop, auraClip, decoClip;
@@ -145,6 +182,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             health = GetComponent<EnemyHealth>();
             hurtbox = GetComponent<Hurtbox>();
+            sfx = BossSfx.For(this, Bank);
         }
 
         private void OnEnable()
@@ -182,7 +220,7 @@ namespace HealingKnight.Gameplay.Enemies
             string bossName = Application.isMobilePlatform ? "REY DEL ESTORNUDO" : "RINOVIRUS DEL CORNETE — EL REY DEL ESTORNUDO";
             GameplayEvents.RaiseBossStarted(bossName, health);   // también abre la presentación (diálogo "presentacion")
             bossBarOpen = true;
-            Sfx.EffectAt("Virus_Prepara", transform.position, 0.7f);
+            sfx.Play("Entra");
             Render();
         }
 
@@ -220,6 +258,10 @@ namespace HealingKnight.Gameplay.Enemies
             crashClip = Get("Caida");
             enrageClip = Get("Enfurecimiento");
             deathClip = Get("Muerte");
+            // Rebotes a toda velocidad: cuadros de las hojas que ya existen (redondo y enojado, estirado y aplastado).
+            ricochetBall = Pick(airClip, 0, 1, 4, 5);
+            ricochetStretch = Pick(airClip, 2);
+            ricochetSquash = Pick(impactClip, 2);
             bubbleFly = Folder("Proyectiles", "BurbujaVuelo");
             bubblePop = Folder("Proyectiles", "BurbujaExplosion");
             auraClip = Folder("Efectos", "AuraPresion");
@@ -235,6 +277,13 @@ namespace HealingKnight.Gameplay.Enemies
             if (frames != null) return frames;
             Debug.LogWarning($"[RinovirusCornete] Falta Resources/{Art}{folder}: se usa el reposo en su lugar.");
             return artFallback;
+        }
+
+        /// <summary>Algunos cuadros de una animación (o toda, si es el dibujo de respaldo y no los tiene).</summary>
+        private static Sprite[] Pick(Sprite[] frames, params int[] which)
+        {
+            if (frames.Length <= which[which.Length - 1]) return frames;
+            return Array.ConvertAll(which, i => frames[i]);
         }
 
         /// <summary>Cuadros de una carpeta (ordenados por nombre: _00, _01...), cargados una sola vez.</summary>
@@ -270,6 +319,15 @@ namespace HealingKnight.Gameplay.Enemies
             bubbleRoot = new GameObject("Burbujas virales (Rinovirus)").transform;   // fuera del jefe: no se mueven con él
             int count = Mathf.Max(bubblesPhase1, bubblesPhase2) * 2;
             for (int i = 0; i < count; i++) bubbles.Add(ViralBubble.Create(bubbleRoot, bubbleFly, bubblePop, bubbleDiameter, 30));
+
+            landingMark = CodeSprites.Add(bubbleRoot, CodeSprites.Circle, MarkColor, 38, Vector2.zero, new Vector2(normalDiameter, 0.3f), "Dónde va a caer");
+            launchLine = CodeSprites.Add(bubbleRoot, CodeSprites.Square, MarkColor, 26, Vector2.zero, Vector2.one, "Hacia dónde sale");
+            landingMark.enabled = launchLine.enabled = false;
+            for (int i = 0; i < ghosts.Length; i++)
+            {
+                ghosts[i] = CodeSprites.Add(bubbleRoot, idleClip[0], GhostColor, 25, Vector2.zero, Vector2.one, "Estela");
+                ghosts[i].enabled = false;
+            }
         }
 
         private void BuildArenaProps()
@@ -278,6 +336,7 @@ namespace HealingKnight.Gameplay.Enemies
             arenaProps = new GameObject("Refugio y estornudo del cornete");
             mucus = arenaProps.AddComponent<MucusCannon>();
             mucus.SetManualFire();   // solo dispara cuando el jefe escupe
+            mucus.SetBossSounds(Bank);
             mucus.ConfigureSpit(spitDamage, 1.1f, puddleSeconds, spitSlow, spitSlowSeconds, transform);
             wind = arenaProps.AddComponent<WindBlast>();
             wind.ConfigureEncounterSneeze(minX, maxX);
@@ -285,7 +344,7 @@ namespace HealingKnight.Gameplay.Enemies
                 "NODO: ¡Estornudo inminente! ¡Agáchate detrás del pliegue nasal!", "");
             wind.GustStarted += OnGust;
 
-            float x = Mathf.Lerp(left, right, 0.52f);
+            float x = foldX = Mathf.Lerp(left, right, 0.52f);
             var fold = new GameObject("Pliegue nasal");
             fold.transform.SetParent(arenaProps.transform, false);
             fold.transform.position = new Vector2(x, floor);
@@ -376,7 +435,16 @@ namespace HealingKnight.Gameplay.Enemies
             art.sprite = s;
             art.flipX = !facingRight;
             art.transform.localScale = new Vector3(Scale, Scale, 1f);
-            art.transform.localPosition = new Vector3(0f, body.z, 0f);   // el pivote es el centro del cuerpo: se sube lo que mide abajo
+            if (state == State.Ricochet)
+            {
+                // Hecho bolita: el dibujo gira alrededor de su centro, que va siempre a un radio del punto de apoyo.
+                art.transform.localPosition = (Vector2)artPush + Vector2.up * NormalRadius;
+                art.transform.localRotation = Quaternion.Euler(0f, 0f, artSpin);
+                if (hurtbox.enabled) hurtbox.SetBox(new Vector2(0f, NormalRadius), Vector2.one * (normalDiameter * 0.84f));
+                return;
+            }
+            art.transform.localRotation = Quaternion.identity;
+            art.transform.localPosition = new Vector3(artPush.x, body.z + artPush.y, 0f);   // el pivote es el centro del cuerpo: se sube lo que mide abajo
 
             // Hurtbox = el cuerpo visible (sin partículas ni gotas sueltas).
             if (hurtbox.enabled)
@@ -470,7 +538,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (stateTime < 0.15f) ContactDamage();
                     if (AnimEvent())
                     {
-                        Sfx.EffectAt("Alveolo_Rebote", transform.position, 0.8f);
+                        sfx.Play("Boing", 0.9f, phase == 2 ? 1.08f : 0.96f);
                         Shake(0.12f, 0.15f);
                     }
                     if (ClipDone)
@@ -489,7 +557,7 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         Play(impactClip, 15f, false, 3);
                         Enter(State.Landing, 0f);
-                        Sfx.EffectAt("Piso_Ruidoso", transform.position, 0.5f);
+                        sfx.Play("Boing", 0.5f, 0.85f);   // solo se acomoda: más bajito y más grave
                     }
                     break;
                 }
@@ -507,7 +575,7 @@ namespace HealingKnight.Gameplay.Enemies
                         facingRight = onRightWall;                 // la mucosidad mira hacia la pared
                         Play(adhesionClip, 8f, false);
                         Enter(State.WallAttached, 0f);
-                        Sfx.EffectAt("Moco_Splat", transform.position, 0.45f);
+                        sfx.Play("Pega", 0.7f);
                     }
                     break;
                 }
@@ -524,13 +592,11 @@ namespace HealingKnight.Gameplay.Enemies
 
                 // ---------------------------------------------------------- sobrecarga y estallido
                 case State.InflateStart:
-                    if (stateTime >= stateDuration * 0.5f && stateTime - dt < stateDuration * 0.5f)
-                        Sfx.EffectAt("Alveolo_Infla", transform.position, 0.7f);
                     if (ClipDone)
                     {
                         Play(pressureClip, 10f, true);
                         Enter(State.InflatedHold, phase == 2 ? holdTimePhase2 : holdTimePhase1);
-                        Sfx.EffectAt("Latido_Lub", transform.position, 0.8f);
+                        sfx.Charge("Presion", stateDuration + 2f / 12f, 0.9f);   // ya no le cabe más: rechina hasta que truena (cuadro 3 del estallido)
                         Shake(0.04f, stateDuration);
                     }
                     break;
@@ -550,23 +616,41 @@ namespace HealingKnight.Gameplay.Enemies
                         Play(stunClip, 5f, true);
                         Enter(State.DeflatedStunned, deflatedTime);
                         DialogueEvents.Raise(health, "vulnerable");
-                        Sfx.EffectAt("Alveolo_Desinfla", transform.position, 0.6f);
+                        sfx.Play("Desinfla", 0.8f);
                     }
                     break;
 
                 case State.DeflatedStunned:
                 case State.SneezeStunned:
+                case State.RicochetStunned:
                     if (stateTime >= stateDuration)
                     {
                         Play(recoverClip, 8f, false);
                         Enter(State.Recover, 0f);
-                        Sfx.EffectAt("Aire_Impulso", transform.position, 0.5f);
+                        sfx.Play("Recupera", 0.7f);
                     }
                     break;
 
                 case State.Recover:
                     if (ClipDone) StepDone();
                     break;
+
+                // ---------------------------------------------------------- rebotes a toda velocidad
+                case State.RicochetWindup:
+                    UpdateRicochetWindup();
+                    break;
+
+                case State.Ricochet:
+                    UpdateRicochet(dt);
+                    break;
+
+                case State.RicochetSettle:
+                {
+                    // Ya sin fuerza (y sin pegar): tres brinquitos cada vez más chicos, como cualquier pelota.
+                    transform.position = Arc(moveFrom, moveTo, moveArc, Progress);
+                    if (Progress >= 1f) NextSettleHop();
+                    break;
+                }
 
                 // ---------------------------------------------------------- enjambre
                 case State.Summon:
@@ -608,7 +692,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case State.CrashLanding:
                     if (AnimEvent())
                     {
-                        Sfx.EffectAt("Moco_Splat", transform.position, 0.7f);
+                        sfx.Play("Cae");
                         Shake(0.2f, 0.2f);
                         ParticleFX.Play(ParticleFX.Kind.Burst, (Vector2)transform.position + Vector2.up * 0.3f, new Color(0.8f, 0.9f, 0.3f), 8);
                     }
@@ -660,7 +744,7 @@ namespace HealingKnight.Gameplay.Enemies
             Play(enrageClip, 6f, false);
             Enter(State.PhaseTransition, 0f);
             DialogueEvents.Raise(health, "fase2");
-            Sfx.EffectAt("Lombriz_Ruge", transform.position, 0.7f);
+            sfx.Play("Enfurece");
             Shake(0.1f, 0.6f);
         }
 
@@ -674,14 +758,16 @@ namespace HealingKnight.Gameplay.Enemies
                 case Step.Bounce: StartBounce(); break;
                 case Step.Spit: StartSpit(); break;
                 case Step.Summon: StartSummon(); break;
+                case Step.Ricochet: StartRicochet(); break;
                 case Step.Sneeze: StartSneeze(); break;
                 case Step.Overload: StartOverload(); break;
             }
         }
 
         /// <summary>
-        /// Patrón aprendible (no aleatorio): rebote → moco (fase 2: alterna moco e invocación) → [estornudo cada N ciclos]
-        /// → sobrecarga + estallido + vulnerable + recuperación.
+        /// Patrón aprendible (no aleatorio): rebote → moco (fase 2: alterna moco e invocación) → [rebotes a toda velocidad:
+        /// un ciclo sí y uno no; en fase 2 siempre] → [estornudo cada N ciclos] → sobrecarga + estallido + vulnerable +
+        /// recuperación.
         /// </summary>
         private void BuildCycle()
         {
@@ -690,6 +776,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (phase == 2 && summonNext && minionPrefab != null && minionsThisFight < minionMaxPerFight) plan.Add(Step.Summon);
             else plan.Add(Step.Spit);
             summonNext = !summonNext;
+            if (phase == 2 || cycle % 2 == 1) plan.Add(Step.Ricochet);
             if (cycle % Mathf.Max(1, sneezeEveryCycles) == 0 && wind != null) plan.Add(Step.Sneeze);
             plan.Add(Step.Overload);
         }
@@ -704,7 +791,7 @@ namespace HealingKnight.Gameplay.Enemies
             facingRight = transform.position.x < mid;
             Play(prepClip, prepClip.Length / Mathf.Max(0.1f, bounceWindup), false);
             Enter(State.BounceWindup, 0f);
-            Sfx.EffectAt("Enemigo_Prepara", transform.position, 0.6f);
+            sfx.Charge("CargaSalto", bounceWindup, 0.8f);
             DialogueEvents.Raise(health, "rebote");
         }
 
@@ -720,7 +807,7 @@ namespace HealingKnight.Gameplay.Enemies
             moveArc = bounceHeight;
             Play(airClip, 12f, true);
             Enter(State.BounceAirborne, phase == 2 ? hopTimePhase2 : hopTimePhase1);
-            Sfx.EffectAt("Aire_Impulso", transform.position, 0.45f);
+            sfx.Play("Salta", 0.6f, phase == 2 ? 1.12f : 1f);
         }
 
         /// <summary>Daño del rebote: una vez por salto, solo si los cuerpos se tocan (sin daño cada cuadro).</summary>
@@ -730,9 +817,254 @@ namespace HealingKnight.Gameplay.Enemies
             PlayerController player = PlayerController.Current;
             if (player == null || !player.TryGetComponent(out Hurtbox box) || !box.IsAlive || !box.OverlapsRect(hurtbox.WorldRect)) return;
             hopHit = true;
-            DamageInfo info = DamageInfo.Create(phase == 2 ? bounceDamagePhase2 : bounceDamagePhase1, DamageKind.Contact, Team.Enemy, transform.position);
-            info.knockback = bounceKnockback;
-            box.Damageable.ApplyDamage(info);
+            HitPlayer(box, phase == 2 ? bounceDamagePhase2 : bounceDamagePhase1, bounceKnockback, transform.position);
+        }
+
+        /// <summary>El golpe de su cuerpo de hule (suena solo si de verdad te pegó).</summary>
+        private void HitPlayer(Hurtbox box, float damage, float knockback, Vector2 from)
+        {
+            DamageInfo info = DamageInfo.Create(damage, DamageKind.Contact, Team.Enemy, from);
+            info.knockback = knockback;
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center, 0.8f);
+        }
+
+        // ---------------------------------------------------------- rebotes a toda velocidad
+        private void StartRicochet()
+        {
+            // Desde donde esté: pegado al cornete o en el piso.
+            float top = ricochetHeight;
+            Camera cam = Camera.main;
+            if (cam != null && cam.orthographic)   // el techo es la orilla de arriba de lo que se ve
+                top = Mathf.Clamp(cam.transform.position.y + cam.orthographicSize - floor, ricochetHeight - 1.2f, ricochetHeight + 0.6f);
+            path = new RicochetPath(GroundX(minX, NormalRadius), GroundX(maxX, NormalRadius), floor + NormalRadius, floor + top - NormalRadius, () => UnityEngine.Random.value)
+            {
+                AvoidX = foldX,
+                AvoidHalf = NormalRadius + 0.35f,   // no cae encima del pliegue nasal
+                Fair = CanDodge
+            };
+            Aim(true);
+            PlayerController player = PlayerController.Current;
+            Vector2 center = (Vector2)transform.position + Vector2.up * NormalRadius;
+            path.Launch(center.x, center.y, player != null && player.Position.x < center.x ? -1 : 1);
+            facingRight = path.DirX > 0f;
+
+            float windup = phase == 2 ? ricochetWindupPhase2 : ricochetWindupPhase1;
+            Play(prepClip, 4f / Mathf.Max(0.1f, windup), false, 0, 0);   // se aplasta despacio y se queda comprimido
+            Enter(State.RicochetWindup, windup);
+            landingsLeft = Mathf.Max(1, phase == 2 ? ricochetLandingsPhase2 : ricochetLandingsPhase1);
+            ricochetHitCooldown = 0f;
+            sfx.Charge("CargaRebote", windup);
+            DialogueEvents.Raise(health, "rebotes");
+            if (toldRicochet) return;
+            toldRicochet = true;
+            GameplayEvents.RaiseMessage("NODO: ¡Va a rebotar por todos lados! La marca del piso dice dónde va a caer: quítate de ahí.");
+        }
+
+        /// <summary>
+        /// ¿Alcanzas a quitarte de donde va a caer? Cuenta lo que tardas en reaccionar y en correr hasta donde ya no te
+        /// toca, sin salida por donde topas con la pared o con el pliegue nasal. Si no alcanzas, cae en otro lado.
+        /// </summary>
+        private bool CanDodge(float landingX, float distance)
+        {
+            PlayerController player = PlayerController.Current;
+            if (player == null) return true;
+            const float half = 0.4f, react = 0.3f, run = 5f;
+            float x = player.Position.x, zone = NormalRadius + 0.65f, foldHalf = 0.55f + half;
+            if (Mathf.Abs(x - landingX) >= zone) return true;
+            float leftLimit = x > foldX ? foldX + foldHalf : minX + half, rightLimit = x < foldX ? foldX - foldHalf : maxX - half;
+            float escape = float.PositiveInfinity;
+            if (landingX - zone >= leftLimit) escape = x - (landingX - zone);
+            if (landingX + zone <= rightLimit) escape = Mathf.Min(escape, landingX + zone - x);
+            float speed = phase == 2 ? ricochetSpeedPhase2 : ricochetSpeedPhase1;
+            return distance / speed + SquashTime * 2f >= react + escape / run;
+        }
+
+        /// <summary>A veces busca caer donde estás; si no, donde salga.</summary>
+        private void Aim(bool always)
+        {
+            PlayerController player = PlayerController.Current;
+            bool aim = player != null && (always || UnityEngine.Random.value < (phase == 2 ? ricochetAimPhase2 : ricochetAimPhase1));
+            path.Target = aim ? player.Position.x : (float?)null;
+        }
+
+        private void UpdateRicochetWindup()
+        {
+            // Tiembla cada vez más fuerte, enseña hacia dónde sale y dónde va a caer primero.
+            float k = Progress;
+            artPush = UnityEngine.Random.insideUnitCircle * (0.02f + 0.1f * k);
+            if (clipTime * clipFps > 3f) clipTime = 3f / clipFps;   // se queda en el cuadro más comprimido
+            ShowLandingMark(0.35f + 0.4f * k);
+            var center = new Vector2(path.X, path.Y);
+            var dir = new Vector2(path.DirX, path.DirY);
+            const float length = 3.4f;
+            launchLine.enabled = true;
+            launchLine.transform.position = center + dir * (NormalRadius + length * 0.5f);
+            launchLine.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            launchLine.transform.localScale = new Vector3(length, 0.1f + 0.1f * k, 1f) / CodeSprites.Square.bounds.size.x;
+            launchLine.color = new Color(MarkColor.r, MarkColor.g, MarkColor.b, 0.25f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * (10f + 14f * k))));
+            if (stateTime < stateDuration) return;
+
+            launchLine.enabled = false;
+            artPush = Vector2.zero;
+            squash = 0f;
+            launchTime = Time.time;
+            Enter(State.Ricochet, 0f);
+            FlyClip();
+            sfx.Play("Lanza");
+            Shake(0.15f, 0.15f);
+            ParticleFX.Play(ParticleFX.Kind.Burst, center - dir * NormalRadius, MarkColor, 8);
+        }
+
+        private void UpdateRicochet(float dt)
+        {
+            float speed = phase == 2 ? ricochetSpeedPhase2 : ricochetSpeedPhase1;
+            sfx.Hold("Zumba", 0.55f, phase == 2 ? 1.15f : 1f);
+            ShowLandingMark(0.8f);
+            if (ricochetHitCooldown > 0f) ricochetHitCooldown -= dt;
+
+            if (squash > 0f)
+            {
+                // Aplastado contra la superficie; al soltarse sale estirado.
+                squash -= dt;
+                if (squash > 0f) { RicochetContact(); return; }
+                launchTime = Time.time;
+                artPush = Vector2.zero;
+                facingRight = path.DirX > 0f;
+                if (landingsLeft <= 0) { StartSettle(); return; }
+                FlyClip();
+            }
+
+            float distance = speed * dt;
+            if (path.Advance(ref distance, out RicochetPath.Surface hit)) Splat(hit);
+            transform.position = new Vector2(path.X, path.Y - NormalRadius);
+            if (squash <= 0f)
+            {
+                if (Time.time - launchTime > 0.07f && clip != ricochetBall) Play(ricochetBall, 16f, true);
+                if (clip == ricochetBall) artSpin -= (facingRight ? 1f : -1f) * 900f * dt;
+                LeaveGhost(dt);
+            }
+            RicochetContact();
+        }
+
+        /// <summary>Sale estirado hacia donde va (el dibujo estirado apunta un poco hacia arriba).</summary>
+        private void FlyClip()
+        {
+            Play(ricochetStretch, 10f, true);
+            float angle = Mathf.Atan2(path.DirY, Mathf.Abs(path.DirX)) * Mathf.Rad2Deg - 25f;
+            artSpin = facingRight ? angle : -angle;
+        }
+
+        /// <summary>Pegó: se aplasta contra la superficie, tiembla el escenario y suena (el piso, más fuerte y más grave).</summary>
+        private void Splat(RicochetPath.Surface hit)
+        {
+            squashedOn = hit;
+            squash = SquashTime;
+            Play(ricochetSquash, 10f, true);
+            artSpin = hit == RicochetPath.Surface.Floor ? 0f : hit == RicochetPath.Surface.Ceiling ? 180f : hit == RicochetPath.Surface.LeftWall ? -90f : 90f;
+            Vector2 into = Quaternion.Euler(0f, 0f, artSpin) * Vector2.down;
+            artPush = into * Mathf.Max(0f, NormalRadius - Body(CurrentSprite).z);
+            Vector2 at = new Vector2(path.X, path.Y) + into * NormalRadius;
+
+            bool onFloor = hit == RicochetPath.Surface.Floor;
+            if (onFloor)
+            {
+                landingsLeft--;
+                sfx.Play("BoingFuerte", at, 1f, phase == 2 ? 1.06f : 1f);
+            }
+            else sfx.Play("Boing", at, 0.85f, hit == RicochetPath.Surface.Ceiling ? 1.32f : 1.14f);
+            Shake(onFloor ? 0.24f : 0.13f, onFloor ? 0.18f : 0.12f);
+            ParticleFX.Play(ParticleFX.Kind.Burst, at, new Color(0.85f, 0.9f, 0.35f), onFloor ? 10 : 6);
+            Aim(false);   // lo que sigue después de la próxima caída
+        }
+
+        private void RicochetContact()
+        {
+            if (ricochetHitCooldown > 0f) return;
+            PlayerController player = PlayerController.Current;
+            var center = new Vector2(path.X, path.Y);
+            if (player == null || !player.TryGetComponent(out Hurtbox box) || !box.IsAlive || !box.OverlapsCircle(center, NormalRadius * 0.88f)) return;
+            ricochetHitCooldown = 0.9f;   // una vez por pasada
+            HitPlayer(box, phase == 2 ? ricochetDamagePhase2 : ricochetDamagePhase1, ricochetKnockback, center);
+        }
+
+        /// <summary>Último golpe contra el piso: se le acaba la fuerza.</summary>
+        private void StartSettle()
+        {
+            landingMark.enabled = false;
+            artSpin = 0f;
+            settleHop = 0;
+            transform.position = new Vector2(path.X, floor);
+            moveTo = transform.position;
+            NextSettleHop();
+        }
+
+        private void NextSettleHop()
+        {
+            // Alto, largo y duración de cada brinquito; luego se queda viendo estrellitas.
+            if (settleHop >= 3)
+            {
+                Play(stunClip, 5f, true);
+                Enter(State.RicochetStunned, phase == 2 ? ricochetStunPhase2 : ricochetStunPhase1);
+                sfx.Play("Mareado", 0.8f);
+                DialogueEvents.Raise(health, "vulnerable");
+                return;
+            }
+            float power = settleHop == 0 ? 1f : settleHop == 1 ? 0.5f : 0.2f;
+            if (settleHop > 0) sfx.Play("Boing", 0.25f + 0.5f * power, 1.25f - 0.4f * power);
+            moveFrom = transform.position;
+            float x = GroundX(moveFrom.x + (facingRight ? 1f : -1f) * 2.4f * power, NormalRadius);
+            moveTo = new Vector2(x, floor);
+            moveArc = 1.7f * power;
+            settleHop++;
+            Play(airClip, 12f, true);
+            Enter(State.RicochetSettle, 0.28f + 0.4f * power);
+        }
+
+        /// <summary>Marca del piso: se hace más chica y más fuerte conforme se acerca.</summary>
+        private void ShowLandingMark(float alpha)
+        {
+            bool last = state == State.Ricochet && landingsLeft <= 0;
+            landingMark.enabled = !last;
+            if (last) return;
+            float near = 1f - Mathf.Clamp01(path.DistanceToLanding / 9f);
+            float unit = CodeSprites.Circle.bounds.size.x;
+            landingMark.transform.position = new Vector2(path.LandingX, floor + 0.08f);
+            landingMark.transform.localScale = new Vector3(normalDiameter * Mathf.Lerp(1.45f, 1f, near), 0.34f, 1f) / unit;
+            landingMark.color = new Color(MarkColor.r, MarkColor.g, MarkColor.b, alpha * Mathf.Lerp(0.45f, 1f, near));
+        }
+
+        private void LeaveGhost(float dt)
+        {
+            if ((ghostTimer -= dt) > 0f) return;
+            ghostTimer = 0.032f;
+            SpriteRenderer g = ghosts[nextGhost];
+            nextGhost = (nextGhost + 1) % ghosts.Length;
+            g.sprite = art.sprite;
+            g.flipX = art.flipX;
+            g.transform.SetPositionAndRotation(art.transform.position, art.transform.rotation);
+            g.transform.localScale = art.transform.lossyScale;
+            g.color = GhostColor;
+            g.enabled = true;
+        }
+
+        private void FadeGhosts(float dt)
+        {
+            foreach (SpriteRenderer g in ghosts)
+            {
+                if (g == null || !g.enabled) continue;
+                Color c = g.color;
+                c.a -= dt * 2.4f;
+                g.color = c;
+                if (c.a <= 0f) g.enabled = false;
+            }
+        }
+
+        private void HideRicochet()
+        {
+            artPush = Vector2.zero;
+            artSpin = 0f;
+            if (landingMark != null) landingMark.enabled = false;
+            if (launchLine != null) launchLine.enabled = false;
         }
 
         // ---------------------------------------------------------- moco
@@ -750,13 +1082,14 @@ namespace HealingKnight.Gameplay.Enemies
             // Evento en el cuadro 4: los 3 primeros cuadros duran la anticipación (~0.75 s).
             Play(spitClip, 3f / Mathf.Max(0.1f, spitWindup), false, 4);
             Enter(State.Spit, 0f);
-            Sfx.EffectAt("Acido_Burbujeo", transform.position, 0.5f);
+            sfx.Charge("CargaMoco", spitWindup, 0.9f);
             DialogueEvents.Raise(health, "moco");
         }
 
         private void SpitMucus()
         {
             if (mucus == null) return;
+            sfx.Play("Escupe");
             Vector3 body = Body(CurrentSprite);
             Vector2 mouth = (Vector2)transform.position + new Vector2((facingRight ? 1f : -1f) * body.x * 0.3f, body.z);
             int n = phase == 2 ? spitCountPhase2 : spitCountPhase1;
@@ -792,7 +1125,7 @@ namespace HealingKnight.Gameplay.Enemies
             Enter(State.InflateStart, t);
             if (aura != null) aura.enabled = true;
             decoOn = 1f;
-            Sfx.EffectAt("Tos_Inhala", transform.position, 0.7f);
+            sfx.Charge("Infla", t);
             DialogueEvents.Raise(health, "sobrecarga");
         }
 
@@ -819,8 +1152,8 @@ namespace HealingKnight.Gameplay.Enemies
             if (aura != null) aura.enabled = false;
             decoOn = 0f;
             Shake(0.25f, 0.25f);
-            Sfx.EffectAt("Gas_Revienta", center, 0.9f);
-            Sfx.EffectAt("Alveolo_Desinfla", center, 0.7f);
+            sfx.Play("Revienta", center);
+            sfx.Play("Esfera_Sale", center, 0.8f);
             DialogueEvents.Raise(health, "estallido");
         }
 
@@ -841,7 +1174,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             Play(summonClip, 8f, false, 5);
             Enter(State.Summon, 0f);
-            Sfx.EffectAt("Virus_Prepara", transform.position, 0.7f);
+            sfx.Play("CargaInvoca", 0.9f);
             DialogueEvents.Raise(health, "invoca");
         }
 
@@ -880,7 +1213,7 @@ namespace HealingKnight.Gameplay.Enemies
                 minionsThisFight++;
                 ParticleFX.Play(ParticleFX.Kind.Burst, new Vector2(x, y), new Color(0.75f, 0.35f, 0.9f), 6);
             }
-            Sfx.EffectAt("Virus_Rinovirus_Disparo", transform.position, 0.7f);
+            sfx.Play("Invoca", 0.9f);
         }
 
         private void UpdateMinions()
@@ -935,7 +1268,7 @@ namespace HealingKnight.Gameplay.Enemies
                 player.Health.ApplyDamage(info);
             }
             // El estornudo limpia: burbujas y moco del área.
-            foreach (ViralBubble b in bubbles) if (b != null) b.Pop(true);
+            foreach (ViralBubble b in bubbles) if (b != null) b.Pop();
             if (mucus != null) mucus.PopAll();
             if (state == State.SneezeWarning) Detach();
         }
@@ -945,7 +1278,7 @@ namespace HealingKnight.Gameplay.Enemies
             facingRight = onRightWall;
             Play(detachClip, 10f, false, 5);
             Enter(State.DetachFromWall, 0f);
-            Sfx.EffectAt("Moco_Splat", transform.position, 0.5f);
+            sfx.Play("Despega", 0.8f);
         }
 
         // ---------------------------------------------------------- movimiento
@@ -1018,6 +1351,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case State.BubbleBurst: return Mathf.Lerp(inflatedDamageTaken, 1f, Mathf.Clamp01(clipTime * clipFps / ClipLength));
                 case State.DeflatedStunned:
                 case State.SneezeStunned:
+                case State.RicochetStunned:
                 case State.CrashLanding: return vulnerableDamageTaken;
                 case State.Recover: return Mathf.Lerp(vulnerableDamageTaken, 1f, Mathf.Clamp01(clipTime * clipFps / ClipLength));
                 default: return 1f;
@@ -1036,6 +1370,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void UpdateEffects(float dt)
         {
+            FadeGhosts(dt);
             if (aura != null && aura.enabled)
                 auraAlpha = Mathf.MoveTowards(auraAlpha, state == State.InflateStart ? Progress : 1f, dt * 3f);
             else auraAlpha = 0f;
@@ -1077,7 +1412,7 @@ namespace HealingKnight.Gameplay.Enemies
             plan.Clear();
             phaseTwoPending = false;
             hurtbox.enabled = false;
-            foreach (ViralBubble b in bubbles) if (b != null) b.Pop(true);
+            foreach (ViralBubble b in bubbles) if (b != null) b.Pop();
             if (mucus != null) mucus.PopAll();
             if (wind != null) { wind.GustStarted -= OnGust; wind.CancelSneeze(); wind.enabled = false; }
             foreach (EnemyHealth e in minions) RemoveMinion(e);
@@ -1085,6 +1420,7 @@ namespace HealingKnight.Gameplay.Enemies
             minionBorn.Clear();
             if (aura != null) aura.enabled = false;
             decoOn = 0f;
+            HideRicochet();
 
             // Al inflarse al 195 % no debe salirse de la arena: se recorre hacia adentro mientras crece.
             moveFrom = transform.position;
@@ -1092,7 +1428,6 @@ namespace HealingKnight.Gameplay.Enemies
             facingRight = true;
             Play(deathClip, 6f, false);
             Enter(State.DeathInflation, Mathf.Min(6, deathClip.Length) / 6f);
-            Sfx.EffectAt("Alveolo_Infla", transform.position, 0.8f);
         }
 
         private void UpdateDeath()
@@ -1108,7 +1443,7 @@ namespace HealingKnight.Gameplay.Enemies
                 int rest = Mathf.Max(1, deathClip.Length - 6);
                 Play(deathClip, 8f, false, 0, Mathf.Min(6, deathClip.Length - 1));
                 Enter(State.DeathDeflation, rest / 8f);
-                Sfx.EffectAt("Gas_Revienta", transform.position, 1f);
+                sfx.Play("Muere_Truena");
                 Shake(0.25f, 0.3f);
                 return;
             }

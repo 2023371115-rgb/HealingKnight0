@@ -23,6 +23,10 @@ namespace HealingKnight.Gameplay.Enemies
     /// </summary>
     public class CisticercoBoss : ProfiledMiniBoss
     {
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): burbuja de vidrio y agua a presión, chispas y ganchos.</summary>
+        private const string Bank = "Jefe_Cisticerco";
+        protected override string SoundBank => Bank;
+
         private enum Attack { Presion, Descarga, Convulsion, Onda, Ganchos }
 
         [SerializeField] private float hoverHeight = 3.4f;
@@ -40,6 +44,7 @@ namespace HealingKnight.Gameplay.Enemies
         private int convulsionLeft;
         private float[] columns = new float[0];
         private Vector2 lungeDir;
+        private bool hooksOut;
 
         public CysticercusRules Rules => rules;
         public ArmorPool Membrane => membrane;
@@ -131,6 +136,7 @@ namespace HealingKnight.Gameplay.Enemies
             bool antiparasitic = r != null && r.response == MedicationResponse.DamageOnly;   // en su perfil, el antiparasitario
             bombAbsorbed = info.fromBomb;
             membrane.Absorb(info.amount * (antiparasitic ? membraneAntiparasiticBonus : 1f), info.fromBomb);
+            if (MembraneIntact) sfx.Play("Quiste_Golpe", 0.5f, 0.85f + 0.5f * (1f - membrane.Normalized));   // más agudo entre más cerca está de romperse
             return 0f;
         }
 
@@ -160,6 +166,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case MedicationResponse.BlockAbility:   // anticonvulsivo
                     rules.OnAnticonvulsant();
                     convulsionLeft = 0;
+                    sfx.Cancel("CargaDescarga");
                     ParticleFX.Play(ParticleFX.Kind.Sparkle, (Vector2)transform.position + Vector2.up * hoverHeight, Spark, 10);
                     SayOnce("anticonvulsivo", "ANTICONVULSIVO: por un rato no hay convulsiones ni descargas. Tampoco mata al parásito.");
                     break;
@@ -169,7 +176,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void OnCystBurst()
         {
             ParticleFX.Play(ParticleFX.Kind.Explosion, (Vector2)transform.position + Vector2.up * hoverHeight, CystColor, 20);
-            Sfx.EffectAt("Quiste_Sale", transform.position, 0.9f);
+            sfx.Play("Quiste_Rompe");
             ScreenFeedback.Blast(0.5f);
             if (cyst != null) cyst.gameObject.SetActive(false);
             Say("¡Se rompió el QUISTE! Al morir, la larva provoca INFLAMACIÓN en el cerebro: vienen ondas, descargas y convulsiones.");
@@ -194,6 +201,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             attacking = false;
             convulsionLeft = 0;
+            sfx.CancelAll();
             scheduler?.Delay(1.2f);
         }
 
@@ -222,6 +230,10 @@ namespace HealingKnight.Gameplay.Enemies
             attacking = true;
             attackTime = 0f;
             attackWindup = AttackWindup(Key(a), Tuning.windup + 0.2f);
+            hooksOut = false;
+            // (en la convulsión el primer rayo cae un poco después de la señal: la carga termina cuando cae)
+            sfx.Charge(a == Attack.Presion ? "CargaPresion" : a == Attack.Onda ? "CargaOnda" : a == Attack.Ganchos ? "CargaGanchos" : "CargaDescarga",
+                a == Attack.Convulsion ? attackWindup + BoltWarning : attackWindup, 0.9f);
             Vector2 c = (Vector2)transform.position + Vector2.up * hoverHeight;
             switch (a)
             {
@@ -259,6 +271,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (current == Attack.Ganchos && attackTime >= attackWindup)
             {
                 // Ganchos del escólex: se lanza (dura 0.45 s).
+                if (!hooksOut) { hooksOut = true; sfx.Play("Ganchos"); }
                 transform.position += (Vector3)(new Vector2(lungeDir.x, 0f) * 12f * dt);
                 transform.position = new Vector3(Mathf.Clamp(transform.position.x, arenaFrom + 2f, arenaTo - 2f), floorY, 0f);
                 HurtPlayer((Vector2)transform.position + Vector2.up * hoverHeight, 1f, AttackDamage("ganchos", 11f), 7f);
@@ -271,12 +284,14 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 case Attack.Presion:
                     Own(RadialWave.Spawn(c, 8f, 7.5f, AttackDamage("presion", 7f), CystColor, 10f).gameObject);
+                    sfx.Play("Presion", c);
                     ScreenFeedback.Blast(0.3f);
                     SayOnce("presion", "¡PRESIÓN INTRACRANEAL! El quiste ocupa espacio dentro del cráneo y empuja todo.");
                     break;
                 case Attack.Onda:
                     float k = rules.WaveStrength;
                     float dmg = AttackDamage("onda", 9f) * k;
+                    sfx.Play("Onda", 0.6f + 0.4f * Mathf.Clamp01(k));
                     PushWave.Spawn(transform.position.x + 1f, floorY, 1f, 7.5f, 0.8f + 0.7f * k, dmg, StatusColors.Inflammation, 0.2f, 8f);
                     PushWave.Spawn(transform.position.x - 1f, floorY, -1f, 7.5f, 0.8f + 0.7f * k, dmg, StatusColors.Inflammation, 0.2f, 8f);
                     break;
@@ -299,10 +314,13 @@ namespace HealingKnight.Gameplay.Enemies
         private void Bolt(float x)
         {
             ParticleFX.Electric(new Vector2(x, floorY + 2f), 10);
-            Sfx.EffectAt("Rayo_Cae", new Vector2(x, floorY), 0.5f);
+            sfx.Play("Descarga", new Vector2(x, floorY + 1f), 0.85f, convulsionLeft > 0 ? 1.15f : 1f);
             if (PlayerAlive && Mathf.Abs(player.Position.x - x) < 0.8f)
                 HurtPlayer(new Vector2(player.Position.x, player.Motor.Center.y), 0.6f, AttackDamage("descarga", 10f), 5f);
         }
+
+        /// <summary>Aviso de cada rayo de la convulsión.</summary>
+        private const float BoltWarning = 0.45f;
 
         /// <summary>Convulsión: ráfaga de descargas rápidas (con aviso corto) y todo tiembla.</summary>
         private void ConvulsionUpdate(float dt)
@@ -313,10 +331,10 @@ namespace HealingKnight.Gameplay.Enemies
             convulsionTick = 0.55f;
             convulsionLeft--;
             float x = PlayerAlive && convulsionLeft % 2 == 0 ? player.Position.x : Random.Range(arenaFrom + 1.5f, arenaTo - 1.5f);
-            Own(Telegraph.Column(x, floorY, 9f, 1f, 0.45f, Spark).gameObject);
+            Own(Telegraph.Column(x, floorY, 9f, 1f, BoltWarning, Spark).gameObject);
             ScreenFeedback.Blast(0.15f);
             float captured = x;
-            StartCoroutine(DelayedBolt(captured, 0.45f));
+            StartCoroutine(DelayedBolt(captured, BoltWarning));
         }
 
         private System.Collections.IEnumerator DelayedBolt(float x, float delay)

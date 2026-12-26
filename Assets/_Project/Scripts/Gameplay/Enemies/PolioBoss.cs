@@ -24,13 +24,16 @@ namespace HealingKnight.Gameplay.Enemies
     ///
     /// Carrera (por tramo, ver AxonSurf.Tramo):
     ///  - 1+: DISPAROS virales por la fibra donde vas (cámbiate o sáltalos). Se cambia de fibra seguido.
-    ///  - 2+: MATA FIBRAS adelante (parpadean y se apagan: cámbiate) y lanza ONDAS PARALIZANTES en dos fibras (la
-    ///        tercera queda libre): si te tocan, pierdes el salto, el disparo o el cambio de fibra unos segundos.
-    ///  - 3+: PICADA: marca tu fibra y pasa de frente hacia atrás por ella.
-    ///  - En cada tramo solo le puedes bajar hasta cierto punto (tramoFloors): luego se protege y te espera adelante.
-    ///    Su vida se queda guardada aunque mueras.
-    /// Pelea final (arena): 1) embestidas, tentáculos y disparos; 2) además golpe al piso (onda) y rayo paralizante
-    /// (aparece una vacuna); 3) USURPADOR: se transforma y todo va más rápido.
+    ///  - 2+: MATA FIBRAS adelante (parpadean y se apagan: cámbiate) y lanza ONDAS PARALIZANTES en dos de las cuatro
+    ///        fibras (tres desde el tramo 4): si te tocan, pierdes el salto, el disparo o el cambio de fibra unos segundos.
+    ///  - 3+: PICADA: marca tu fibra y pasa de frente hacia atrás por ella (al regresar ya no pega).
+    ///  - JUSTICIA: antes de cada ataque pregunta si te queda por dónde pasar con lo que ya viene (AxonSurf.RouteOpen);
+    ///    si no, lo cambia de fibra o se espera. La parálisis tampoco te quita la única acción que te salva.
+    ///  - Le puedes bajar vida durante todo el tramo: su tope (tramoFloors) va bajando conforme avanzas. Si te
+    ///    adelantas, se protege un momento (aro blanco) y tus cápsulas rebotan. Su vida se guarda aunque mueras.
+    /// Pelea final (arena): flota cerca de ti y a la altura de tus disparos. 1) embestidas, tentáculos y disparos;
+    /// 2) además golpe al piso (onda) y rayo paralizante (aparece una vacuna); 3) USURPADOR: se transforma y va más rápido.
+    /// Su caja de golpes es lo que se ve: la cápside y los tentáculos (y crece con él en la fase 3).
     /// </summary>
     [RequireComponent(typeof(EnemyHealth))]
     public class PolioBoss : MonoBehaviour
@@ -40,6 +43,10 @@ namespace HealingKnight.Gameplay.Enemies
         [Tooltip("Hasta dónde le puedes bajar la vida en cada tramo de la carrera (1 a 5). La pelea final se lleva el resto.")]
         [SerializeField] private float[] tramoFloors = { 0.88f, 0.76f, 0.64f, 0.52f, 0.42f };
         [SerializeField] private float shotDamage = 10f, contactDamage = 14f, tentacleDamage = 12f, paralysisTime = 3f;
+        [Tooltip("Qué parte del daño recibe durante la carrera (su cápside lo cubre mientras corre): así aguanta los cinco tramos y cada cápsula cuenta.")]
+        [SerializeField, Range(0.05f, 1f)] private float raceDamageTaken = 0.25f;
+        [Tooltip("Qué parte recibe en la pelea final (ahora que está siempre a tiro, un poco menos que completo).")]
+        [SerializeField, Range(0.05f, 1.5f)] private float arenaDamageTaken = 0.8f;
         [SerializeField, TextArea] private string raceMessage =
             "¡El POLIOVIRUS sube por las fibras hacia el cerebro! Dispárale mientras surfeas: le bajas vida en cada tramo.";
         [SerializeField, TextArea] private string arenaMessage =
@@ -48,7 +55,11 @@ namespace HealingKnight.Gameplay.Enemies
             "¡Venciste al poliovirus! En la vida real no hay medicamento que lo cure: lo venció la VACUNA y hoy casi desapareció del mundo.";
 
         private enum Mode { Hidden, Race, ArenaWait, Arena, Dead }
-        private enum Act { Hover, ChargeAim, Charge, Tentacles, Slam, Recover }
+        private enum Act { Hover, ChargeAim, Charge, Tentacles, ShotAim, Slam, Recover }
+
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): cristal de veinte caras lleno de electricidad.</summary>
+        private const string Bank = "Jefe_Poliovirus";
+        private BossSfx sfx;
 
         private EnemyHealth health;
         private Hurtbox hurtbox;
@@ -60,12 +71,16 @@ namespace HealingKnight.Gameplay.Enemies
         // Carrera
         private AxonSurf lastSurf;
         private float grace, rel = 14f;
-        private int bossLane = 1, swoopPhase, waveLow;
+        private int bossLane = 1, swoopPhase, waveLow, waveHigh, waveRetries;
         private float laneY, shotTimer, shotWindup, laneTimer, fiberTimer, waveTimer, waveWindup, swoopTimer, swoopWarn, contactCooldown;
+        private float raceFloor = 1f, nextShieldSound;
+        private bool shielded;
+        private readonly List<SurfHazard> threats = new List<SurfHazard>();
+        private readonly List<SurfHazard> flying = new List<SurfHazard>();   // sus disparos que siguen en camino
 
         // Arena
         private Act act = Act.Hover;
-        private float actTimer, cooldown;
+        private float actTimer, cooldown, hoverSide = 1f, standHeight;
         private int chargesLeft;
         private Vector2 chargeDir, chargeFrom;
 
@@ -83,6 +98,8 @@ namespace HealingKnight.Gameplay.Enemies
         private static readonly Color Magenta = new Color(0.95f, 0.2f, 0.65f);
         private static readonly Color Pink = new Color(1f, 0.55f, 0.75f);
         private static readonly Color ParalysisColor = new Color(0.75f, 0.4f, 1f);
+        private const float GrownScale = 1.3f;   // tamaño en la fase 3
+        private const float FiberWarning = 1.2f, WaveWarning = 0.9f, SwoopWarning = 1f;
 
         /// <summary>Dónde empieza la pelea final (para la Sala de jefes).</summary>
         public float ArenaStartX => arenaStartX;
@@ -101,12 +118,12 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             hurtbox = GetComponent<Hurtbox>();
-            if (hurtbox != null) hurtbox.SetBox(Vector2.zero, new Vector2(2f, 2f));
+            FitHurtbox();
             BuildArt();
             health.SetFlashRenderers(shell, facet, core);
-            // Vacunado: tus anticuerpos lo marcan y tus disparos le pegan más.
-            health.DamageScale = hit => MotorParalysis.Immune ? 1.5f : 1f;
+            health.DamageScale = DamageTaken;
             health.Died += OnDied;
             MotorParalysis.Applied += OnParalysis;
             AxonSurf.RunFinished += OnRunFinished;
@@ -189,6 +206,25 @@ namespace HealingKnight.Gameplay.Enemies
             if (hurtbox != null) hurtbox.enabled = on;
         }
 
+        /// <summary>
+        /// Caja de golpes = el dibujo completo: la cápside (radio 1.25) y los tentáculos que le cuelgan (hasta 2.25 abajo).
+        /// Antes medía 2 x 2 y no crecía en la fase 3: las cápsulas atravesaban las orillas y los tentáculos.
+        /// </summary>
+        private void FitHurtbox()
+        {
+            if (hurtbox == null) return;
+            float s = transformed ? GrownScale : 1f;
+            hurtbox.SetBox(new Vector2(0f, -0.5f * s), new Vector2(2.5f * s, 3.5f * s));
+        }
+
+        /// <summary>Vacunado: tus anticuerpos lo marcan y tus disparos le pegan más. Protegido: rebotan.</summary>
+        private float DamageTaken(DamageInfo hit)
+        {
+            float k = MotorParalysis.Immune ? 1.5f : 1f;
+            if (mode != Mode.Race) return k * arenaDamageTaken;
+            return shielded ? 0f : k * raceDamageTaken;
+        }
+
         // ---------------------------------------------------------------- ciclo
 
         private void Update()
@@ -252,20 +288,26 @@ namespace HealingKnight.Gameplay.Enemies
                     announced = true;
                     GameplayEvents.RaiseBossStarted(bossName, health);
                     GameplayEvents.RaiseMessage(raceMessage);
-                    Sfx.Effect("Lombriz_Ruge", 0.7f);
+                    sfx.Play("Entra", player.Position + Vector2.right * 7f);
                 }
             }
 
             int tramo = Mathf.Max(1, lastSurf.Tramo);
-            float floor = Floor(tramo);
-            health.HealthFloor01 = floor;
+            raceFloor = Mathf.Min(raceFloor, RaceFloor(tramo));   // nunca vuelve a subir (le regresaría vida)
+            health.HealthFloor01 = raceFloor;
             health.Invulnerable = !riding;
-            bool atFloor = health.Health01 <= floor + 0.002f;
-            shieldRing.enabled = atFloor;
-            if (atFloor && floorSaidTramo != tramo)
+            bool wasShielded = shielded;
+            shielded = health.Health01 <= raceFloor + 0.001f;
+            shieldRing.enabled = shielded;
+            if (shielded && !wasShielded && Time.time >= nextShieldSound)
+            {
+                nextShieldSound = Time.time + 4f;   // el tope baja poquito a poco: que no suene cada vez que lo alcanzas
+                sfx.Play("Protege", 0.8f);
+            }
+            if (shielded && floorSaidTramo != tramo)
             {
                 floorSaidTramo = tramo;
-                GameplayEvents.RaiseMessage("¡El poliovirus se protege! En este tramo ya no le bajas más: síguelo hasta la siguiente neurona.");
+                GameplayEvents.RaiseMessage("¡El poliovirus se protege! Mientras tenga el aro blanco tus cápsulas rebotan: sigue avanzando y se le cae.");
             }
 
             float bx = riding ? surf.BoardX : player.Position.x;
@@ -275,14 +317,19 @@ namespace HealingKnight.Gameplay.Enemies
             if (swoopPhase == 2)
             {
                 rel = Mathf.MoveTowards(rel, -8f, 22f * dt);
-                if (rel <= -7.9f) swoopPhase = 3;
-                SwoopContact(bx);
+                if (rel <= -7.9f)
+                {
+                    // Regresa por la fibra más lejos de la tuya y sin pegar: por la espalda no lo verías venir.
+                    swoopPhase = 3;
+                    int mine = lastSurf.PlayerLane;
+                    bossLane = mine >= lastSurf.Lanes - 1 - mine ? 0 : lastSurf.Lanes - 1;
+                }
+                else SwoopContact();
             }
             else if (swoopPhase == 3)
             {
-                rel = Mathf.MoveTowards(rel, 9f, 9f * dt);
+                rel = Mathf.MoveTowards(rel, 9f, 11f * dt);
                 if (rel >= 8.9f) swoopPhase = 0;
-                SwoopContact(bx);
             }
             else rel = Mathf.MoveTowards(rel, 9.2f + Mathf.Sin(t * 0.7f) * 1.3f, 4f * dt);
 
@@ -304,6 +351,7 @@ namespace HealingKnight.Gameplay.Enemies
                 int next = Random.Range(0, surf.Lanes);
                 if (next == bossLane) next = (next + 1) % surf.Lanes;
                 bossLane = next;
+                sfx.Play("Cruza", 0.4f, 0.85f + 0.12f * bossLane);   // más agudo entre más arriba se va
             }
 
             // Disparos por la fibra donde vas (a partir del tramo 3, también por otra).
@@ -317,36 +365,29 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 shotTimer = Mathf.Lerp(2.3f, 1.4f, k) + Random.Range(-0.2f, 0.3f);
                 shotWindup = 0.45f;
+                sfx.Charge("CargaDisparo", shotWindup, 0.75f);
             }
 
             if (tramo >= 2)
             {
                 // Mata una fibra adelante.
                 if ((fiberTimer -= dt) <= 0f)
-                {
-                    fiberTimer = Mathf.Lerp(4.8f, 3.4f, k) + Random.Range(-0.4f, 0.4f);
-                    int lane = Random.value < 0.65f ? surf.PlayerLane : Random.Range(0, surf.Lanes);
-                    float at = bx + Random.Range(16f, 21f);
-                    float len = Random.Range(6f, 8.5f);
-                    surf.KillFiberAhead(at, lane, len, 1.2f);
-                    beam.SetEnds(transform.position, new Vector2(at + len * 0.5f, surf.LaneY(lane, at) - 0.5f));
-                    beam.Show(true);
-                    beamTime = 0.35f;
-                    Sfx.EffectAt("Rayo_Cae", transform.position, 0.35f);
-                }
-                // Onda paralizante en dos fibras (la otra queda libre), con aviso.
+                    fiberTimer = KillFiber(surf, bx) ? Mathf.Lerp(4.8f, 3.4f, k) + Random.Range(-0.4f, 0.4f) : 0.5f;
+                // Onda paralizante en dos fibras (o tres), con aviso.
                 if (waveWindup > 0f)
                 {
                     waveWindup -= dt;
-                    ShowWarnBand(surf, waveLow, Mathf.Min(surf.Lanes - 1, waveLow + 1), x, 1.6f, waveWindup);
-                    if (waveWindup <= 0f) { ClearWarn(); LaunchWave(surf, x, speed, tramo); }
+                    ShowWarnBand(surf, waveLow, waveHigh, x, 1.6f, waveWindup);
+                    if (waveWindup <= 0f)
+                    {
+                        // Si mientras avisaba te quedaste sin salida (un pasillo, una parálisis), se espera un poco.
+                        if (Fair(surf, WaveHazard(x, speed, tramo, 0f))) { ClearWarn(); LaunchWave(surf, x, speed, tramo); }
+                        else if (waveRetries++ < 5) waveWindup = 0.25f;
+                        else { ClearWarn(); waveWindup = 0f; }
+                    }
                 }
                 else if ((waveTimer -= dt) <= 0f && swoopPhase == 0)
-                {
-                    waveTimer = Mathf.Lerp(6.5f, 4.5f, k) + Random.Range(-0.5f, 0.5f);
-                    waveWindup = 0.8f;
-                    waveLow = surf.Lanes > 2 ? Random.Range(0, surf.Lanes - 1) : 0;
-                }
+                    waveTimer = AimWave(surf, x, speed, tramo) ? Mathf.Lerp(6.5f, 4.5f, k) + Random.Range(-0.5f, 0.5f) : 0.5f;
             }
 
             if (tramo >= 3)
@@ -356,15 +397,108 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     swoopWarn -= dt;
                     ShowWarnBand(surf, bossLane, bossLane, (bx + x) * 0.5f, Mathf.Abs(x - bx) + 4f, swoopWarn);
-                    if (swoopWarn <= 0f) { ClearWarn(); swoopPhase = 2; Sfx.Effect("Jugador_Dash", 0.7f); }
+                    if (swoopWarn <= 0f) { ClearWarn(); swoopPhase = 2; sfx.Play("Picada"); }
                 }
                 else if (swoopPhase == 0 && waveWindup <= 0f && (swoopTimer -= dt) <= 0f)
                 {
-                    swoopTimer = Mathf.Lerp(10f, 7f, k) + Random.Range(-1f, 1f);
-                    swoopWarn = 0.9f;
-                    bossLane = surf.PlayerLane;
+                    int lane = surf.PlayerLane;
+                    var pass = new SurfHazard
+                    {
+                        laneLow = lane, laneHigh = lane, from = x + speed * SwoopWarning - 1.4f, to = x + speed * SwoopWarning + 1.4f,
+                        speed = speed - 22f, timeRef = t + SwoopWarning, activeAt = t + SwoopWarning
+                    };
+                    if (Fair(surf, pass))
+                    {
+                        swoopTimer = Mathf.Lerp(10f, 7f, k) + Random.Range(-1f, 1f);
+                        swoopWarn = SwoopWarning;
+                        sfx.Charge("CargaPicada", swoopWarn);
+                        bossLane = lane;
+                    }
+                    else swoopTimer = 0.5f;
                 }
             }
+        }
+
+        /// <summary>Hasta dónde le puedes bajar la vida ahora: va del tope del tramo anterior al de este conforme avanzas.</summary>
+        private float RaceFloor(int tramo)
+        {
+            float top = tramo <= 1 ? 1f : Floor(tramo - 1);
+            float done = Mathf.InverseLerp(lastSurf.StartX, lastSurf.EndX, player.Position.x);
+            return Mathf.Lerp(top, Floor(tramo), Mathf.Clamp01(0.2f + done * 1.1f));
+        }
+
+        // ---------------------------------------------------------------- justicia: siempre queda una salida
+
+        /// <summary>¿Queda por dónde pasar con lo que ya viene (nivel, ondas y disparos en camino) y además 'extra'?</summary>
+        private bool Fair(AxonSurf surf, SurfHazard extra, float seconds = 3f)
+        {
+            Threats();
+            threats.Add(extra);
+            return surf.RouteOpen(threats, !MotorParalysis.Blocks(MotorParalysis.Ability.Lanes), !MotorParalysis.Blocks(MotorParalysis.Ability.Jump), seconds);
+        }
+
+        private void Threats()
+        {
+            threats.Clear();
+            foreach (Wave w in waves) if (w != null) threats.Add(w.Hazard);
+            for (int i = flying.Count - 1; i >= 0; i--)
+            {
+                if (Time.time - flying[i].timeRef > 2f) flying.RemoveAt(i);
+                else threats.Add(flying[i]);
+            }
+        }
+
+        /// <summary>Apaga una fibra adelante: de preferencia la tuya; si eso te dejara sin salida, otra.</summary>
+        private bool KillFiber(AxonSurf surf, float bx)
+        {
+            int lane = Random.value < 0.65f ? surf.PlayerLane : Random.Range(0, surf.Lanes);
+            float at = bx + Random.Range(16f, 21f);
+            float len = Random.Range(6f, 8.5f);
+            for (int i = 0; i < surf.Lanes; i++, lane = (lane + 1) % surf.Lanes)
+            {
+                var dead = new SurfHazard { laneLow = lane, laneHigh = lane, from = at, to = at + len, activeAt = Time.time + FiberWarning };
+                if (!Fair(surf, dead, 5f)) continue;
+                surf.KillFiberAhead(at, lane, len, FiberWarning);
+                beam.SetEnds(transform.position, new Vector2(at + len * 0.5f, surf.LaneY(lane, at) - 0.5f));
+                beam.Show(true);
+                beamTime = 0.35f;
+                sfx.Play("MataFibra", 0.75f);
+                return true;
+            }
+            return false;
+        }
+
+        private float WaveSpeed(float speed, int tramo) => speed - (8f + tramo);
+
+        private SurfHazard WaveHazard(float x, float speed, int tramo, float delay)
+        {
+            float at = x - 1f + speed * delay;
+            return new SurfHazard
+            {
+                laneLow = waveLow, laneHigh = waveHigh, from = at - 0.8f, to = at + 0.8f, speed = WaveSpeed(speed, tramo),
+                timeRef = Time.time + delay, activeAt = Time.time + delay
+            };
+        }
+
+        /// <summary>Escoge en qué fibras va la onda (dos vecinas; a veces tres desde el tramo 4) y empieza el aviso.</summary>
+        private bool AimWave(AxonSurf surf, float x, float speed, int tramo)
+        {
+            int cover = surf.Lanes <= 2 ? 1 : tramo >= 4 && surf.Lanes > 3 && Random.value < 0.4f ? 3 : 2;
+            for (; cover >= 1; cover--)
+            {
+                int places = surf.Lanes - cover + 1, low = Random.Range(0, places);
+                for (int i = 0; i < places; i++, low = (low + 1) % places)
+                {
+                    waveLow = low;
+                    waveHigh = low + cover - 1;
+                    if (!Fair(surf, WaveHazard(x, speed, tramo, WaveWarning))) continue;
+                    waveWindup = WaveWarning;
+                    sfx.Charge("CargaOnda", waveWindup, 0.9f);
+                    waveRetries = 0;
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void ResetRaceTimers(int tramo)
@@ -374,42 +508,54 @@ namespace HealingKnight.Gameplay.Enemies
             fiberTimer = 3f;
             waveTimer = 4.5f; waveWindup = 0f;
             swoopTimer = 6f; swoopWarn = 0f;
+            flying.Clear();
         }
 
         private void FireRaceShots(AxonSurf surf, float bx, float speed, int tramo)
         {
             var lanes = new List<int> { surf.PlayerLane };
-            if (tramo >= 3 && surf.Lanes > 1)
+            if (tramo >= 3 && surf.Lanes > 2)
             {
+                // El segundo no va a la fibra de arriba de la tuya: te pegaría justo cuando saltas el primero.
                 int other = Random.Range(0, surf.Lanes);
-                if (other == surf.PlayerLane) other = (other + 1) % surf.Lanes;
+                while (other == surf.PlayerLane || other == surf.PlayerLane + 1) other = (other + 1) % surf.Lanes;
                 lanes.Add(other);
             }
             float closing = 10f + tramo;   // qué tan rápido se acercan a ti
+            bool fired = false;
             foreach (int lane in lanes)
             {
                 Vector2 from = (Vector2)transform.position + Vector2.left * 0.9f;
+                var shot = new SurfHazard
+                {
+                    laneLow = lane, laneHigh = lane, from = from.x - 0.7f, to = from.x + 0.7f, speed = speed - closing,
+                    timeRef = Time.time, activeAt = Time.time, needsJump = true
+                };
+                if (!Fair(surf, shot)) continue;
+                flying.Add(shot);
                 float time = Mathf.Max(0.4f, (from.x - bx) / closing);
                 float targetY = surf.LaneY(lane, bx) + 0.95f;
                 var velocity = new Vector2(speed - closing, (targetY - from.y) / time);
                 Shot.Spawn(from, velocity, shotDamage, false, 0.3f);
+                fired = true;
             }
-            Sfx.EffectAt("Virus_Poliovirus_Disparo", transform.position, 0.5f);
+            if (fired) sfx.Play("Dispara", 0.8f, lanes.Count > 1 ? 1.08f : 1f);
         }
 
         private void LaunchWave(AxonSurf surf, float x, float speed, int tramo)
         {
-            int high = Mathf.Min(surf.Lanes - 1, waveLow + 1);
-            Wave w = Wave.Spawn(this, surf, x - 1f, waveLow, high, speed - (8f + tramo));
+            Wave w = Wave.Spawn(this, surf, x - 1f, waveLow, waveHigh, WaveSpeed(speed, tramo));
             waves.Add(w);
-            Sfx.EffectAt("Neurona_Infecta", transform.position, 0.6f);
+            sfx.Play("OndaParaliza", 0.95f);
         }
 
-        private void SwoopContact(float bx)
+        /// <summary>Solo te pega si estás en su fibra y de verdad te toca (con doble salto le pasas por encima).</summary>
+        private void SwoopContact()
         {
             AxonSurf surf = AxonSurf.Active;
-            if (surf == null || contactCooldown > 0f) return;
-            if (surf.PlayerLane != bossLane || Mathf.Abs(transform.position.x - player.Position.x) > 1.2f) return;
+            if (surf == null || contactCooldown > 0f || surf.PlayerLane != bossLane) return;
+            Hurtbox box = player.GetComponent<Hurtbox>();
+            if (box == null || !box.OverlapsCircle(transform.position, 1.05f)) return;
             HitPlayer(contactDamage, transform.position, 7f);
         }
 
@@ -439,17 +585,28 @@ namespace HealingKnight.Gameplay.Enemies
         private void OnParalysis(MotorParalysis.Ability ability, float seconds)
         {
             SpeedBanner.Show($"¡PARÁLISIS: SIN {MotorParalysis.Name(ability)}!", ParalysisColor, 1.1f);
+            if (player != null) sfx.Play("Paraliza", player.Position, 0.9f);
         }
 
-        /// <summary>Te paraliza una acción al azar (salto, disparo o cambio de fibra / dash).</summary>
+        /// <summary>
+        /// Te paraliza una acción (salto, disparo o cambio de fibra). Si con lo que viene necesitas saltar o cambiarte de
+        /// fibra para salvarte, esa no: te quita el disparo.
+        /// </summary>
         private void Paralyze()
         {
-            MotorParalysis.Ability ability;
+            var ability = MotorParalysis.Ability.Shoot;
             float r = Random.value;
-            bool surfing = AxonSurf.Active != null;
-            if (r < 0.34f) ability = MotorParalysis.Ability.Jump;
-            else if (r < 0.67f) ability = MotorParalysis.Ability.Shoot;
-            else ability = surfing ? MotorParalysis.Ability.Lanes : MotorParalysis.Ability.Dash;
+            AxonSurf surf = AxonSurf.Active;
+            if (surf == null) { if (r < 0.5f) ability = MotorParalysis.Ability.Dash; }
+            else if (r < 0.67f)
+            {
+                bool jump = r < 0.34f;
+                Threats();
+                bool canSwitch = jump && !MotorParalysis.Blocks(MotorParalysis.Ability.Lanes);
+                bool canJump = !jump && !MotorParalysis.Blocks(MotorParalysis.Ability.Jump);
+                if (surf.RouteOpen(threats, canSwitch, canJump, paralysisTime + 1f))
+                    ability = jump ? MotorParalysis.Ability.Jump : MotorParalysis.Ability.Lanes;
+            }
             MotorParalysis.Apply(ability, paralysisTime);
         }
 
@@ -485,7 +642,7 @@ namespace HealingKnight.Gameplay.Enemies
             contactCooldown = 0.8f;
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Contact, Team.Enemy, from);
             info.knockback = knockback;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center, 0.9f);
             if (paralyze) Paralyze();
         }
 
@@ -496,7 +653,9 @@ namespace HealingKnight.Gameplay.Enemies
             mode = Mode.Arena;
             SetVisible(true);
             ClearWarn();
+            shielded = false;
             shieldRing.enabled = false;
+            standHeight = 0f;
             health.HealthFloor01 = 0f;
             health.Invulnerable = false;
             WalkableArea.Lock(arenaStartX, arenaEndX);
@@ -509,7 +668,7 @@ namespace HealingKnight.Gameplay.Enemies
             arenaPhase = Mathf.Max(arenaPhase, 1);
             act = Act.Hover;
             cooldown = 1.4f;
-            Sfx.Effect("Lombriz_Ruge", 0.8f);
+            sfx.Play("Entra", player.Position, 1f, 0.92f);
             Shake(0.35f, 0.4f);
         }
 
@@ -522,6 +681,7 @@ namespace HealingKnight.Gameplay.Enemies
                 arenaPhase = phase;
                 if (phase == 2)
                 {
+                    sfx.Play("Enfurece");
                     GameplayEvents.RaiseMessage("¡Ahora lanza descargas al piso y rayos que paralizan! Toma la VACUNA.");
                     VaccineDrop.Spawn(new Vector2((arenaStartX + arenaEndX) * 0.5f, floorY + 1.2f));
                 }
@@ -539,16 +699,31 @@ namespace HealingKnight.Gameplay.Enemies
                     HoverInArena(dt);
                     if ((cooldown -= dt) > 0f) break;
                     float r = Random.value;
-                    if (arenaPhase >= 2 && r < 0.25f) { act = Act.Slam; actTimer = 0.55f; break; }
+                    if (arenaPhase >= 2 && r < 0.25f) { act = Act.Slam; actTimer = 0.55f; sfx.Charge("CargaAzote", actTimer + 0.15f); break; }
                     if (r < 0.55f)
                     {
                         act = Act.ChargeAim;
                         actTimer = 0.75f * pace;
+                        sfx.Charge("CargaEmbestida", actTimer, 0.9f);
                         chargesLeft = arenaPhase == 3 ? 2 : 1;
                         break;
                     }
                     if (r < 0.8f) { StartTentacles(); break; }
+                    act = Act.ShotAim;
+                    actTimer = 0.45f * pace;
+                    sfx.Charge("CargaDisparo", actTimer, 0.8f);
+                    break;
+                }
+                case Act.ShotAim:
+                {
+                    // Se le hincha el núcleo (como en la carrera) y dispara en abanico.
+                    HoverInArena(dt);
+                    actTimer -= dt;
+                    core.transform.localScale = Vector3.one * (0.62f + Mathf.Max(0f, 0.45f - actTimer) * 0.8f);
+                    if (actTimer > 0f) break;
+                    core.transform.localScale = Vector3.one * 0.62f;
                     ArenaShots();
+                    act = Act.Hover;
                     cooldown = 1.1f * pace;
                     break;
                 }
@@ -567,7 +742,7 @@ namespace HealingKnight.Gameplay.Enemies
                         art.localPosition = Vector3.zero;
                         act = Act.Charge;
                         chargeFrom = p;
-                        Sfx.Effect("Jugador_Dash", 0.8f);
+                        sfx.Play("Embiste", 1f, transformed ? 1.1f : 1f);
                     }
                     break;
                 }
@@ -580,7 +755,8 @@ namespace HealingKnight.Gameplay.Enemies
                     if (Vector2.Distance(p, chargeFrom) > 16f || p.x < arenaStartX - 1f || p.x > arenaEndX + 1f || p.y <= floorY + 1.01f)
                     {
                         transform.position = new Vector3(Mathf.Clamp(p.x, arenaStartX + 1.5f, arenaEndX - 1.5f), p.y, 0f);
-                        if (--chargesLeft > 0) { act = Act.ChargeAim; actTimer = 0.45f; }
+                        sfx.Play("Choca", 0.85f);
+                        if (--chargesLeft > 0) { act = Act.ChargeAim; actTimer = 0.45f; sfx.Charge("CargaEmbestida", actTimer, 0.9f); }
                         else { act = Act.Recover; actTimer = 0.6f * pace; }
                     }
                     break;
@@ -591,17 +767,26 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
                 case Act.Slam:
                 {
-                    // Se deja caer al piso y manda una descarga por el suelo hacia los dos lados (sáltala).
+                    // Se eleva cargándose (aviso), se deja caer y manda una descarga por el suelo hacia los dos lados (sáltala).
+                    if (actTimer > 0f)
+                    {
+                        actTimer -= dt;
+                        p.y = Mathf.MoveTowards(p.y, floorY + 3.6f, 5f * dt);
+                        transform.position = p;
+                        art.localPosition = Random.insideUnitCircle * 0.07f;
+                        if (actTimer <= 0f) art.localPosition = Vector3.zero;
+                        break;
+                    }
                     p.y = Mathf.MoveTowards(p.y, floorY + 1.1f, 16f * dt);
                     transform.position = p;
                     if (p.y <= floorY + 1.11f)
                     {
                         Vector2 floorPoint = new Vector2(p.x, floorY);
-                        GroundPulseWave.Spawn(floorPoint, -1f, 9f, tentacleDamage, ParalysisColor);
-                        GroundPulseWave.Spawn(floorPoint, 1f, 9f, tentacleDamage, ParalysisColor);
+                        GroundPulseWave.Spawn(floorPoint, -1f, 9f, tentacleDamage, ParalysisColor, Bank);
+                        GroundPulseWave.Spawn(floorPoint, 1f, 9f, tentacleDamage, ParalysisColor, Bank);
                         ParticleFX.Electric(floorPoint + Vector2.up * 0.3f, 24);
                         Shake(0.4f, 0.35f);
-                        Sfx.EffectAt("Rayo_Cae", floorPoint, 0.8f);
+                        sfx.Play("Azota", floorPoint);
                         // Y un rayo paralizante hacia ti.
                         Vector2 dir = (player.Motor.Center - (Vector2)transform.position).normalized;
                         Shot.Spawn((Vector2)transform.position + dir, dir * 9f, shotDamage, true, 0.4f);
@@ -612,8 +797,8 @@ namespace HealingKnight.Gameplay.Enemies
                 }
                 case Act.Recover:
                 {
-                    // Vuelve a flotar arriba.
-                    p.y = Mathf.MoveTowards(p.y, floorY + 3.4f, 6f * dt);
+                    // Se queda un momento donde cayó (aprovecha) y vuelve a flotar.
+                    p.y = Mathf.MoveTowards(p.y, floorY + 2.05f, 6f * dt);
                     transform.position = p;
                     if ((actTimer -= dt) <= 0f) { act = Act.Hover; cooldown = 0.8f * pace; }
                     break;
@@ -624,14 +809,28 @@ namespace HealingKnight.Gameplay.Enemies
                 HitPlayer(contactDamage * 0.7f, transform.position, 7f);
         }
 
+        /// <summary>
+        /// Flota a unas 7 u de ti y a la altura de tu cañón: parado en el piso (o en una plataforma) tus disparos de
+        /// frente le dan. Antes se iba a la orilla contraria, más lejos de lo que llegan las cápsulas, y más arriba.
+        /// Si lo arrinconas, te pasa por encima al otro lado.
+        /// </summary>
         private void HoverInArena(float dt)
         {
             if (player == null) return;
-            float center = (arenaStartX + arenaEndX) * 0.5f;
-            float targetX = player.Position.x < center ? arenaEndX - 4f : arenaStartX + 4f;
+            const float margin = 2.2f, distance = 6.8f;
             Vector2 p = transform.position;
-            p.x = Mathf.MoveTowards(p.x, targetX, (arenaPhase == 3 ? 6f : 4f) * dt);
-            p.y = Mathf.MoveTowards(p.y, floorY + 3.4f + Mathf.Sin(Time.time * 2.2f) * 0.35f, 5f * dt);
+            float px = player.Position.x, dx = p.x - px;
+            float right = arenaEndX - margin - px, left = px - (arenaStartX + margin);
+            // Se queda del lado donde está si ahí cabe; si lo arrinconas, cruza al otro.
+            if (Mathf.Abs(dx) > 1f && (dx > 0f ? right : left) >= 4f) hoverSide = Mathf.Sign(dx);
+            else if ((hoverSide > 0f ? right : left) < 4f) hoverSide = right > left ? 1f : -1f;
+            float targetX = Mathf.Clamp(px + hoverSide * distance, arenaStartX + margin, arenaEndX - margin);
+            if (player.Motor.IsGrounded) standHeight = Mathf.Clamp(player.Position.y - floorY, 0f, 5f);
+            float speed = Mathf.Lerp(14f, arenaPhase == 3 ? 7.5f : 5.5f, Mathf.Abs(dx) / distance);   // encimado, se aparta rápido
+            p.x = Mathf.MoveTowards(p.x, targetX, speed * dt);
+            float over = Mathf.Abs(p.x - px) < 2.2f ? 2.4f : 0f;   // cruzando por encima de ti
+            float height = 2.05f + standHeight * 0.85f + over + Mathf.Sin(Time.time * 2.2f) * 0.4f;
+            p.y = Mathf.MoveTowards(p.y, floorY + height, 7f * dt);
             transform.position = p;
             if (mode == Mode.ArenaWait) Face(player.Position.x < p.x ? -1f : 1f);
         }
@@ -640,15 +839,16 @@ namespace HealingKnight.Gameplay.Enemies
         {
             act = Act.Tentacles;
             int count = arenaPhase == 3 ? 5 : 3;
+            float warn = arenaPhase == 3 ? 0.6f : 0.8f;
             float baseX = player.Position.x;
             for (int i = 0; i < count; i++)
             {
                 float offset = (i - (count - 1) * 0.5f) * 2.6f;
                 float x = Mathf.Clamp(baseX + offset, arenaStartX + 0.6f, arenaEndX - 0.6f);
-                Tentacle.Spawn(this, new Vector2(x, floorY), arenaPhase == 3 ? 0.6f : 0.8f, tentacleDamage);
+                Tentacle.Spawn(this, new Vector2(x, floorY), warn, tentacleDamage);
             }
             actTimer = 1.4f;
-            Sfx.Effect("Lombriz_Retumbo", 0.6f);
+            sfx.Charge("CargaTentaculos", warn, 0.9f);
         }
 
         private void ArenaShots()
@@ -663,7 +863,7 @@ namespace HealingKnight.Gameplay.Enemies
                 Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                 Shot.Spawn(from + dir, dir * 8f, shotDamage, false, 0.3f);
             }
-            Sfx.EffectAt("Virus_Poliovirus_Disparo", from, 0.6f);
+            sfx.Play("Dispara", from, 0.9f, count > 3 ? 1.1f : 1f);
         }
 
         /// <summary>Fase 3: USURPADOR. Se hincha, el núcleo se pone rojo y todo va más rápido.</summary>
@@ -677,14 +877,17 @@ namespace HealingKnight.Gameplay.Enemies
             core.color = new Color(1f, 0.15f, 0.2f);
             coreGlow.color = new Color(1f, 0.2f, 0.25f, 0.7f);
             foreach (SpriteRenderer n in nodes) n.color = new Color(1f, 0.35f, 0.3f);
+            health.SetFlashRenderers(shell, facet, core);   // que el parpadeo de daño regrese a estos colores
+            FitHurtbox();
             ParticleFX.Explosion(transform.position, ParalysisColor);
             Shake(0.5f, 0.6f);
-            Sfx.Effect("Lombriz_Ruge", 1f);
+            sfx.Play("Usurpa");
         }
 
         private void OnPlayerRespawned(Vector2 at)
         {
             MotorParalysis.Clear();
+            sfx.CancelAll();
             ClearWarn();
             foreach (Wave w in waves) if (w != null) Destroy(w.gameObject);
             waves.Clear();
@@ -716,7 +919,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Face(float dir)
         {
             if (art == null) return;
-            float s = transformed ? 1.3f : 1f;
+            float s = transformed ? GrownScale : 1f;
             art.localScale = new Vector3(dir < 0f ? s : -s, s, 1f);
         }
 
@@ -775,6 +978,7 @@ namespace HealingKnight.Gameplay.Enemies
                     DamageInfo info = DamageInfo.Create(damage, DamageKind.Contact, Team.Enemy, p);
                     info.knockback = 4f;
                     HitResult result = box.Damageable.ApplyDamage(info);
+                    BossSfx.At(Bank, "Disparo_Choca", p, 0.75f, paralyze ? 0.85f : 1f);
                     if (paralyze && result.outcome != HitOutcome.Ignored) ParalyzeRandom();
                     ParticleFX.Hit(p, paralyze ? ParalysisColor : Magenta);
                     Destroy(gameObject);
@@ -785,12 +989,9 @@ namespace HealingKnight.Gameplay.Enemies
                 if (life <= 0f || far) Destroy(gameObject);
             }
 
-            private static void ParalyzeRandom()
-            {
-                float r = Random.value;
-                var ability = r < 0.34f ? MotorParalysis.Ability.Jump : r < 0.67f ? MotorParalysis.Ability.Shoot : MotorParalysis.Ability.Dash;
-                MotorParalysis.Apply(ability, 3f);
-            }
+            /// <summary>El salto no: junto con el rayo viene la descarga del piso, que solo se esquiva saltando.</summary>
+            private static void ParalyzeRandom() =>
+                MotorParalysis.Apply(Random.value < 0.5f ? MotorParalysis.Ability.Shoot : MotorParalysis.Ability.Dash, 3f);
         }
 
         /// <summary>Onda paralizante: columna morada en dos fibras que viene hacia ti (la otra fibra queda libre).</summary>
@@ -803,6 +1004,12 @@ namespace HealingKnight.Gameplay.Enemies
             private bool hit;
             private LightningBolt bolt;
             private SpriteRenderer column;
+
+            /// <summary>Vista como regla, para saber si te queda por dónde pasar.</summary>
+            public SurfHazard Hazard => new SurfHazard
+            {
+                laneLow = low, laneHigh = high, from = transform.position.x - 0.8f, to = transform.position.x + 0.8f, speed = vx, timeRef = Time.time
+            };
 
             public static Wave Spawn(PolioBoss owner, AxonSurf surf, float x, int low, int high, float vx)
             {
@@ -847,7 +1054,7 @@ namespace HealingKnight.Gameplay.Enemies
         private class Tentacle : MonoBehaviour
         {
             private float warn, age, damage;
-            private bool hit;
+            private bool hit, emerged;
             private SpriteRenderer mark, pillar, tip;
 
             public static void Spawn(PolioBoss owner, Vector2 floorPoint, float warnTime, float damage)
@@ -871,6 +1078,7 @@ namespace HealingKnight.Gameplay.Enemies
                     mark.color = new Color(1f, 0.3f, 0.6f, 0.3f + Mathf.Abs(Mathf.Sin(age * 18f)) * 0.4f);
                     return;
                 }
+                if (!emerged) { emerged = true; BossSfx.At(Bank, "Tentaculos", transform.position); }   // salen todos juntos: suena uno
                 float k = Mathf.Clamp01((age - warn) / 0.12f);
                 float fade = 1f - Mathf.Clamp01((age - warn - 0.45f) / 0.2f);
                 float h = 3.6f * k * fade;
@@ -890,7 +1098,7 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         DamageInfo info = DamageInfo.Create(damage, DamageKind.Contact, Team.Enemy, transform.position);
                         info.knockback = 6f;
-                        box.Damageable.ApplyDamage(info);
+                        if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) BossSfx.At(Bank, "Golpea", box.Center, 0.9f);
                     }
                 }
                 if (age > warn + 0.7f) Destroy(gameObject);

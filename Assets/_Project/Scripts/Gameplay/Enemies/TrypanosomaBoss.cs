@@ -55,7 +55,11 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private Vector2 kinetoplastOffset = new Vector2(-1.2f, -1.2f);
         [SerializeField] private Vector2 mouthOffset = new Vector2(2.05f, -0.15f);
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): dragón de verdad, con garganta, alas y fuego.</summary>
+        private const string Bank = "Jefe_TCruzi";
+
         private EnemyHealth health;
+        private BossSfx sfx;
         private ComponentPool<Projectile> pool;
         private State state = State.Swim;
         private float floorY, t, timer, contactCooldown, arrhythmiaTimer, shockCooldown;
@@ -85,6 +89,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             poses = GetComponent<BossPoses>();
             if (poses != null && !poses.HasArt) poses = null;
         }
@@ -135,6 +140,7 @@ namespace HealingKnight.Gameplay.Enemies
                 "Esquiva sus bolas de llama y salta su llamarada. ANTIPARASITARIO.");
             timer = 1.5f;
             transform.position = new Vector3(transform.position.x, floorY + swimHeight, 0f);
+            sfx.Play("Ruge");
         }
 
         private void Update()
@@ -169,6 +175,7 @@ namespace HealingKnight.Gameplay.Enemies
                     Vector2 next = Vector2.Lerp(pos, new Vector2(x, y), 1f - Mathf.Exp(-2f * dt));
                     facing = next.x < pos.x ? -1 : 1;
                     pos = next;
+                    sfx.Idle("Grune", phaseTwo ? 2.6f : 3.5f, phaseTwo ? 4.5f : 6.5f, phaseTwo ? 0.75f : 0.6f);
                     if (timer <= 0f && alive) ChooseAttack();
                     break;
                 }
@@ -193,7 +200,7 @@ namespace HealingKnight.Gameplay.Enemies
                         state = State.BreathCharge;
                         timer = 1f;
                         if (poses != null) { poses.Show(BossPoses.Pose.Attack, 1f + breathSweepTime * sweepsLeft); poses.HoldIntro = true; }   // toma aire
-                        Sfx.EffectAt("Acido_Burbujeo", pos, 0.8f);
+                        sfx.Charge("CargaLlamarada", timer);
                     }
                     break;
                 }
@@ -206,6 +213,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f)
                     {
                         state = State.Breath; timer = breathSweepTime; breathTick = 0f; ScreenFeedback.Blast(0.4f);
+                        sfx.Play("Llamarada", mouth);
                         if (poses != null) poses.HoldIntro = false;   // ¡suelta el fuego!
                     }
                     break;
@@ -216,6 +224,7 @@ namespace HealingKnight.Gameplay.Enemies
                     float hitX = Mathf.Lerp(breathFrom, breathTo, Mathf.SmoothStep(0f, 1f, k));
                     Vector2 mouth = Mouth(pos);
                     SetMouthGlow(1f, mouth);
+                    sfx.Hold("Llamas", 0.85f, phaseTwo ? 1.12f : 1f);
                     DrawBeam(mouth, new Vector2(hitX, floorY));
                     BreathDamage(player, hitX);
                     if (timer <= 0f)
@@ -226,6 +235,7 @@ namespace HealingKnight.Gameplay.Enemies
                             // De regreso (enojado).
                             float a = breathFrom; breathFrom = breathTo; breathTo = a;
                             timer = breathSweepTime;
+                            sfx.Play("Llamarada", mouth, 0.8f, 1.12f);
                         }
                         else EndBreath();
                     }
@@ -240,7 +250,7 @@ namespace HealingKnight.Gameplay.Enemies
                         if (visual != null) visual.gameObject.SetActive(true);
                         state = State.Lunge;
                         timer = 0.65f;
-                        Sfx.EffectAt("Jugador_Dash", pos, 0.8f);
+                        sfx.Play("Embiste", 1f, phaseTwo ? 1.08f : 1f);
                     }
                     break;
                 case State.Lunge:
@@ -259,13 +269,13 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         Vector2 at = new Vector2(Mathf.Clamp(pos.x, WalkableArea.MinX, WalkableArea.MaxX), floorY);
                         float speed = phaseTwo ? 10f : 8f;
-                        GroundPulseWave.Spawn(at, -1f, speed, pulseDamage, Violet);
-                        GroundPulseWave.Spawn(at, 1f, speed, pulseDamage, Violet);
+                        GroundPulseWave.Spawn(at, -1f, speed, pulseDamage, Violet, Bank);
+                        GroundPulseWave.Spawn(at, 1f, speed, pulseDamage, Violet, Bank);
                         ParticleFX.Explosion(Kinetoplast(pos), Violet);
                         ScreenFeedback.Blast(0.35f);
-                        Sfx.EffectAt("Gas_Revienta", pos, 0.7f);
+                        sfx.Play("Pulso", at);
                         pulsesLeft--;
-                        if (pulsesLeft > 0) timer = 0.8f;
+                        if (pulsesLeft > 0) { timer = 0.8f; sfx.Charge("CargaPulso", timer); }
                         else { state = State.Swim; timer = Random.Range(1.2f, 1.8f); }
                     }
                     break;
@@ -278,7 +288,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f)
                     {
                         state = State.Whip; timer = 0.3f; whipHit = false;
-                        Sfx.EffectAt("Jugador_Dash", pos, 0.9f);
+                        sfx.Play("Latigo");
                         if (poses != null) poses.Show(BossPoses.Pose.Attack, 0.4f);
                     }
                     break;
@@ -340,6 +350,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (!arrhythmia || dead) return;
             // ¡Toque! en el piso con cada latido desordenado.
             foreach (SpriteRenderer r in floorGlow) if (r != null) { Color c = r.color; c.a = 1f; r.color = c; }
+            BossSfx.At(Bank, "Toque", new Vector2(PlayerController.Current != null ? PlayerController.Current.Position.x : transform.position.x, floorY), 0.7f);
             PlayerController player = PlayerController.Current;
             if (player == null || !player.Health.IsAlive || shockCooldown > 0f) return;
             if (player.Motor.IsGrounded && player.Position.y < floorY + 0.6f)
@@ -355,6 +366,8 @@ namespace HealingKnight.Gameplay.Enemies
         {
             arrhythmia = true;
             state = State.Burrowed;
+            sfx.CancelAll();   // si estaba tomando aire o cargando, se corta
+            sfx.Play("SeEntierra");
             DialogueEvents.Raise(health, "arritmia");
             timer = arrhythmiaTime;
             arrhythmiaTimer = arrhythmiaEvery;
@@ -375,6 +388,7 @@ namespace HealingKnight.Gameplay.Enemies
             arrhythmia = false;
             state = State.Swim;
             timer = 1.2f;
+            sfx.Play("Ruge", 0.9f, 1.08f);
             health.Shelled = false;
             if (Heartbeat.Current != null) Heartbeat.Current.Irregular = 0f;
         }
@@ -393,10 +407,11 @@ namespace HealingKnight.Gameplay.Enemies
             float r = Random.value;
             bool canBreath = breathCooldown <= 0f;
             if (canBreath && r < 0.3f) { StartBreath(); return; }
-            if (r < (canBreath ? 0.65f : 0.5f)) { state = State.Aim; timer = 0.7f; if (poses != null) poses.Show(BossPoses.Pose.Attack, 1.4f); return; }
+            if (r < (canBreath ? 0.65f : 0.5f)) { state = State.Aim; timer = 0.7f; sfx.Charge("CargaEmbestida", timer); if (poses != null) poses.Show(BossPoses.Pose.Attack, 1.4f); return; }
             state = State.Fireballs;
             fireballsLeft = Angry ? 5 : 3;
             timer = 0.45f;
+            sfx.Charge("CargaFuego", timer, 0.9f);
             if (poses != null) poses.Show(BossPoses.Pose.Attack, 0.45f + fireballsLeft * 0.25f);
             if (!toldFireballs)
             {
@@ -411,15 +426,16 @@ namespace HealingKnight.Gameplay.Enemies
             // Apunta adelantándose un poco a donde vas; las últimas caen más lejos para cerrarte el paso.
             Vector2 target = new Vector2(player.Position.x + player.Motor.Velocity.x * 0.35f + Random.Range(-1.2f, 1.2f), floorY);
             target.x = Mathf.Clamp(target.x, WalkableArea.MinX + 0.5f, WalkableArea.MaxX - 0.5f);
-            DragonFireball.Launch(from, target, Random.Range(0.95f, 1.2f), floorY, fireballDamage, Angry);
+            DragonFireball.Launch(from, target, Random.Range(0.95f, 1.2f), floorY, fireballDamage, Angry, Bank);
             ParticleFX.Fire(from, 6);
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), from, CombatAudio.Enemies);
+            sfx.Play("EscupeFuego", from, 0.85f);
         }
 
         /// <summary>Fase 2: el cuerpo se oscurece a violeta (el núcleo y el cinetoplasto "arden") y todo va más fuerte.</summary>
         private void StartPhaseTwo()
         {
             phaseTwo = true;
+            sfx.Play("Enfurece");
             DialogueEvents.Raise(health, "final");
             SpriteRenderer art = poses != null ? poses.Target : null;
             if (art != null)
@@ -447,6 +463,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             state = State.PulseCharge;
             timer = 0.8f;
+            sfx.Charge("CargaPulso", timer);
             pulsesLeft = phaseTwo ? 2 : 1;
             pulseCooldown = 7f;
             if (!toldPulse)
@@ -460,6 +477,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             state = State.WhipAim;
             timer = phaseTwo ? 0.45f : 0.6f;
+            sfx.Charge("CargaLatigo", timer, 0.8f);
             if (!toldWhip)
             {
                 toldWhip = true;
@@ -511,7 +529,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (!box.OverlapsCircle(p, 0.4f)) continue;
                 DamageInfo info = DamageInfo.Create(whipDamage, DamageKind.Melee, Team.Enemy, p);
                 info.knockback = 7f;
-                box.Damageable.ApplyDamage(info);
+                if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", p);
                 whipHit = true;
                 ParticleFX.Play(ParticleFX.Kind.Hit, p, Violet, 10);
                 return;
@@ -522,6 +540,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             state = State.BreathRise;
             timer = 1.6f;
+            sfx.Play("Aletea", 0.8f);
             DialogueEvents.Raise(health, "llamarada");
             sweepsLeft = Angry ? 2 : 1;
             breathCooldown = 6f + breathSweepTime * sweepsLeft;
@@ -596,7 +615,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (box == null || !box.IsAlive || !box.OverlapsRect(zone)) return;
             DamageInfo info = DamageInfo.Create(breathDamage, DamageKind.Projectile, Team.Enemy, new Vector2(hitX, floorY + 1f));
             info.knockback = 6f;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Quema", box.Center);
             breathTick = 0.4f;
         }
 
@@ -607,7 +626,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (box == null || !box.IsAlive || !box.OverlapsCircle(transform.position, 1.1f)) return;
             DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, transform.position);
             info.knockback = 7f;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center);
             contactCooldown = 1f;
         }
 

@@ -24,6 +24,10 @@ namespace HealingKnight.Gameplay.Enemies
     /// </summary>
     public class DifteriaBoss : ProfiledMiniBoss
     {
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): membrana gris como cuero que cruje, se cierra y se desgarra.</summary>
+        private const string Bank = "Jefe_Difteria";
+        protected override string SoundBank => Bank;
+
         private enum Attack { Fragmentos, Foco, Toxina, Nube }
 
         [Header("Membrana")]
@@ -166,6 +170,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             growth.Tick(dt, FociAlive);
             ApplyMembrane(true);
+            if (FociAlive > 0) sfx.Idle("Membrana_Cruje", 2.4f, 4.4f, 0.35f + 0.5f * growth.Coverage);   // se oye que se está cerrando
             CeilingContact(dt);
             ContactDamage((Vector2)transform.position + Vector2.up * 1.2f, 1.2f, AttackDamage("contacto", 8f));
             meters.SetIcon("protegida", FociAlive >= 3, StatusColors.Armor, "M");
@@ -209,6 +214,7 @@ namespace HealingKnight.Gameplay.Enemies
             attacking = true;
             attackTime = 0f;
             attackWindup = AttackWindup(a == Attack.Fragmentos ? "fragmentos" : a == Attack.Foco ? "foco" : a == Attack.Toxina ? "toxina" : "nube", Tuning.windup);
+            sfx.Charge(a == Attack.Fragmentos ? "CargaFragmentos" : a == Attack.Foco ? "CargaFoco" : "CargaToxina", attackWindup, 0.85f);
             switch (a)
             {
                 case Attack.Foco:
@@ -231,7 +237,7 @@ namespace HealingKnight.Gameplay.Enemies
             switch (current)
             {
                 case Attack.Fragmentos: ThrowFragments(AttackCount("fragmentos", phase >= 2 ? 4 : 3)); break;
-                case Attack.Foco: SpawnFocus(pendingFocus); break;
+                case Attack.Foco: SpawnFocus(pendingFocus); sfx.Play("Foco_Brota", pendingFocus, 0.9f); break;
                 case Attack.Toxina: ThrowToxin(AttackCount("toxina", phase >= 3 ? 3 : 2)); break;
                 case Attack.Nube: ToxinCloud(); break;
             }
@@ -265,7 +271,7 @@ namespace HealingKnight.Gameplay.Enemies
             f.Broken += _ =>
             {
                 SayOnce("foco", "¡Rompiste un FOCO! La membrana retrocede y recuperas espacio.");
-                Sfx.EffectAt("Placa_Rompe", at, 0.6f);
+                sfx.Play("Foco_Rompe", at, 0.9f);
             };
             foci.Add(f);
             Own(f.gameObject);
@@ -279,21 +285,22 @@ namespace HealingKnight.Gameplay.Enemies
             for (int i = 0; i < count; i++)
             {
                 Vector2 target = player.Motor.Center + new Vector2((i - (count - 1) * 0.5f) * 1.6f, 0f);
-                Lob.Throw(from, target, 0.9f + i * 0.08f, AttackDamage("fragmentos", 8f), Membrane, 0.42f, null);
+                Lob.Throw(from, target, 0.9f + i * 0.08f, AttackDamage("fragmentos", 8f), Membrane, 0.42f, null).Sound(Bank, "Fragmento_Cae");
             }
-            Sfx.EffectAt("Moco_Dispara", from, 0.6f);
+            sfx.Play("Fragmentos", from, 0.9f);
         }
 
         private void ThrowToxin(int count)
         {
             if (!PlayerAlive) return;
             Vector2 from = (Vector2)transform.position + Vector2.up * 1.6f;
+            sfx.Play("Toxina", from, 0.9f);
             for (int i = 0; i < count; i++)
             {
                 Vector2 dir = (player.Motor.Center - from).normalized;
                 float a = Mathf.Atan2(dir.y, dir.x) + (i - (count - 1) * 0.5f) * 0.25f;
                 PathogenShot shot = PathogenShot.Fire(from, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 7.5f, AttackDamage("toxina", 6f), ToxinColor, 0.36f);
-                shot.OnHitPlayer(ApplyToxin);
+                shot.OnHitPlayer(ApplyToxin).Sound(Bank, "Toxina_Choca");
                 Own(shot.gameObject);
             }
         }
@@ -321,6 +328,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 if (!TreatmentPickup.IsActive(TreatmentPickup.Kind.Antitoxina)) PlayerAfflictions.Apply(Affliction.Toxin, 1f, this);
             });
+            sfx.Play("Nube", player.Position, 0.85f);
             Own(cloud.gameObject);
         }
 

@@ -29,7 +29,12 @@ namespace HealingKnight.Gameplay.Flight
         [SerializeField] private float emboliEvery = 2.4f;
         [SerializeField] private float netEvery = 9f;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): coágulo enorme amarrado con cuerdas de fibrina.</summary>
+        private const string Bank = "Jefe_GranTrombo";
+
         private EnemyHealth health;
+        private BossSfx sfx;
+        private bool emboliWarned, netWarned;
         private Hurtbox box;
         private Transform art, meter, marker;
         private bool started, ended, toldHalf, toldLast, toldWarn;
@@ -49,6 +54,7 @@ namespace HealingKnight.Gameplay.Flight
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             box = GetComponent<Hurtbox>();
             poses = GetComponent<BossPoses>();
             if (poses != null && !poses.HasArt) poses = null;
@@ -155,6 +161,7 @@ namespace HealingKnight.Gameplay.Flight
             {
                 if (!route.Launched || route.CameraPosition.x < startX) return;
                 started = true;
+                sfx.Play("Entra", route.CameraPosition);   // (todavía no se acomoda arriba de la pantalla)
                 art.gameObject.SetActive(true);
                 if (box != null) { box.enabled = true; if (drawn != null) box.SetBox(Vector2.zero, DrawnBox()); }   // ya con la cámara girada
                 if (meter != null) meter.gameObject.SetActive(true);
@@ -186,6 +193,7 @@ namespace HealingKnight.Gameplay.Flight
                 toldWarn = true;
                 GameplayEvents.RaiseMessage("¡Ya casi llega al CEREBRO! ¡ANTICOAGULANTE, rápido!");
                 DialogueEvents.Raise(health, "cerca");
+                sfx.Play("Cerca");
                 SpeedBanner.Show("¡CASI EN EL CEREBRO!", new Color(1f, 0.6f, 0.7f), 1.6f);
             }
 
@@ -193,20 +201,29 @@ namespace HealingKnight.Gameplay.Flight
             if (!toldHalf && health.Health01 <= 0.6f)
             {
                 toldHalf = true;
+                sfx.Play("Enfurece");
                 GameplayEvents.RaiseMessage("¡Suelta REDES de fibrina! Busca el HUECO o disuélvelas.");
             }
             if (!toldLast && health.Health01 <= 0.3f)
             {
                 toldLast = true;
+                sfx.Play("Taquicardia");
                 if (Heartbeat.Current != null) Heartbeat.Current.Tachycardia = 30f;
                 route.SpeedMultiplier = 1.15f;
                 SpeedBanner.Show("¡TAQUICARDIA!", new Color(1f, 0.5f, 0.5f), 1.4f);
                 GameplayEvents.RaiseMessage("¡TAQUICARDIA! El corazón late rapidísimo y el coágulo sube más rápido. ¡Ya casi lo deshaces!");
             }
 
+            sfx.Idle("Cruje", 2.6f, 4.8f, 0.55f);
             emboliTimer -= dt;
+            if (!emboliWarned && emboliTimer <= 0.5f)
+            {
+                emboliWarned = true;
+                sfx.Charge("CargaEmbolos", Mathf.Max(0.05f, emboliTimer), 0.75f);
+            }
             if (emboliTimer <= 0f)
             {
+                emboliWarned = false;
                 emboliTimer = health.Health01 <= 0.3f ? emboliEvery * 0.65f : emboliEvery;
                 DropEmboli(route, health.Health01 <= 0.6f ? 3 : 2);
                 if (poses != null) poses.Show(BossPoses.Pose.Attack, 0.9f);
@@ -214,7 +231,8 @@ namespace HealingKnight.Gameplay.Flight
             if (toldHalf)
             {
                 netTimer -= dt;
-                if (netTimer <= 0f) { netTimer = netEvery; FibrinNet(route); }
+                if (!netWarned && netTimer <= 0.9f) { netWarned = true; sfx.Charge("CargaRed", Mathf.Max(0.05f, netTimer), 0.9f); }
+                if (netTimer <= 0f) { netTimer = netEvery; netWarned = false; FibrinNet(route); }
             }
 
             // ¿Llegó al cerebro?
@@ -225,6 +243,7 @@ namespace HealingKnight.Gameplay.Flight
                 if (player != null && player.Health.IsAlive)
                 {
                     embolismCooldown = 3f;
+                    sfx.Play("Embolia");
                     SpeedBanner.Show("¡EMBOLIA!", new Color(1f, 0.4f, 0.4f), 1.8f);
                     GameplayEvents.RaiseMessage("¡EMBOLIA! El coágulo tapó una arteria del cerebro. Regresas un poco: el coágulo sigue igual de chico. ¡Otra vez!");
                     DamageInfo info = DamageInfo.Create(9999f, DamageKind.Environment, Team.Neutral, player.Position);
@@ -253,13 +272,14 @@ namespace HealingKnight.Gameplay.Flight
                 };
                 e.gameObject.AddComponent<FlightEnemy>().Begin(null, spec, world - route.CameraPosition, Random.value * 10f);
             }
-            Sfx.EffectAt("Coagulo_Disuelve", transform.position, 0.4f);
+            sfx.Play("Embolos", 0.85f, health.Health01 <= 0.3f ? 1.12f : 1f);
         }
 
         /// <summary>Red de fibrina: una fila de émbolos de lado a lado con UN hueco.</summary>
         private void FibrinNet(FlightRoute route)
         {
             if (emboliPrefab == null) return;
+            sfx.Play("Red");
             int gap = Random.Range(1, 5);
             for (int i = 0; i < 6; i++)
             {

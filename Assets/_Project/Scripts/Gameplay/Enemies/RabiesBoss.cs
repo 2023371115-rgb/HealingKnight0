@@ -81,7 +81,11 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float phase2At = 0.6f;
         [SerializeField] private float phase3At = 0.3f;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): jauría rabiosa, espuma y cadena. Los viriones tienen la suya (Jefe_Rabia_Virion).</summary>
+        private const string Bank = "Jefe_Rabia";
+
         private EnemyHealth health;
+        private BossSfx sfx;
         private int splits;
         private ComponentPool<Projectile> pool;
         private LightningStorm storm;
@@ -120,6 +124,8 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
+            BossSfx.Preload("Jefe_Rabia_Virion");
             Current = this;
         }
 
@@ -143,7 +149,7 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
                 }
             }
-            if (scared > 0) Sfx.Effect("Rabia_Chillido", 1f);
+            if (scared > 0) sfx.Play("Hidrofobia", position);
             if (screaming != null) DialogueEvents.Raise(health, "aturdido", screaming);
             return scared;
         }
@@ -187,6 +193,7 @@ namespace HealingKnight.Gameplay.Enemies
 
             GameplayEvents.RaiseBossStarted(bossName, health);
             if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
+            sfx.Play("Entra");
         }
 
         private void Update()
@@ -203,6 +210,8 @@ namespace HealingKnight.Gameplay.Enemies
                 lastPhase = Phase;
                 if (Phase == 2 && !string.IsNullOrEmpty(phase2Message)) GameplayEvents.RaiseMessage(phase2Message);
                 if (Phase == 3 && !string.IsNullOrEmpty(phase3Message)) GameplayEvents.RaiseMessage(phase3Message);
+                Vector2 mouth = HeadPosition();
+                sfx.Play(Phase == 3 ? "Aulla" : "Enfurece", mouth);
             }
 
             PlayerController player = PlayerController.Current;
@@ -214,7 +223,22 @@ namespace HealingKnight.Gameplay.Enemies
                 UpdateChain(c, player, dt);
             }
 
+            if (chains.Count > 0 && Time.time >= nextGrowl)
+            {
+                if (nextGrowl > 0f) sfx.Play("Grune", HeadPosition(), 0.55f, 0.9f + 0.12f * Phase);
+                nextGrowl = Time.time + Random.Range(2.4f, 4.4f) / SpeedMultiplier;
+            }
             TryContactDamage(player);
+        }
+
+        private float nextGrowl;
+
+        /// <summary>De dónde salen sus gruñidos: la cabeza de la cadena más larga (este objeto se queda donde nació).</summary>
+        private Vector2 HeadPosition()
+        {
+            Chain longest = null;
+            foreach (Chain c in chains) if (c.Head != null && (longest == null || c.segments.Count > longest.segments.Count)) longest = c;
+            return longest != null ? longest.Head.transform.position : transform.position;
         }
 
         // ---------------------------------------------------------------- movimiento tipo Centipede
@@ -259,7 +283,7 @@ namespace HealingKnight.Gameplay.Enemies
                     // Baja al siguiente riel (del más bajo regresa al de arriba) y da la vuelta.
                     c.rail = (c.rail + 1) % RailCount;
                     c.changingRail = true;
-                    OnReversal(player);
+                    OnReversal(player, head.transform.position);
                 }
             }
 
@@ -295,10 +319,10 @@ namespace HealingKnight.Gameplay.Enemies
             }
         }
 
-        private void OnReversal(PlayerController player)
+        private void OnReversal(PlayerController player, Vector2 head)
         {
             reversals++;
-            if (player != null) Sfx.Effect("Rabia_Chillido", 0.6f);
+            if (player != null) sfx.Play("Voltea", head, 0.7f);
             if (storm == null || player == null || !player.Health.IsAlive) return;
             bool strike = Phase >= 2 || reversals % 2 == 0;
             if (strike) storm.ForceStrike(player.Position.x + Random.Range(-1f, 1f));
@@ -325,6 +349,7 @@ namespace HealingKnight.Gameplay.Enemies
                     tail.segments.AddRange(back);
                     chains.Add(tail);
                     RefreshHeads(tail);
+                    sfx.Play("Parte", seg.transform.position, 0.9f);
                     if (c.segments.Count > 0) Argue(c, tail);   // se partió en dos: cada cabeza dice que es la original
                 }
                 RefreshHeads(c);
@@ -390,7 +415,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (pool == null) return;
             Vector2 dir = ((player.Position + Vector2.up * 0.9f) - origin).normalized;
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), origin, CombatAudio.Enemies);
+            sfx.Play("Escupe", origin, 0.8f);
             Projectile p = pool.Get();
             p.Launch(new ProjectileShot
             {
@@ -404,7 +429,9 @@ namespace HealingKnight.Gameplay.Enemies
                 sourceTeam = Team.Enemy,
                 targetTeam = Team.Player,
                 color = shotColor,
-                groundMask = groundMask
+                groundMask = groundMask,
+                soundBank = Bank,
+                impactSound = "Baba_Choca"
             }, finished => pool.Release(finished));
         }
 
@@ -421,7 +448,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (s == null || !box.OverlapsCircle(s.transform.position, s.ContactRadius)) continue;
                     DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, s.transform.position);
                     info.knockback = 7f;
-                    box.Damageable.ApplyDamage(info);
+                    if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Muerde", box.Center);
                     contactCooldown = 1f;
                     return;
                 }

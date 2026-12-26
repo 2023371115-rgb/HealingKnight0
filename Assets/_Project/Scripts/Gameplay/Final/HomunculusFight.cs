@@ -309,7 +309,7 @@ namespace HealingKnight.Gameplay.Final
                 CodeSprites.Add(blob, CodeSprites.Circle, FinalFX.Nucleus, -18, new Vector2(0.1f, 0.15f), Vector2.one * 0.3f, "Nucleo");
                 parts.Add(blob);
             }
-            Sfx.Effect("Lombriz_Entra", 0.8f);
+            BossSfx.At(HomunculusBoss.Bank, "Membrana", gate.position);
             float k = 0f;
             while (k < 1f)
             {

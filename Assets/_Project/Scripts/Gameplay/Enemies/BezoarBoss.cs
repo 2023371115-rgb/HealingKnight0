@@ -33,7 +33,11 @@ namespace HealingKnight.Gameplay.Enemies
         private enum State { Intro, Idle, WindRoll, Roll, Brake, Throw, WarnSlam, Jump, Slam, Exposed, Dead }
         private enum Attack { Roll, Throw, Slam }
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): bola de comida pesada, blanda por fuera y dura por dentro.</summary>
+        private const string Bank = "Jefe_Bezoar";
         private const float RollWindup = 0.7f;
+        /// <summary>De aquí para arriba (u/s) el choque cuenta como FUERTE: retumba y tiembla el escenario.</summary>
+        private const float StrongImpactSpeed = 8.5f;
         private static readonly Color ImpactColor = new Color(1f, 0.66f, 0.29f);
 
         [Header("Identidad")]
@@ -75,6 +79,7 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float phase3At = 0.33f;
 
         private EnemyHealth health;
+        private BossSfx sfx;
         private ComponentPool<Projectile> pool;
         private readonly List<EnemyHealth> minions = new List<EnemyHealth>();
         private State state = State.Intro;
@@ -120,7 +125,11 @@ namespace HealingKnight.Gameplay.Enemies
         private float jumpTime = 1.28f, jumpPower = 1f;
         private Vector2 Center => (Vector2)transform.position + Vector2.up * radius;
 
-        private void Awake() => health = GetComponent<EnemyHealth>();
+        private void Awake()
+        {
+            health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
+        }
         private void OnEnable() => health.Died += OnDied;
         private void OnDisable() => health.Died -= OnDied;
 
@@ -141,7 +150,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (projectilePrefab != null) pool = new ComponentPool<Projectile>(projectilePrefab, 8, 24);
             GameplayEvents.RaiseBossStarted(bossName, health);
             if (!string.IsNullOrEmpty(introMessage)) GameplayEvents.RaiseMessage(introMessage);
-            Sfx.Effect("Lombriz_Ruge", 1f);
+            sfx.Play("Ruge");
             Shake(0.3f, 0.6f);
             Enter(State.Intro, 1.6f);
             UpdatePose();
@@ -171,6 +180,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case State.Idle:
                     // En la fase 3 jadea (se infla y desinfla más lento y más hondo).
                     Wobble(state == State.Intro ? 0.06f : Phase == 3 ? 0.06f : 0.03f, Phase == 3 ? 5f : 9f);
+                    if (state == State.Idle) sfx.Idle(Phase == 3 ? "Jadea" : "Burbujea", Phase == 3 ? 2.2f : 4f, Phase == 3 ? 3.4f : 7f);
                     if (timer <= 0f)
                     {
                         if (state == State.Intro) GoIdle();
@@ -184,7 +194,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (timer <= 0f)
                     {
                         Enter(State.Roll);
-                        Sfx.EffectAt("Lombriz_Entra", Center, 0.8f);
+                        sfx.Play("Arranca", Center, 0.9f, Phase == 2 ? 1.12f : 1f);
                     }
                     break;
 
@@ -209,6 +219,7 @@ namespace HealingKnight.Gameplay.Enemies
                             ThrowChunks(player);
                             volleysLeft--;
                             timer = volleysLeft > 0 ? 0.38f : 0.27f;
+                            if (volleysLeft > 0) sfx.Charge("CargaLanza", timer, 0.6f);
                         }
                         else EndAttack();
                     }
@@ -220,6 +231,7 @@ namespace HealingKnight.Gameplay.Enemies
                     {
                         jumpOriginX = transform.position.x;
                         Enter(State.Jump, jumpTime);
+                        sfx.Play("Salta", Center, 0.6f + 0.3f * jumpPower, 1.25f - 0.2f * jumpPower);
                     }
                     break;
 
@@ -256,18 +268,35 @@ namespace HealingKnight.Gameplay.Enemies
             float x = transform.position.x + rollDir * rollSpeed * Speed * dt;
             spin -= rollDir * rollSpeed * Speed * dt / radius * Mathf.Rad2Deg;
             SetPos(Mathf.Clamp(x, min, max), groundY);
+            sfx.Hold("Rueda", 0.8f, Phase == 2 ? 1.25f : 1f);
             if (x > min && x < max) return;
 
+            HitSurface(Center + Vector2.right * rollDir * radius, rollSpeed * Speed);
             rollDir = -rollDir;
             passesLeft--;
-            Shake(0.15f, 0.25f);
-            Sfx.EffectAt("Lombriz_Retumbo", Center, 0.7f);
             if (passesLeft > 0) return;
 
             cracked = true;
             spin = 0f;
             Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, Center, ImpactColor, 12);
             Enter(State.Brake, 0.28f);
+        }
+
+        /// <summary>
+        /// Choca contra una superficie. Normal: un golpe seco y pesado. A gran velocidad: más fuerte, con un retumbo grave
+        /// y temblor del escenario (y del celular).
+        /// </summary>
+        private void HitSurface(Vector2 at, float impactSpeed)
+        {
+            if (impactSpeed < StrongImpactSpeed)
+            {
+                sfx.Play("Rebota", at, 0.95f);
+                Shake(0.15f, 0.25f);
+                return;
+            }
+            sfx.Play("RebotaFuerte", at);
+            sfx.Play("Temblor", at, 0.9f);
+            Rumble(0.45f, 0.45f);
         }
 
         private void ChooseAttack(PlayerController player)
@@ -298,6 +327,7 @@ namespace HealingKnight.Gameplay.Enemies
             lastAttack = Attack.Throw;
             volleysLeft = volleys;
             Enter(State.Throw, windup);
+            sfx.Charge("CargaLanza", windup, 0.85f);
         }
 
         /// <summary>Al terminar un ataque: si ya hizo varios seguidos, se cansa y descansa; si no, una pausa cortita.</summary>
@@ -319,9 +349,10 @@ namespace HealingKnight.Gameplay.Enemies
             if (phase == 2)
             {
                 // Se enoja: rugido, temblor fuerte y vibración.
-                Sfx.Effect("Lombriz_Ruge", 1f);
+                sfx.Play("Enfurece");
                 Rumble(0.5f, 0.8f);
             }
+            else if (phase == 3) sfx.Play("SeAgota");
         }
 
         private void StartRoll(PlayerController player, bool followedBySlam)
@@ -335,6 +366,7 @@ namespace HealingKnight.Gameplay.Enemies
             passesLeft = followedBySlam ? 1 : Mathf.Max(1, rollPasses);
             DialogueEvents.Raise(health, "rodar");
             Enter(State.WindRoll, RollWindup);
+            sfx.Charge("CargaRueda", RollWindup, 0.9f);
         }
 
         private void WarnSlam(PlayerController player)
@@ -354,6 +386,7 @@ namespace HealingKnight.Gameplay.Enemies
             landingMark.transform.position = new Vector2(jumpTargetX, groundY + 0.1f);
             landingMark.gameObject.SetActive(true);
             Enter(State.WarnSlam, Phase == 2 ? 0.42f : 0.55f);
+            sfx.Charge("CargaSalto", timer, 0.55f + 0.35f * jumpPower);
         }
 
         private void UpdateJump()
@@ -385,6 +418,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (visual != null) visual.localScale = Vector3.one;
             Enter(State.Exposed, RestTime);
+            sfx.Play("Descansa", 0.8f);
         }
 
         private void Landed()
@@ -395,18 +429,28 @@ namespace HealingKnight.Gameplay.Enemies
             // no te pegan también las dos ondas en el mismo instante.
             float waveSpeed = Phase == 2 ? 11f : Phase == 3 ? 5.5f : 8.5f;
             float edge = radius * 0.9f;
-            leftWave = GroundPulseWave.Spawn(new Vector2(jumpTargetX - edge, groundY), -1f, waveSpeed, projectileDamage, ImpactColor);
-            rightWave = GroundPulseWave.Spawn(new Vector2(jumpTargetX + edge, groundY), 1f, waveSpeed, projectileDamage, ImpactColor);
+            leftWave = GroundPulseWave.Spawn(new Vector2(jumpTargetX - edge, groundY), -1f, waveSpeed, projectileDamage, ImpactColor, Bank);
+            rightWave = GroundPulseWave.Spawn(new Vector2(jumpTargetX + edge, groundY), 1f, waveSpeed, projectileDamage, ImpactColor, Bank);
             cracked = true;
             // Enojado: el golpe es tan fuerte que tiembla toda la pantalla (y el celular vibra).
-            if (Phase == 2) Rumble(0.7f, 0.55f);
-            else Shake(Phase == 3 ? 0.2f : 0.35f, 0.4f);
-            Sfx.EffectAt("Lombriz_Retumbo", Center, 1f);
+            var impact = new Vector2(jumpTargetX, groundY);
+            if (Phase == 2)
+            {
+                Rumble(0.7f, 0.55f);
+                sfx.Play("Azota", impact);
+                sfx.Play("Temblor", impact);
+            }
+            else
+            {
+                Shake(Phase == 3 ? 0.2f : 0.35f, 0.4f);
+                sfx.Play("Rebota", impact, Phase == 3 ? 0.7f : 1f, 0.9f);
+            }
             // Suelta H. pylori (las que lo mantienen pegado), pero solo cada DOS caídas: si no, se llena la pantalla.
             minions.RemoveAll(m => m == null || !m.IsAlive);
             landings++;
             if (minionPrefab != null && landings % 2 == 0 && minions.Count < maxMinionsAlive)
             {
+                sfx.Play("Suelta", Center, 0.7f);
                 for (int i = 0; i < 2 && minions.Count < maxMinionsAlive; i++)
                 {
                     Vector3 pos = (Vector3)Center + new Vector3(i == 0 ? -radius : radius, 0.3f, 0f);
@@ -438,7 +482,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void ThrowChunks(PlayerController player)
         {
             if (pool == null) return;
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), Center, CombatAudio.Effects);
+            sfx.Play("Lanza", Center, 0.9f, Phase == 3 ? 0.92f : 1f);
             int n = Phase == 3 ? chunks + 3 : chunks + (Phase - 1);
             float dx = player.Position.x - Center.x;
             for (int i = 0; i < n; i++)
@@ -466,7 +510,9 @@ namespace HealingKnight.Gameplay.Enemies
                     medication = null,
                     color = art ? Color.white : projectileColor,
                     groundMask = groundMask,
-                    gravity = 18f
+                    gravity = 18f,
+                    soundBank = Bank,
+                    impactSound = "Pedazo_Cae"
                 }, finished => pool.Release(finished));
             }
         }
@@ -491,7 +537,7 @@ namespace HealingKnight.Gameplay.Enemies
             bool falling = state == State.Jump || state == State.Slam;
             DamageInfo info = DamageInfo.Create(falling ? contactDamage * 0.6f : contactDamage, DamageKind.Contact, Team.Enemy, Center);
             info.knockback = 9f;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center);
             contactCooldown = 1f;
         }
 

@@ -23,24 +23,28 @@ namespace HealingKnight.Gameplay.Enemies
         private float floorY, damage, life = 4f, emit;
         private bool angry, tinted;
         private Color tint;
+        private string soundBank;
         private SpriteRenderer core, glow;
 
-        /// <summary>Lanza una bola desde 'from' para caer en 'target' en 'flightTime' segundos.</summary>
-        public static DragonFireball Launch(Vector2 from, Vector2 target, float flightTime, float floorY, float damage, bool angry)
+        /// <summary>
+        /// Lanza una bola desde 'from' para caer en 'target' en 'flightTime' segundos. 'soundBank' = carpeta de sonidos del
+        /// jefe que la escupe (BossSfx): "Fuego_Cae" al reventar en el piso y "Quema" si te da.
+        /// </summary>
+        public static DragonFireball Launch(Vector2 from, Vector2 target, float flightTime, float floorY, float damage, bool angry, string soundBank)
         {
             var go = new GameObject("Bola de llama azul");
             go.transform.position = from;
             var b = go.AddComponent<DragonFireball>();
             float t = Mathf.Max(0.4f, flightTime);
             b.velocity = new Vector2((target.x - from.x) / t, (target.y - from.y) / t + 0.5f * Gravity * t);
-            b.floorY = floorY; b.damage = damage; b.angry = angry;
+            b.floorY = floorY; b.damage = damage; b.angry = angry; b.soundBank = soundBank;
             return b;
         }
 
         /// <summary>La misma bola pero de otro color (las bolas MUTADAS del Homúnculo son moradas y dejan charco morado).</summary>
-        public static DragonFireball Launch(Vector2 from, Vector2 target, float flightTime, float floorY, float damage, bool angry, Color color)
+        public static DragonFireball Launch(Vector2 from, Vector2 target, float flightTime, float floorY, float damage, bool angry, string soundBank, Color color)
         {
-            DragonFireball b = Launch(from, target, flightTime, floorY, damage, angry);
+            DragonFireball b = Launch(from, target, flightTime, floorY, damage, angry, soundBank);
             b.tinted = true;
             b.tint = color;
             b.name = "Bola mutada";
@@ -80,7 +84,8 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     DamageInfo info = DamageInfo.Create(damage, DamageKind.Projectile, Team.Enemy, pos);
                     info.knockback = 5f;
-                    box.Damageable.ApplyDamage(info);
+                    bool burned = box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged;
+                    BossSfx.At(soundBank, burned ? "Quema" : "Fuego_Cae", pos, 0.8f);
                     Burst(pos, false);
                     return;
                 }
@@ -92,11 +97,13 @@ namespace HealingKnight.Gameplay.Enemies
         private void Burst(Vector2 at, bool leaveFire)
         {
             ParticleFX.Explosion(at, tinted ? tint : new Color(0.35f, 0.75f, 1f));
-            Sfx.EffectAt("Gas_Revienta", at, 0.35f);
+            if (leaveFire) BossSfx.At(soundBank, "Fuego_Cae", at, 0.75f);
             if (leaveFire && WalkableArea.MinX < at.x && at.x < WalkableArea.MaxX)
             {
-                if (tinted) FirePatch.Spawn(at, angry ? 2.4f : 1.9f, 2f, 6f, tint);
-                else FirePatch.Spawn(at, angry ? 2.4f : 1.9f, angry ? 2f : 1.5f, 6f);
+                FirePatch fire = tinted
+                    ? FirePatch.Spawn(at, angry ? 2.4f : 1.9f, 2f, 6f, tint)
+                    : FirePatch.Spawn(at, angry ? 2.4f : 1.9f, angry ? 2f : 1.5f, 6f);
+                fire.SoundBank = soundBank;
             }
             Destroy(gameObject);
         }

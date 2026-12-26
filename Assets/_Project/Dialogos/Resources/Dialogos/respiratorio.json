@@ -476,6 +476,22 @@
       ]
     },
     {
+      "id": "rinovirus_rebotes",
+      "personaje": "rinovirus",
+      "evento": "rebotes",
+      "pausa": false,
+      "unaVez": false,
+      "alRepetir": "ultima",
+      "espera": 0,
+      "maxPorPelea": 2,
+      "lineas": [
+        {
+          "texto": "¡BOING! ¡Ahora soy una PELOTA!",
+          "emocion": "burlon"
+        }
+      ]
+    },
+    {
       "id": "rinovirus_moco",
       "personaje": "rinovirus",
       "evento": "moco",

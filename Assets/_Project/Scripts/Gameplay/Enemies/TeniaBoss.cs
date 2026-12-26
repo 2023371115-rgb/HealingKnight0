@@ -54,11 +54,12 @@ namespace HealingKnight.Gameplay.Enemies
         [Header("Peligros")]
         [SerializeField, Range(0, 12)] private int maxLoose = 3, maxEggs = 8;
         [SerializeField] private float hazardLife = 5.5f, eggHealth = 5, launchTime = .95f;
-        [Header("Audio y diálogos")]
-        [SerializeField] private string biteSound = "Muela_Mastica", suctionSound = "Parasito_Prepara", moveSound = "Parasito_Prepara",
-            shedSound = "Parasito_Ataca", growSound = "Parasito_Prepara", eggSound = "Parasito_Disparo",
-            hurtSound = "Parasito_Ataca", rageSound = "Lombriz_Ruge", deathSound = "Parasito_Muere";
+        [Header("Diálogos")]
         [SerializeField, Min(0)] private float dialogueInterval = 5f;
+
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): cinta mojada de mil anillos, ganchos y ventosas.</summary>
+        private const string Bank = "Jefe_Tenia";
+        private BossSfx sfx;
 
         private enum State { Intro, Roam, Wind, Strike, Anchor, SurfaceCrawl, Attached, Feed, Grow, Coil, Rain, Recover, Stunned, Enrage, Berserk, Death }
         private enum Attack { Bite, Whip, Anchor, Charge, Coil, Rain, Grow }
@@ -116,6 +117,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             health = GetComponent<EnemyHealth>();
             vitalBox = GetComponent<Hurtbox>();
+            sfx = BossSfx.For(this, Bank);
             BeginPhase(1);
         }
 
@@ -228,6 +230,7 @@ namespace HealingKnight.Gameplay.Enemies
             Set(State.Intro, 1f, "Idle");
             started = true;
             GameplayEvents.RaiseBossStarted("TENIA — La Devoradora de los Mil Anillos", health);
+            sfx.Play("Entra");
         }
 
         private void Set(State next, float seconds, string clip)
@@ -267,23 +270,23 @@ namespace HealingKnight.Gameplay.Enemies
             if (left01 <= 0f) { health.Kill(); return; }
             health.SetHealth01(left01);
             if ((state == State.Feed || state == State.Grow) && (damageInFeed += amount) >= interruptDamage)
-            {
-                Play(hurtSound);
-                Talk("interrumpe");
-                Set(State.Stunned, stunTime, "Hurt");
-            }
+                Interrupt();
         }
-        private void Play(string sound, float gain = .65f) { if (!string.IsNullOrEmpty(sound)) Sfx.EffectAt(sound, Position, gain); }
+
+        /// <summary>Le cortaste la comida o la regeneración: se queja y queda aturdida.</summary>
+        private void Interrupt()
+        {
+            sfx.Cancel("Chupa");
+            sfx.Cancel("Regenera");
+            sfx.Play("Queja");
+            Talk("interrumpe");
+            Set(State.Stunned, stunTime, "Hurt");
+        }
 
         private void OnHit(DamageInfo info, HitResult result)
         {
             if (!started || !result.Landed || !health.IsAlive || health.Health01 <= 0) return;
-            if ((state == State.Feed || state == State.Grow) && (damageInFeed += result.damageDealt) >= interruptDamage)
-            {
-                Play(hurtSound);
-                Talk("interrumpe");
-                Set(State.Stunned, stunTime, "Hurt");
-            }
+            if ((state == State.Feed || state == State.Grow) && (damageInFeed += result.damageDealt) >= interruptDamage) Interrupt();
         }
 
         // Un mismo ataque (un cuchillazo, una explosión, una cápsula) le pega a la Tenia UNA sola vez en todo el cuerpo.
@@ -316,8 +319,7 @@ namespace HealingKnight.Gameplay.Enemies
                 foreach (BoxCollider2D d in decks) if (d != null) d.gameObject.SetActive(false);
                 foreach (TeniaPart p in loose) p.gameObject.SetActive(false);
                 foreach (TeniaPart p in eggs) p.gameObject.SetActive(false);
-                foreach (var e in effects) e.view.enabled = false;
-                Play(deathSound);
+                foreach (var e in effects) e.view.enabled = false;   // (su grito de muerte lo hace sonar EnemyHealth)
             }
             GameplayEvents.RaiseBossEnded();
         }
@@ -331,6 +333,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 while (chain.Count > 0 && elapsed >= nextShed)
                 {
+                    sfx.Play("Suelta", chain[chain.Count - 1].transform.position, .45f, .9f + .5f * elapsed);   // se deshace anillo por anillo
                     Remove(chain[chain.Count - 1], false);
                     nextShed += 1f / Mathf.Max(1, initialSegments);
                 }
@@ -361,13 +364,14 @@ namespace HealingKnight.Gameplay.Enemies
                 BeginPhase(3);
                 combination = 0;
                 nextShed = 0;
-                Play(rageSound);
+                sfx.Play("Enfurece");
                 DialogueEvents.Raise(health, "final");
                 Set(State.Enrage, 1.1f, "Enrage");
             }
             else if (phase == 1 && readyToAdvance && health.Health01 <= phaseTwo + .00001f)
             {
                 BeginPhase(2);
+                sfx.Play("Ruge");
                 DialogueEvents.Raise(health, "fase2");
             }
             if (phase == 3 && chain.Count > Mathf.Max(minSegments, frenzySegments) && Time.time >= nextShed)
@@ -431,7 +435,7 @@ namespace HealingKnight.Gameplay.Enemies
                 zigzag[k] = Clamp(new Vector2(farSide ? right - .3f : left + .3f, y));
             }
             zigIndex = 0;
-            Play(rageSound);
+            sfx.Play("Ruge", 1f, 1.12f);
             Shake(.4f, .5f);
             Set(State.Berserk, 7f, "Move");
             animator.speed = 2.2f;
@@ -487,10 +491,17 @@ namespace HealingKnight.Gameplay.Enemies
             if (++attacksSinceRest >= restEvery)
             {
                 attacksSinceRest = 0;
-                Talk("aturdida");
-                Set(State.Stunned, stunTime * (phase == 1 ? .8f : .6f), "Hurt");
+                Dizzy(stunTime * (phase == 1 ? .8f : .6f));
             }
             else Set(State.Recover, recovery * scale / Agility, clip);
+        }
+
+        /// <summary>Se cansa: queda aturdida (recibe más daño).</summary>
+        private void Dizzy(float seconds)
+        {
+            Talk("aturdida");
+            Set(State.Stunned, seconds, "Hurt");
+            sfx.Play("Aturdida", .8f);
         }
 
         private void Choose()
@@ -532,7 +543,6 @@ namespace HealingKnight.Gameplay.Enemies
                         return;
                     }
                     Set(State.Anchor, Vector2.Distance(Position, goal)/Speed+.05f, "Move");
-                    Play(moveSound, .35f);
                     cooldown = anchorCooldown;
                     break;
                 case Attack.Grow:
@@ -541,18 +551,20 @@ namespace HealingKnight.Gameplay.Enemies
                     damageInFeed = 0;   // si le pegas fuerte mientras se regenera, la interrumpes
                     nextGrow = Time.time + regrowCooldown;
                     Set(State.Grow, 1.65f, "Regenerate");
-                    Talk("regenera"); Play(growSound); Fx("Growth", neck.transform.position, Position, 1, 1.3f);
+                    Talk("regenera"); sfx.Charge("Regenera", duration, .9f); Fx("Growth", neck.transform.position, Position, 1, 1.3f);
                     cooldown = regrowCooldown;
                     break;
                 case Attack.Rain:
                     goal = Clamp(new Vector2(Target.x, floor));
                     Set(State.Rain, windup, "Laugh");
+                    sfx.Charge("CargaLluvia", duration, .9f);
                     cooldown = shedCooldown;
                     break;
                 case Attack.Coil:
                     radius = Mathf.Min(2.7f, (ceiling-floor)*.48f, (right-left)*.32f) * (chain.Count < 10 ? .8f : 1f);
                     center = new Vector2(Mathf.Clamp(Target.x,left+radius,right-radius),Mathf.Clamp(Target.y,floor+radius,ceiling-radius));
                     Set(State.Coil, coilTime, "Move");
+                    sfx.Charge("Enrosca", duration, .9f);
                     cooldown = coilCooldown;
                     break;
                 default:
@@ -576,6 +588,7 @@ namespace HealingKnight.Gameplay.Enemies
             }
             if (attack == Attack.Whip) goal = Clamp(Vector2.MoveTowards(chain[chain.Count-1].transform.position, Target, reach));
             Set(State.Wind, windup * (phase == 3 ? .65f : 1f) * (combination > 0 ? .6f : 1f) / Agility, "BiteWindup");
+            sfx.Charge(attack == Attack.Whip ? "CargaLatigo" : attack == Attack.Charge ? "CargaEmbiste" : "CargaMuerde", duration, .85f);
             if (attack == Attack.Bite) Talk("muerde");
         }
 
@@ -617,18 +630,19 @@ namespace HealingKnight.Gameplay.Enemies
                     break;
                 case State.Berserk:
                     Approach(zigzag[zigIndex], Speed * 2.6f, dt);
+                    sfx.Hold("Repta", .7f, 1.5f);
                     Contact(Position, .85f, biteDamage * .7f);
                     if (Vector2.Distance(Position, zigzag[zigIndex]) < .15f)
                     {
                         Shake(.2f, .15f);
+                        sfx.Play("Azota", .9f);   // pega en la orilla y sale para el otro lado
                         zigIndex++;
                     }
                     if (zigIndex >= zigzag.Length || Progress >= 1)
                     {
                         // Termina agotada un momento: tu oportunidad.
                         nextBerserk = Time.time + 11f;
-                        Talk("aturdida");
-                        Set(State.Stunned, stunTime * .7f, "Hurt");
+                        Dizzy(stunTime * .7f);
                     }
                     break;
                 case State.Recover:
@@ -642,6 +656,7 @@ namespace HealingKnight.Gameplay.Enemies
                 case State.Roam:
                     // Avanza ondulando como serpiente, no en línea recta.
                     Approach(goal + Vector2.up * (Mathf.Sin(elapsed * 6f) * weave * (1 - Progress)), Speed, dt);
+                    sfx.Hold("Repta", .4f, .85f + .15f * phase);
                     Contact(Position,.5f,contactDamage);
                     if (Progress >= 1 || (elapsed >= decisionTime / Agility && Vector2.Distance(Position, goal) < .25f)) Choose();
                     break;
@@ -649,7 +664,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (Progress < 1) break;
                     Set(State.Strike, attack == Attack.Whip ? .7f : phase == 3 ? .32f : .5f,
                         attack == Attack.Whip ? "Move" : phase == 3 ? "EnragedBite" : "Bite");
-                    Play(biteSound);
+                    sfx.Play(attack == Attack.Whip ? "Latigo" : attack == Attack.Charge ? "Embiste" : "Muerde", 1f, combination > 0 ? 1.1f : 1f);
                     if (attack != Attack.Whip) Fx("BiteFx", goal, goal, .48f, 1.4f);
                     break;
                 case State.Strike:
@@ -669,10 +684,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (phase == 3 && attack == Attack.Bite && combination++ == 0 && Random.value < .55f) Wind();
                     else if (phase == 3 && attack == Attack.Bite && combination > 1 &&
                         Vector2.Distance(Position, Target) > 1.8f)
-                    {
-                        Talk("aturdida");
-                        Set(State.Stunned, stunTime, "Hurt");
-                    }
+                        Dizzy(stunTime);
                     else AfterAttack();
                     break;
                 case State.Anchor:
@@ -686,7 +698,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (Vector2.Distance(Position,goal) > .04f) break;
                     if (goal != anchorEnd) { goal = anchorEnd; break; }
                     Fx("Suction",Position,Position,.7f,1.2f);
-                    Play(suctionSound);
+                    sfx.Play("Ventosa");
                     Set(State.Attached,.75f,"Attach");
                     break;
                 case State.Attached:
@@ -702,6 +714,7 @@ namespace HealingKnight.Gameplay.Enemies
                     else Set(State.Recover,recovery,"Detach");
                     break;
                 case State.Feed:
+                    sfx.Hold("Chupa", .7f, .9f + .3f * Progress);
                     if ((int)(elapsed*4) != (int)((elapsed-dt)*4))
                         Fx("Nutrients", Clamp(Position+Random.insideUnitCircle*2.5f),Position,.65f,.9f);
                     if (Progress < 1) break;
@@ -735,7 +748,11 @@ namespace HealingKnight.Gameplay.Enemies
                             combination = phase == 3 ? 0 : 1;
                             Wind();
                         }
-                        else AfterAttack("Recover", 1.4f);
+                        else
+                        {
+                            sfx.Cancel("Enrosca");   // te saliste a tiempo: el apretón se corta
+                            AfterAttack("Recover", 1.4f);
+                        }
                     }
                     break;
                 case State.Rain:
@@ -877,7 +894,8 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (Time.time < nextHit || !playerBox.OverlapsCircle(from,radiusHit)) return;
             nextHit = Time.time + .65f;
-            playerBox.Damageable.ApplyDamage(DamageInfo.Create(damage,DamageKind.Contact,Team.Enemy,from));
+            HitResult result = playerBox.Damageable.ApplyDamage(DamageInfo.Create(damage,DamageKind.Contact,Team.Enemy,from));
+            if (result.outcome == HitOutcome.Damaged) sfx.Play("Golpea", from, .9f);
         }
 
         private bool CanShed() => chain.Count > minSegments && chain[chain.Count-1].Type == Kind.Gravid;
@@ -895,13 +913,14 @@ namespace HealingKnight.Gameplay.Enemies
             if (p.Type == Kind.Egg || p.Type == Kind.Loose)
             {
                 Fx(p.Type == Kind.Egg ? "EggBurst" : "Dissolve",at,at,.55f,p.size);
+                sfx.Play(p.Type == Kind.Egg ? "Huevo_Truena" : "Suelta", at, .45f);
                 p.gameObject.SetActive(false);
                 return;
             }
             lost++;
             Talk(lost%3 == 0 ? "varios" : "segmento");
             Fx("Separation",at,at,.5f,p.size);
-            Play(shedSound);
+            sfx.Play("Suelta", at, .85f);
             if (phase == 2 && p.Type == Kind.Gravid && chain.Count > minSegments && Free(loose) != null)
                 Release(p,Clamp(new Vector2(at.x+Random.Range(-2f,2f),floor)));
             else Remove(p,true);
@@ -937,7 +956,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (!p.released && p.age > launchTime+1.12f)
                     {
                         p.released = true;
-                        Play(eggSound);
+                        sfx.Play("Huevo", pos, .7f);
                         Fx("Cluster",pos,pos+Vector2.up*.35f,.5f,.9f);
                         for (int j = -1; j <= 1; j++)
                         {

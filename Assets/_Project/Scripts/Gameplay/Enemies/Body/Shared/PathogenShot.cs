@@ -23,6 +23,7 @@ namespace HealingKnight.Gameplay.Enemies
         private Action<Vector2> landed;
         private Action<PlayerController> hitPlayer;
         private Transform spin;
+        private string soundBank, sound;
 
         public Team Team => Team.Enemy;
         public bool IsAlive => hp > 0f;
@@ -61,6 +62,9 @@ namespace HealingKnight.Gameplay.Enemies
         public PathogenShot OnLand(Action<Vector2> callback) { landed = callback; return this; }
         public PathogenShot OnHitPlayer(Action<PlayerController> callback) { hitPlayer = callback; return this; }
         public PathogenShot Knockback(float k) { knockback = k; return this; }
+
+        /// <summary>Cómo suena al estrellarse, en el piso o contra ti (carpeta del jefe y evento de BossSfx).</summary>
+        public PathogenShot Sound(string bank, string evento) { soundBank = bank; sound = evento; return this; }
         public PathogenShot Homing(float turnDegreesPerSecond) { homingTurn = turnDegreesPerSecond; return this; }
 
         /// <summary>Ilusión: se ve igual pero al tocar a Knight solo se desvanece (no daña, no empuja).</summary>
@@ -101,6 +105,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (hit.collider != null && !hit.collider.isTrigger && (gravity <= 0f || velocity.y < 0f || Mathf.Abs(hit.normal.x) > 0.5f))
             {
                 landed?.Invoke(hit.point);
+                if (sound != null) Audio.BossSfx.At(soundBank, sound, hit.point, 0.5f);
                 ParticleFX.Play(ParticleFX.Kind.Hit, hit.point, Color.white, 4);
                 Destroy(gameObject);
                 return;
@@ -119,6 +124,7 @@ namespace HealingKnight.Gameplay.Enemies
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Projectile, Team.Enemy, to);
             info.knockback = knockback;
             HitResult r = box.Damageable.ApplyDamage(info);
+            if (sound != null) Audio.BossSfx.At(soundBank, sound, to, 0.7f);
             if (r.outcome != HitOutcome.Ignored) hitPlayer?.Invoke(p);
             landed?.Invoke(to);
             Destroy(gameObject);

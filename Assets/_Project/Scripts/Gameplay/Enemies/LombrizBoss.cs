@@ -37,6 +37,11 @@ namespace HealingKnight.Gameplay.Enemies
         private const float TailDuration = 0.72f;
         private const float BiteDuration = 0.44f;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): tierra que se rompe y una garganta enorme. La usa también al huir (WormChase).</summary>
+        public const string Bank = "Jefe_Lombriz";
+        private BossSfx sfx;
+        private int soundPhase = 1;
+
         [Header("Identidad")]
         [SerializeField] private string bossName = "LOMBRIZ";
         [SerializeField, TextArea] private string introMessage = "¡Un foco de infección! Elimínalo con Antiparasitario.";
@@ -167,6 +172,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             hurtbox = GetComponent<Hurtbox>();
             if (visual != null)
             {
@@ -213,6 +219,7 @@ namespace HealingKnight.Gameplay.Enemies
 
             state = State.Intro;
             timer = 1.2f;
+            sfx.Play("Entra");
         }
 
         // ---------------------------------------------------------------- ciclo
@@ -235,6 +242,7 @@ namespace HealingKnight.Gameplay.Enemies
 
             if (fleeAtHealth01 > 0f && state != State.Fleeing && health.Health01 <= fleeAtHealth01 + 0.0001f)
                 BeginFlee();
+            else if (Phase > soundPhase) { soundPhase = Phase; sfx.Play("Enfurece", 1f, Phase == 3 ? 0.9f : 1f); }
 
             switch (state)
             {
@@ -342,10 +350,10 @@ namespace HealingKnight.Gameplay.Enemies
 
             state = State.Telegraph;
             hitThisAttack = false;
-            Sfx.EffectAt("Lombriz_Retumbo", new Vector2(startX, transform.position.y));
             timer = redesignedEncounter
                 ? attack == Attack.Bite ? 1.05f : attack == Attack.TailSweep ? 0.95f : 0.85f
                 : telegraphTime / Mathf.Lerp(1f, SpeedMultiplier, 0.5f);
+            sfx.Charge(attack == Attack.TailSweep ? "CargaCola" : "Tiembla", timer);   // la tierra cruje cada vez más fuerte hasta que sale
 
             // El piso se agrieta donde va a salir (la mordida, la embestida y el salto; si hay cuadros de la grieta).
             cracking = attack != Attack.TailSweep && WormArt.Crack(new Vector2(startX, floorY), 2.2f * sizeScale, timer, timer + 1f);
@@ -366,7 +374,13 @@ namespace HealingKnight.Gameplay.Enemies
             ClearWarnings();
             state = State.Moving;
             if (attack == Attack.Lunge) DialogueEvents.Raise(health, "embestida");
-            Sfx.EffectAt("Lombriz_Sale", new Vector2(startX, transform.position.y));
+            sfx.Play(attack switch
+            {
+                Attack.TailSweep => "Coletazo",
+                Attack.Bite => "Muerde",
+                Attack.Arc => "Salta",
+                _ => "Embiste"
+            }, new Vector2(startX, floorY));
             progress = 0f;
             hitThisAttack = false;
             arcLanded = false;
@@ -413,10 +427,12 @@ namespace HealingKnight.Gameplay.Enemies
 
             SetHeadPosition(x, h);
             RecordTrail();
+            if (flat && t < 1f) sfx.Hold("Arrastra", 0.75f, SpeedMultiplier);
             // ...y al volver a clavarse en el piso, otro golpe fuerte.
             if (!arcLanded && attack == Attack.Arc && state == State.Moving && t >= 1f)
             {
                 arcLanded = true;
+                sfx.Play("Clava", new Vector2(x, floorY));
                 Shake(0.4f * sizeScale, 0.4f);
                 Effects.ParticleFX.Hit(new Vector2(x, floorY), new Color(0.85f, 0.55f, 0.45f));
                 WormArt.Pop("Impacto", new Vector2(x, floorY), 2.4f * sizeScale, 0.5f, 26, 0.6f);
@@ -587,7 +603,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             state = State.Exposed;
             timer = redesignedEncounter && (attack == Attack.Bite || attack == Attack.TailSweep) ? exposedTime + 0.35f : exposedTime;
-            Sfx.Effect("Lombriz_Ruge", 0.8f);
+            sfx.Play("Cansada", 0.9f);
             SetHeadPosition(Mathf.Clamp(endX, WalkableArea.MinX + 0.6f, WalkableArea.MaxX - 0.6f), 0.9f * sizeScale);
             Face(-direction);
             if (visual != null) visual.localRotation = Quaternion.identity;
@@ -611,7 +627,7 @@ namespace HealingKnight.Gameplay.Enemies
             // Donde se mete queda un hoyo un rato.
             if (v2) WormArt.Pop("Hoyo", new Vector2(transform.position.x, floorY - 0.15f), 2.2f * sizeScale, 2.2f, 15);
             SetExposed(false);
-            Sfx.EffectAt("Lombriz_Entra", transform.position, 0.8f);
+            sfx.Play("Entierra", new Vector2(transform.position.x, floorY), 0.85f);
             SetHeadPosition(transform.position.x, Below);
             state = State.Underground;
             timer = undergroundTime / SpeedMultiplier;
@@ -681,7 +697,7 @@ namespace HealingKnight.Gameplay.Enemies
 
             DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, center);
             info.knockback = contactKnockback;
-            target.Damageable.ApplyDamage(info);
+            if (target.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", target.Center);
             hitThisAttack = true;
             return true;
         }
@@ -697,7 +713,8 @@ namespace HealingKnight.Gameplay.Enemies
         private void BeginFlee()
         {
             state = State.Fleeing;
-            Sfx.Effect("Lombriz_Ruge");
+            sfx.CancelAll();
+            sfx.Play("Huye");
             SetExposed(false);
             ClearWarnings();
             if (!string.IsNullOrEmpty(fleeMessage)) GameplayEvents.RaiseMessage(fleeMessage);
@@ -742,6 +759,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (minionPrefab == null) return;
             minions.RemoveAll(m => m == null || !m.IsAlive);
             DialogueEvents.Raise(health, "invoca");
+            sfx.Play("Llama", 0.8f);
 
             int toSpawn = Mathf.Min(minionsPerSummon, maxMinionsAlive - minions.Count);
             for (int i = 0; i < toSpawn; i++)

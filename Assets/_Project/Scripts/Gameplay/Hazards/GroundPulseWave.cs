@@ -15,16 +15,20 @@ namespace HealingKnight.Gameplay.Hazards
     {
         private float dir, speed, damage, floorY;
         private bool hit;
+        private string soundBank;
         private Color color;
         private SpriteRenderer glow, core;
         private float emit;
 
-        public static GroundPulseWave Spawn(Vector2 floorPoint, float direction, float speed, float damage, Color color)
+        /// <param name="soundBank">Carpeta de sonidos del jefe que la lanza (BossSfx): "Onda" al salir y "Golpea" si te pega.</param>
+        public static GroundPulseWave Spawn(Vector2 floorPoint, float direction, float speed, float damage, Color color, string soundBank = null)
         {
             var go = new GameObject("Pulso");
             go.transform.position = new Vector3(floorPoint.x, floorPoint.y, 0f);
             var w = go.AddComponent<GroundPulseWave>();
             w.dir = Mathf.Sign(direction); w.speed = speed; w.damage = damage; w.floorY = floorPoint.y; w.color = color;
+            w.soundBank = soundBank;
+            if (soundBank != null) Audio.BossSfx.At(soundBank, "Onda", floorPoint, 0.6f);   // las dos (izquierda y derecha) salen juntas: suena una
             return w;
         }
 
@@ -55,7 +59,8 @@ namespace HealingKnight.Gameplay.Hazards
                 DamageInfo info = DamageInfo.Create(damage, DamageKind.Environment, Team.Enemy, new Vector2(p.x, floorY));
                 info.blockable = false;
                 info.knockback = 5f;
-                player.Health.ApplyDamage(info);
+                bool hurt = player.Health.ApplyDamage(info).outcome == HitOutcome.Damaged;
+                if (hurt && soundBank != null) Audio.BossSfx.At(soundBank, "Golpea", player.Position, 0.8f);
             }
         }
     }

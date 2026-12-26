@@ -113,7 +113,7 @@ namespace HealingKnight.Gameplay.Final
                     flying = false;
                     pos = flyTo;
                     ParticleFX.Play(ParticleFX.Kind.Burst, pos + Vector2.up * 0.2f, FinalFX.Flesh, 6);
-                    Sfx.EffectAt("Moco_Splat", pos, 0.35f);
+                    BossSfx.At(HomunculusBoss.Bank, "Clon_Cae", pos, 0.6f);
                 }
             }
             else

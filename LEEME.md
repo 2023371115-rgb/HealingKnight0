@@ -126,7 +126,7 @@ contorno grueso que se infla con rebote y se deshace, y una onda que marca hasta
 - **El macrófago del Bazo come gérmenes** (`MacrophageChase.EatEnemies`): se come a los que alcanza (fagocitosis);
   llévalo hacia ellos.
 - **Surf con combos** (`AxonSurf`): neurotransmisores seguidos (sin dejar pasar 1.2 s) multiplican los puntos hasta
-  x5; caer en la tabla después de un salto da 10 puntos. Un golpe corta el combo. Ahora son 3 fibras (ver "Médula").
+  x5; caer en la tabla después de un salto da 10 puntos. Un golpe corta el combo. En la Médula son 4 fibras (ver "Médula").
 - **NODO con personalidad** (`NodoQuips`, uno por nivel): comenta a cada jefe al aparecer y te avisa cuando tienes poca
   vida (cada 45 s como máximo).
 - **Contrarreloj:** desde que ya terminaste un nivel (hay récord que romper), el HUD muestra el TIEMPO del nivel (la pausa no cuenta, `LevelManager.Elapsed`). Al terminar dice tu
@@ -346,6 +346,7 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
   - Para que no te avienten, ponte entre los **pelos nasales** (`NasalHair`, arte `PeloNasal.png`) o detrás de un cornete.
 - Hay cuatro arenas; la segunda está dentro del estornudo y lleva mucho polen.
 - **Rinovirus del Cornete.** Es la última oleada de la Nariz. Salta su rebote bajo, cruza sobre el moco que deja y agáchate detrás del pliegue durante el estornudo. Cuando cae de la pared queda expuesto al antiviral.
+  - **Rebotes a toda velocidad** (`RicochetPath`, como el Bezoar; un ciclo sí y uno no, y en la fase 2 en todos). *Anticipación:* se comprime y tiembla 0.95 s con una línea que dice hacia dónde sale. *Ataque:* rebota de pared a pared, piso y techo a 13 u/s (16 en la fase 2) hasta tocar el piso 4 veces (6); la marca del piso siempre dice dónde va a caer. *Recuperación:* tres brinquitos y queda mareado 2.2 s (1.7), recibiendo 150 % de daño. Los números están en su prefab, en *Rebotes a toda velocidad*.
 - **Seno maxilar (sinusitis):** al final, una subida en zigzag con el **moco que sube** detrás (`RisingFlood` con colores de
   moco). Arriba, la orilla del seno y una arena con lo que lo tapaba.
 
@@ -373,22 +374,27 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
 - **Nave de tuberculosis.** El abanico se anuncia con celdas cian y el bombardeo marca el suelo antes de cruzar la arena. Desde el 60 % libera un enjambre. Al 30 % fija una marca roja y lanza un misil. Después del impacto baja y expone el núcleo.
 - Al final, un **paso fijo sobre el capilar** lleva a la salida.
 
-**Médula (588): la mecánica es SURFEAR el impulso nervioso por TRES FIBRAS** (`AxonSurf`).
+**Médula (588): la mecánica es SURFEAR el impulso nervioso por CUATRO FIBRAS** (`AxonSurf`; la distribución la arma `SurfTrack`).
 - **Surf:** te subes al impulso (un rayo que corre por el axón) en la fibra de abajo y vas pegado a él sobre un hueco
   largo; saltas y caes en la tabla. **↑ / ↓ te cambia de fibra** (un brinquito guiado de 0.2 s: no te puedes caer; si
   presionas dos veces seguidas, sube o baja dos). → acelera, ← frena. Mientras surfeas, abajo ya no te encoge y no hay
-  dash. Solo te pega lo que está en **tu** fibra. La cámara se queda a una altura donde se ven las tres fibras y mira
+  dash. Solo te pega lo que está en **tu** fibra. La cámara se aleja un poco para que se vean las cuatro fibras y mira
   más adelante. Si te caes, regresas al inicio del surf.
   - **Lesiones** (placas sin mielina, como en la esclerosis múltiple): hay que saltarlas.
   - **Bloqueos de conducción** (la fibra cortada, con una X roja): no se saltan; cámbiate de fibra.
   - **Gérmenes** a la altura del pecho: dispárales (100 puntos), sáltalos o cámbiate de fibra.
-  - **Descargas:** columnas de rayo en una, dos o las tres fibras que se prenden y apagan (con aviso). No se saltan:
-    cámbiate a una fibra libre o, si cubre las tres, frena o acelera para pasarla apagada.
+  - **Descargas:** columnas de rayo que se prenden y apagan (con aviso). No se saltan: cámbiate a una fibra libre. Nunca
+    tapan las cuatro a la vez: las **compuertas** prenden dos y dos, con una pausa de 0.55 s entre unas y otras.
+  - **Siempre hay salida** (`SurfRouteRules`, con pruebas): cada patrón se revisa al armar la carrera desde las cuatro
+    fibras, a tres velocidades y en cualquier momento del ritmo; y el Poliovirus hace la misma cuenta antes de matar una
+    fibra, lanzar la onda, disparar o pasar en picada. Si te dejaría sin por dónde pasar, no lo hace.
   - **Neurotransmisores** dorados: puntos (25 c/u, combo hasta x5, +500 si juntas todos) y cada 5 te curan un poco.
   - **Vaina de mielina** (cápsula lila): te protege del siguiente golpe (la mielina aísla el axón).
   - Caer en la tabla después de un salto da 10 puntos (ya no acelera: costaba controlarlo).
   - Al final, la **sinapsis** te avienta a tierra firme.
-  - Tres surfs más largos y lentos: tutorial (100 u a 5.5 u/s, ≈18 s), medio (130 u a 6.2 u/s, con gérmenes y una
+  - *Cómo cambiar la distribución:* edita los patrones de `SurfTrack` y sube `SurfTrack.Layout`: las escenas que ya
+    existen se rearman solas al abrirlas (no hay que borrar ni regenerar la Médula).
+  - (Antes de la carrera contra el Poliovirus) tres surfs más largos y lentos: tutorial (100 u a 5.5 u/s, ≈18 s), medio (130 u a 6.2 u/s, con gérmenes y una
     descarga en las tres fibras) y final (150 u a 7 u/s, todo junto). Antes eran de 50-62 u a 9, 11 y 13 u/s con
     acelerones. Se puede ir de 0.6 a 1.3 veces el crucero. La sala de la Médula del jefe final tiene uno corto (30 u).
   - Se armaron y probaron con un bot (simula las mismas reglas y empieza a distintas horas para las descargas): pasa
@@ -1143,7 +1149,8 @@ Todos los sonidos viven en `Assets/_Project/Audio/Resources/SFX` y el juego los 
 | `Diente_Secreto` | Tocar el diente secreto del Estómago (lleva a la Boca) |
 | `Gas_Revienta`, `Moco_Dispara`, `Moco_Splat`, `Grasa_Revienta`, `Saliva_Ola`, `Azucar_Rompe`, `Muela_Mastica`, `Peristalsis_Ola`, `Puerta_Abre` | Burbujas de gas, cañón de moco, gotas de grasa, ola de saliva, lluvia de azúcar, muela, peristalsis, píloro |
 | `Estornudo_Aviso` / `Estornudo`, `Tos_Aviso` / `Tos_Rafaga` | Ráfagas de la nariz ("a... a... ¡ACHÚ!") y de la tráquea |
-| `Tos_Inhala`, `Tos_Fuerte` | Reina de la tos ferina: toma aire con silbido ("whoop") y tose |
+| `Jefe_<Nombre>/<Evento>` (carpetas) | **Los sonidos propios de cada jefe y minijefe** (ver abajo) |
+| `Tos_Inhala` | Toma aire con silbido ("whoop") |
 | `Aire_Impulso`, `Oxigeno_Recoge` | Ventila de aire, burbuja de oxígeno |
 | `Quiste_Sale`, `Quiste_Entra` | El toxoplasma sale y se esconde en sus quistes |
 | `Ojo_Parpadeo`, `Memoria_Desvanece`, `Memoria_Recoge` | Parpadeo del ojo, burbuja de memoria que se borra, fragmento de memoria |
@@ -1155,6 +1162,27 @@ Todos los sonidos viven en `Assets/_Project/Audio/Resources/SFX` y el juego los 
 | `Ambiente_<Escena>` (bucle) | Fondo de cada nivel (los 12 tienen el suyo): el estómago revuelve y burbujea, la nariz respira, los pulmones respiran al mismo ritmo que el nivel (5.5 s) con el corazón al lado, la médula zumba y manda impulsos de un oído al otro, el hipocampo tiene campanitas de recuerdos, el ojo casi no suena (sigilo). Si una escena no tiene el suyo, usa `Ambiente_<Sistema>` |
 
 Los sonidos que pasan fuera de la pantalla se oyen más bajo y, si están muy lejos, no suenan. Disparos e impactos: cortos (menos de 0.2 s) y en mono.
+
+### Sonidos de los jefes y minijefes
+
+Cada uno tiene su carpeta en `Audio/Resources/SFX` con el nombre de sus datos (`Jefe_Bezoar`, `Jefe_TosFerina`,
+`Jefe_Mastocito`...; son 28) y adentro un archivo por evento: `Rebota.ogg`. Si hay `Rebota_2`, `Rebota_3`... son
+variaciones: el juego las alterna sin repetir la anterior. **Para cambiar uno, reemplaza el archivo con el mismo nombre**
+(o agrega variaciones con el número que sigue); no hay que tocar código. Los de ahora son provisionales: están hechos con
+código (`Tools/Audio_jefes`, `python generar_sonidos_jefes.py --lista` dice qué hay de cada uno).
+
+- **Anticipación, ataque, impacto y recuperación:** las cargas (`Carga...`, `Inhala`, `Tiembla`...) crecen y su punto más
+  fuerte cae justo cuando sale el ataque; `BossSfx.Charge` las ajusta solo. Si reemplazas una, que termine en lo más fuerte.
+- **Desde el código** (`Scripts/Gameplay/Audio/BossSfx.cs`): `sfx.Play("Rebota", punto)`, `sfx.Charge("CargaSalto", 0.55f)`,
+  `sfx.Hold("Rueda")` en cada cuadro (se apaga solo), `sfx.Idle("Grune", 4f, 8f)` y `BossSfx.At(banco, evento, punto)` desde un
+  proyectil. `Muere` lo pone `EnemyHealth`; `Entra`, `Enfurece` y `Golpea` de los minijefes, `MiniBossBase`.
+- **Que no se encimen ni se repitan:** cada evento espera un poco entre una vez y otra, lo que se repite sin parar suena
+  más bajito y más espaciado, hay 10 voces como máximo entre todos los jefes y los golpes que caen juntos se reparten el
+  volumen. Un ataque cancelado (cambio de fase, muerte) corta su carga.
+- **Volumen:** `bossVolume` en `Data/Resources/CombatAudio`, por el de efectos que elige el jugador en *Sonido y
+  diálogos* (en 0 no suena ninguno). Fuera de la pantalla se oyen más bajo, pero lo que hace el jefe siempre avisa.
+- **Prueba:** `Tests/EditMode/BossSoundTests.cs` revisa que ningún script pida un sonido que no existe.
+- **Para oírlos uno por uno:** *Sala de jefes* (botón «Jefes» del menú principal, o F9; solo en el Editor).
 
 Los efectos los hace `Tools/Audio/generar_sonidos.py` (ahora con filtros, FM, reverb y eco por sonido) y los ambientes
 de nivel `Tools/Audio/generar_ambientes.py` (bucles estéreo de 16 s; casi todo ruido y eventos sueltos, sin notas,

@@ -44,8 +44,13 @@ namespace HealingKnight.Gameplay.Flight
             public bool alive;
         }
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): zumbido de mosquito, fiebre y glóbulos que revientan.</summary>
+        private const string Bank = "Jefe_Plasmodium";
+
         private readonly List<RedCell> cells = new List<RedCell>();
         private EnemyHealth health;
+        private BossSfx sfx;
+        private bool feverWarned;
         private Hurtbox box;
         private Transform parasite;
         private ComponentPool<Projectile> pool;
@@ -79,6 +84,7 @@ namespace HealingKnight.Gameplay.Flight
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             box = GetComponent<Hurtbox>();
             poses = GetComponent<BossPoses>();
             if (poses != null && !poses.HasArt) poses = null;
@@ -169,6 +175,7 @@ namespace HealingKnight.Gameplay.Flight
                 if (route.View.xMax < transform.position.x - ringRadius) return;
                 started = true;
                 feverTimer = feverEvery * 0.8f;
+                sfx.Play("Entra");
                 GameplayEvents.RaiseBossStarted(bossName, health);
                 GameplayEvents.RaiseMessage("¡El PLASMODIUM (malaria)! Está ESCONDIDO dentro de un glóbulo rojo: el que tiene un ANILLITO morado adentro. " +
                     "Pégale a ese o espera la FIEBRE: cuando reviente, ¡ANTIPARASITARIO!");
@@ -218,6 +225,12 @@ namespace HealingKnight.Gameplay.Flight
             else
             {
                 feverTimer -= dt;
+                sfx.Idle("Zumba", 2.6f, 4.6f, 0.5f);
+                if (!feverWarned && feverTimer <= 1.4f)
+                {
+                    feverWarned = true;
+                    sfx.Charge("CargaFiebre", Mathf.Max(0.05f, feverTimer));   // el glóbulo se hincha: va a reventar
+                }
                 if (feverTimer <= 0f || cracks >= cracksToBurst) Burst(feverTimer <= 0f);
             }
         }
@@ -233,8 +246,9 @@ namespace HealingKnight.Gameplay.Flight
                 bool mine = pr.SourceTeam == Team.Player;
                 pr.Consume();
                 if (!mine) continue;
-                if (index == infected && !exposed) cracks++;
-                else if (!toldHealthy)
+                if (index == infected && !exposed) { cracks++; sfx.Play("Grieta", p, 0.8f, 0.9f + 0.12f * cracks); }   // cada vez más agudo: ya casi
+                else sfx.Play("Globulo", p, 0.4f);
+                if ((index != infected || exposed) && !toldHealthy)
                 {
                     toldHealthy = true;
                     GameplayEvents.RaiseMessage("Ese glóbulo está SANO: te tapa las balas. Busca el del ANILLITO morado.");
@@ -261,7 +275,8 @@ namespace HealingKnight.Gameplay.Flight
             parasite.position = new Vector3(parasitePos.x, parasitePos.y, 0f);
             if (box != null) box.enabled = true;
             health.Shelled = false;
-            Sfx.EffectAt("Coagulo_Disuelve", parasitePos, 1f);
+            sfx.Cancel("CargaFiebre");
+            sfx.Play("Revienta", parasitePos);
             Camera cam = Camera.main;
             if (cam != null && cam.TryGetComponent(out GameCamera gc)) gc.Shake(0.25f, 0.3f);
             SpeedBanner.Show(fever ? "¡FIEBRE!" : "¡LO REVENTASTE!", new Color(1f, 0.6f, 0.4f), 1.2f);
@@ -279,6 +294,8 @@ namespace HealingKnight.Gameplay.Flight
             parasite.gameObject.SetActive(false);
             if (box != null) box.enabled = false;
             health.Shelled = true;
+            feverWarned = false;
+            sfx.Play("SeEsconde", parasitePos, 0.9f);
             feverTimer = health.Health01 < 0.5f ? feverEvery * 0.75f : feverEvery;
             var healthy = new List<int>();
             for (int i = 0; i < cells.Count; i++) if (cells[i].alive) healthy.Add(i);
@@ -301,6 +318,7 @@ namespace HealingKnight.Gameplay.Flight
         {
             FlightRoute route = FlightRoute.Current;
             if (merozoitePrefab == null || route == null) return;
+            sfx.Play("Merozoitos", parasitePos, 0.8f);
             for (int i = 0; i < count; i++)
             {
                 float a = (i * 360f / count) * Mathf.Deg2Rad;
@@ -316,7 +334,11 @@ namespace HealingKnight.Gameplay.Flight
         {
             if (!started || ended || !exposed || projectilePrefab == null) return;
             beats++;
-            if (beats % 2 != 0) return;
+            if (beats % 2 != 0)
+            {
+                sfx.Charge("CargaEsporas", Heartbeat.Current != null ? Heartbeat.Current.SecondsToNextBeat : 0.6f, 0.7f);
+                return;
+            }
             PlayerController player = PlayerController.Current;
             if (player == null) return;
             if (pool == null) pool = new ComponentPool<Projectile>(projectilePrefab, 6, 30);
@@ -340,10 +362,12 @@ namespace HealingKnight.Gameplay.Flight
                     sourceTeam = Team.Enemy,
                     targetTeam = Team.Player,
                     color = new Color(0.8f, 0.5f, 1f),
-                    groundMask = 0
+                    groundMask = 0,
+                    soundBank = Bank,
+                    impactSound = "Espora_Choca"
                 }, finished => pool.Release(finished));
             }
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), parasitePos, CombatAudio.Enemies);
+            sfx.Play("Esporas", parasitePos, 0.85f);
         }
 
         private void OnDied(EnemyHealth _)

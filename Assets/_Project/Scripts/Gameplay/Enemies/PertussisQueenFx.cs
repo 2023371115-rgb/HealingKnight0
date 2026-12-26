@@ -1,4 +1,5 @@
 using HealingKnight.Core.Damage;
+using HealingKnight.Gameplay.Audio;
 using HealingKnight.Gameplay.Combat;
 using HealingKnight.Gameplay.Player;
 using UnityEngine;
@@ -75,7 +76,13 @@ namespace HealingKnight.Gameplay.Enemies
             sr.sprite = frames == null ? null : i < 4 ? frames[Mathf.Min(i, frames.Length - 1)] : frames[2 + (i % 2)];
             Place();
 
-            if (life >= maxLife || pos.x < minX - 0.5f || pos.x > maxX + 0.5f || pos.y < floorY + 0.15f) { Dissipate(); return; }
+            if (pos.x < minX - 0.5f || pos.x > maxX + 0.5f || pos.y < floorY + 0.15f)
+            {
+                BossSfx.At(PertussisQueenBoss.Bank, "Rafaga_Choca", pos, 0.4f);   // se deshace contra la pared o el piso
+                Dissipate();
+                return;
+            }
+            if (life >= maxLife) { Dissipate(); return; }
             if (hit || player == null || !player.TryGetComponent(out Hurtbox box) || !box.IsAlive) return;
             // Zona de daño = la parte delantera del aire (la que se ve), no antes de alcanzar a Knight.
             Vector2 front = pos + dir * width * 0.12f;
@@ -83,7 +90,7 @@ namespace HealingKnight.Gameplay.Enemies
             hit = true;
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Projectile, Team.Enemy, pos - dir);
             info.knockback = knockback;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) BossSfx.At(PertussisQueenBoss.Bank, "Rafaga_Golpea", pos, 0.8f);
             Dissipate();
         }
 
@@ -161,7 +168,12 @@ namespace HealingKnight.Gameplay.Enemies
             int i = Mathf.FloorToInt(age * Fps);
             if (frames != null) sr.sprite = i < 4 ? frames[Mathf.Min(i, frames.Length - 1)] : frames[2 + (i % 2)];
             Place();
-            if (x < minX - 1f || x > maxX + 1f) { Dissipate(); return; }
+            if (x < minX - 1f || x > maxX + 1f)
+            {
+                BossSfx.At(PertussisQueenBoss.Bank, "Rafaga_Choca", new Vector2(x, y), 0.9f, 0.72f);
+                Dissipate();
+                return;
+            }
 
             if (hit || player == null || !player.TryGetComponent(out Hurtbox box) || !box.IsAlive) return;
             float w = height * 0.55f;   // el frente de presión (la parte gruesa de la onda)
@@ -170,7 +182,7 @@ namespace HealingKnight.Gameplay.Enemies
             hit = true;
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Projectile, Team.Enemy, new Vector2(x - dirX * 2f, y));
             info.knockback = knockback;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) BossSfx.At(PertussisQueenBoss.Bank, "Estornudo_Golpea", box.Center);
         }
 
         public void Dissipate()
@@ -246,7 +258,13 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 case Phase.Warning:
                     sr.color = new Color(0.75f, 0.9f, 1f, 0.25f + 0.2f * Mathf.Abs(Mathf.Sin(time * 12f)));
-                    if (time >= warning) { phase = Phase.Forming; time = 0f; sr.color = Color.white; }
+                    if (time >= warning)
+                    {
+                        phase = Phase.Forming;
+                        time = 0f;
+                        sr.color = Color.white;
+                        BossSfx.At(PertussisQueenBoss.Bank, "Niebla_Brota", new Vector2(x, floorY), 0.6f);
+                    }
                     break;
                 case Phase.Forming:
                     if (frames != null) sr.sprite = frames[Mathf.Min(3, Mathf.FloorToInt(time * Fps))];

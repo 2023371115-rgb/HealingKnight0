@@ -61,6 +61,7 @@ namespace HealingKnight.Gameplay.Final
             for (int i = 0; i < 5; i++)
                 blobs.Add(CodeSprites.Add(transform, CodeSprites.Circle, FinalFX.Necrosis, 2, Vector2.zero, Vector2.one, "Mancha"));
             Layout(0f);
+            Audio.BossSfx.At(HomunculusBoss.Bank, "Necrosis", transform.position, 0.6f);
         }
 
         private void Update()
@@ -93,7 +94,7 @@ namespace HealingKnight.Gameplay.Final
             tick = 0.5f;
             DamageInfo info = DamageInfo.Create(damage, DamageKind.Environment, Team.Enemy, transform.position);
             info.blockable = false;
-            player.Health.ApplyDamage(info);
+            if (player.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) Audio.BossSfx.At(HomunculusBoss.Bank, "Quema", feet, 0.7f);
             ParticleFX.Play(ParticleFX.Kind.Hurt, feet + Vector2.up * 0.3f, new Color(0.4f, 0.1f, 0.4f), 6);
         }
 

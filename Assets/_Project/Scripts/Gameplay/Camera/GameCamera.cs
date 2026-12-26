@@ -31,6 +31,7 @@ namespace HealingKnight.Gameplay.CameraSystem
         [SerializeField] private float verticalSmoothing = 3f;
 
         private Camera cam;
+        private float baseSize;
         private float shakeTimer;
         private float shakeStrength;
 
@@ -49,9 +50,11 @@ namespace HealingKnight.Gameplay.CameraSystem
         /// </summary>
         public static float ExtraLookAhead;
         public static float? HoldY;
+        /// <summary>Medio alto de la vista mientras alguien lo pida (la carrera de la Médula se aleja para que quepan las 4 fibras). null = el de siempre.</summary>
+        public static float? HoldSize;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { Override = null; RollOverride = null; ExtraLookAhead = 0f; HoldY = null; }
+        private static void ResetStatics() { Override = null; RollOverride = null; ExtraLookAhead = 0f; HoldY = null; HoldSize = null; }
 
 #if HK_CINEMACHINE
         private CinemachineBrain brain;
@@ -66,6 +69,7 @@ namespace HealingKnight.Gameplay.CameraSystem
         {
             cam = GetComponent<Camera>();
             cam.orthographic = true;
+            baseSize = cam.orthographicSize;
 #if HK_CINEMACHINE
             brain = GetComponent<CinemachineBrain>();
             impulse = GetComponent<CinemachineImpulseSource>();
@@ -87,6 +91,23 @@ namespace HealingKnight.Gameplay.CameraSystem
                 UsesCinemachine = true;
             }
 #endif
+        }
+
+        /// <summary>Acerca o aleja la vista poco a poco (solo si alguien pidió HoldSize o se está regresando a la normal).</summary>
+        private void Zoom(float dt)
+        {
+            float goal = HoldSize ?? baseSize, now = cam.orthographicSize;
+            if (baseSize <= 0f || Mathf.Abs(now - goal) < 0.001f) return;
+            float size = Mathf.MoveTowards(Mathf.Lerp(now, goal, 1f - Mathf.Exp(-3f * dt)), goal, 0.05f * dt);
+#if HK_CINEMACHINE
+            if (UsesCinemachine)
+            {
+                LensSettings lens = vcam.Lens;
+                lens.OrthographicSize = size;
+                vcam.Lens = lens;
+            }
+#endif
+            cam.orthographicSize = size;
         }
 
         /// <summary>Pone la cámara (o, con Cinemachine, su objetivo) en esa posición.</summary>
@@ -135,6 +156,7 @@ namespace HealingKnight.Gameplay.CameraSystem
                 return;
             }
             transform.rotation = Quaternion.identity;   // (por si venía girada del vuelo)
+            Zoom(Time.deltaTime);
 
             PlayerController player = PlayerController.Current;
             Vector3 now = Current;

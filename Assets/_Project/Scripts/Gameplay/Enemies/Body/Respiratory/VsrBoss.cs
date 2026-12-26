@@ -24,6 +24,10 @@ namespace HealingKnight.Gameplay.Enemies
     /// </summary>
     public class VsrBoss : ProfiledMiniBoss
     {
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): células de gelatina que se pegan y se despegan.</summary>
+        private const string Bank = "Jefe_VSR";
+        protected override string SoundBank => Bank;
+
         private enum Action { None, SlamWindup, ChargeWindup, Charging, WaveWindup, Recover }
 
         private sealed class GroupState
@@ -212,8 +216,9 @@ namespace HealingKnight.Gameplay.Enemies
             }
             else groups[g.Id] = new GroupState { pos = p, attackTimer = 1.6f };
             PruneStates();
+            HushCharges();
             ParticleFX.Play(ParticleFX.Kind.Sparkle, p, VirusColor, 14);
-            Sfx.EffectAt("Alveolo_Infla", p, 0.7f);
+            sfx.Play("Fusiona", p, 1f, 1.15f - 0.12f * g.Size);   // más grave entre más grande
             SayOnce("fusion", "¡Se FUSIONARON en un SINCITIO! Ahora comparten la vida y pegan más fuerte. Sepáralas a golpes antes de que se junten más.");
         }
 
@@ -228,14 +233,15 @@ namespace HealingKnight.Gameplay.Enemies
                 float side = (i - (parts.Count - 1) * 0.5f);
                 groups[parts[i].Id] = new GroupState { pos = c + new Vector2(side * 1.2f, 0f), vel = new Vector2(side * 5f, 0f), attackTimer = 2.5f, inhibitedUntil = Time.time + 2.5f };
             }
+            HushCharges();
             // Fragmentación viral: al romperse suelta viriones.
             int n = AttackCount("fragmentacion", 6);
             for (int i = 0; i < n; i++)
             {
                 float a = (25f + i * (130f / Mathf.Max(1, n - 1))) * Mathf.Deg2Rad;
-                Own(PathogenShot.Fire(c + Vector2.up * 0.6f, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 7f, AttackDamage("fragmentacion", 6f), VirusColor, 0.26f, 9f, 3f).gameObject);
+                Own(PathogenShot.Fire(c + Vector2.up * 0.6f, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 7f, AttackDamage("fragmentacion", 6f), VirusColor, 0.26f, 9f, 3f).Sound(Bank, "Virion_Choca").gameObject);
             }
-            Sfx.EffectAt("Gas_Revienta", c, 0.8f);
+            sfx.Play("Separa", c);
             SayOnce("fragmenta", "¡El sincitio se FRAGMENTÓ! Mantenlas separadas.");
         }
 
@@ -245,10 +251,27 @@ namespace HealingKnight.Gameplay.Enemies
                 if (units.TryGetValue(u, out SyncytialUnit su) && su != null)
                 {
                     ParticleFX.Burst(su.transform.position, CellColor, 1.2f);
+                    sfx.Play("Celula_Truena", su.transform.position, 0.9f);
                     su.gameObject.SetActive(false);
                 }
             if (groups.TryGetValue(g.Id, out GroupState gs) && gs.membrane != null) Destroy(gs.membrane.gameObject);
             groups.Remove(g.Id);
+            HushCharges();
+        }
+
+        /// <summary>Al juntarse, separarse o morir una célula que estaba cargando, su sonido de carga se corta (si ninguna otra carga lo mismo).</summary>
+        private void HushCharges()
+        {
+            bool slam = false, charge = false, wave = false;
+            foreach (GroupState s in groups.Values)
+            {
+                slam |= s.action == Action.SlamWindup;
+                charge |= s.action == Action.ChargeWindup;
+                wave |= s.action == Action.WaveWindup;
+            }
+            if (!slam) sfx.Cancel("CargaGolpe");
+            if (!charge) sfx.Cancel("CargaEmbiste");
+            if (!wave) sfx.Cancel("CargaOnda");
         }
 
         /// <summary>Borra los estados (y su membrana) de grupos que ya no existen: nada queda huérfano.</summary>
@@ -372,12 +395,14 @@ namespace HealingKnight.Gameplay.Enemies
                     Vector2 at = gs.pos + new Vector2(gs.facing * (r + 0.6f), -r * 0.4f);
                     HurtPlayer(at, 1.2f + 0.2f * g.Size, AttackDamage("golpe", 12f) + 2f * g.Size, 8f);
                     ParticleFX.Play(ParticleFX.Kind.Burst, at, VirusColor, 10);
+                    sfx.Play("GolpeMasa", at, 1f, 1.12f - 0.08f * g.Size);
                     ScreenFeedback.Blast(0.25f);
                     gs.action = Action.Recover; gs.actionTime = 0f;
                     break;
                 case Action.ChargeWindup:
                     if (gs.actionTime < AttackWindup("embestida", Tuning.windup)) return;
                     gs.action = Action.Charging; gs.actionTime = 0f;
+                    sfx.Play("Embiste", gs.pos);
                     break;
                 case Action.Charging:
                     gs.pos.x += gs.facing * 9f * Tuning.speedMultiplier * dt;
@@ -390,7 +415,7 @@ namespace HealingKnight.Gameplay.Enemies
                     float dmg = AttackDamage("onda", 10f);
                     PushWave.Spawn(gs.pos.x + 1f, floorY, 1f, 8f, 1.3f, dmg, VirusColor, 0.2f, 8f);
                     PushWave.Spawn(gs.pos.x - 1f, floorY, -1f, 8f, 1.3f, dmg, VirusColor, 0.2f, 8f);
-                    Sfx.EffectAt("Lombriz_Retumbo", gs.pos, 0.7f);
+                    sfx.Play("Onda", gs.pos);
                     gs.action = Action.Recover; gs.actionTime = 0f;
                     break;
             }
@@ -402,12 +427,15 @@ namespace HealingKnight.Gameplay.Enemies
             if (g.Size == 1)
             {
                 // Individuo: escupe una gotita en arco.
-                Lob.Throw(gs.pos + Vector2.up * 0.5f, player.Motor.Center, 0.9f, AttackDamage("escupitajo", 5f), CellColor, 0.32f, null);
+                Lob.Throw(gs.pos + Vector2.up * 0.5f, player.Motor.Center, 0.9f, AttackDamage("escupitajo", 5f), CellColor, 0.32f, null).Sound(Bank, "Gota_Cae");
+                sfx.Play("Escupe", gs.pos, 0.7f);
                 gs.action = Action.Recover;
                 return;
             }
             int roll = Random.Range(0, g.Size >= 3 ? 3 : 2);
             float windup = Tuning.windup;
+            sfx.Charge(roll == 0 ? "CargaGolpe" : roll == 1 ? "CargaEmbiste" : "CargaOnda",
+                roll == 0 ? AttackWindup("golpe", windup) : roll == 1 ? AttackWindup("embestida", windup) : AttackWindup("onda", windup + 0.2f), 0.85f);
             if (roll == 0)
             {
                 gs.action = Action.SlamWindup;

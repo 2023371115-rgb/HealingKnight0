@@ -76,6 +76,7 @@ namespace HealingKnight.Gameplay.Final
                 p.y = floorY + radius;
                 velocity.y = -velocity.y * 0.55f;
                 velocity.x *= 0.85f;
+                Audio.BossSfx.At(HomunculusBoss.Bank, "Celula_Rebota", p, 0.5f);
                 ParticleFX.Play(ParticleFX.Kind.Burst, p, color, 4);
             }
             transform.position = new Vector3(p.x, p.y, 0f);
@@ -94,6 +95,7 @@ namespace HealingKnight.Gameplay.Final
         private void Pop(Vector2 at)
         {
             ParticleFX.Play(ParticleFX.Kind.Burst, at, color, 10);
+            Audio.BossSfx.At(HomunculusBoss.Bank, "Celula_Truena", at, 0.5f);
             Destroy(gameObject);
         }
     }

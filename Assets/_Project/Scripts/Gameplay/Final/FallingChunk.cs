@@ -81,7 +81,7 @@ namespace HealingKnight.Gameplay.Final
             Vector2 at = new Vector2(transform.position.x, floorY + 0.6f);
             FinalFX.HitPlayerCircle(at, 0.95f, damage, 7f);
             ParticleFX.Play(ParticleFX.Kind.Burst, at, new Color(0.62f, 0.33f, 0.38f), 16);
-            Sfx.EffectAt("Placa_Rompe", at, 0.5f);
+            BossSfx.At(HomunculusBoss.Bank, "Pedazo_Cae", at, 0.8f);
             FinalFX.Shake(0.12f, 0.12f);
             Destroy(gameObject);
         }

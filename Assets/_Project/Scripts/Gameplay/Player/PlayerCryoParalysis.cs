@@ -21,6 +21,7 @@ namespace HealingKnight.Gameplay.Player
         private Object source;
         private float immunity, immunityLeft, animTime, height = 1.6f;
         private bool active, shattering;
+        private string soundBank;   // carpeta de sonidos del jefe que lo congeló (BossSfx): "RompeHielo"
 
         /// <summary>¿No puede paralizarse ahora (paralizado o en su inmunidad)?</summary>
         public bool Protected => active || immunityLeft > 0f;
@@ -30,12 +31,13 @@ namespace HealingKnight.Gameplay.Player
         /// (para soltarla si el jefe muere o se va).
         /// </summary>
         public static bool TryParalyze(PlayerController target, float seconds, float immunitySeconds,
-            Sprite[] formFrames, Sprite[] shatterFrames, float crystalHeight, Object owner)
+            Sprite[] formFrames, Sprite[] shatterFrames, float crystalHeight, Object owner, string soundBank = null)
         {
             if (target == null || !target.Health.IsAlive) return false;
             if (!target.TryGetComponent(out PlayerCryoParalysis cryo)) cryo = target.gameObject.AddComponent<PlayerCryoParalysis>();
             if (cryo.Protected || !target.Paralyze(seconds)) return false;
             cryo.Begin(immunitySeconds, formFrames, shatterFrames, crystalHeight, owner);
+            cryo.soundBank = soundBank;
             return true;
         }
 
@@ -108,7 +110,8 @@ namespace HealingKnight.Gameplay.Player
                 shattering = true;
                 animTime = 0f;
                 immunityLeft = immunity;
-                Audio.Sfx.EffectAt("Placa_Rompe", transform.position, 0.6f);
+                if (soundBank == null || !Audio.BossSfx.At(soundBank, "RompeHielo", transform.position, 0.9f))
+                    Audio.Sfx.EffectAt("Placa_Rompe", transform.position, 0.6f);
             }
 
             int i = Mathf.FloorToInt(animTime * ShatterFps);

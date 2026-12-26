@@ -84,6 +84,14 @@ namespace HealingKnight.Gameplay.Level
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => running.Clear();
 
+        /// <summary>Los sonidos del jefe se cargan junto con el nivel, no a media pelea.</summary>
+        private void Start()
+        {
+            foreach (Wave wave in waves)
+                foreach (SpawnEntry entry in wave.entries)
+                    if (entry.data != null && entry.data.name.StartsWith("Jefe_")) Audio.BossSfx.Preload(entry.data.name);
+        }
+
         private void OnDestroy() => running.Remove(this);
 
         /// <summary>Cada puesto de una oleada puntúa una vez, aunque el jugador vuelva a intentar la arena.</summary>

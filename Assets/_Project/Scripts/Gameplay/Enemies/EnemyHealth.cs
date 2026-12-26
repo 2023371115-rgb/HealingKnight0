@@ -246,8 +246,9 @@ namespace HealingKnight.Gameplay.Enemies
         {
             if (dead) return;
             dead = true;
-            Sfx.PlayAt(Sfx.EnemySound(data, "Muere"), transform.position,
-                data != null && data.name.StartsWith("Jefe") ? CombatAudio.Effects : CombatAudio.Enemies);
+            bool boss = data != null && data.name.StartsWith("Jefe");
+            if (!boss || !BossSfx.At(data.name, "Muere", transform.position, atLeast: 0.65f))
+                Sfx.PlayAt(Sfx.EnemySound(data, "Muere"), transform.position, boss ? CombatAudio.Effects : CombatAudio.Enemies);
             Died?.Invoke(this);
             AnyDied?.Invoke(this);
             Color tint = data != null && data.tint != Color.white ? data.tint : new Color(0.75f, 1f, 0.5f);

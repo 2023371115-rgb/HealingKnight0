@@ -120,12 +120,14 @@ namespace HealingKnight.Gameplay.Audio
         }
 
         /// <summary>
-        /// Siguiente bocina libre. Si alguna se borró (al salir de Play con la recarga de scripts desactivada,
-        /// al cambiar de escena, etc.) se vuelven a crear todas, así nunca truena.
+        /// Siguiente bocina libre (si todas están sonando, la que sigue en la fila): así un sonido nuevo no le cambia el
+        /// tono a uno largo que todavía no termina. Si alguna se borró (al salir de Play con la recarga de scripts
+        /// desactivada, al cambiar de escena, etc.) se vuelven a crear todas, así nunca truena.
         /// </summary>
         private static AudioSource NextSource()
         {
             if (!SourcesAlive()) CreateSources();
+            for (int i = 0; i < sources.Length && sources[next].isPlaying; i++) next = (next + 1) % sources.Length;
             AudioSource s = sources[next];
             next = (next + 1) % sources.Length;
             return s;

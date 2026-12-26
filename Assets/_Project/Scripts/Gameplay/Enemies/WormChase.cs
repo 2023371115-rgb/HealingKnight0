@@ -82,6 +82,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private enum State { Waiting, Warn, Emerge, Buried, Escaped }
         private State state = State.Waiting;
+        private BossSfx sfx;
         private EnemyHealth health;
         private Hurtbox hurtbox;
         private Transform[] segs;
@@ -96,6 +97,7 @@ namespace HealingKnight.Gameplay.Enemies
         {
             health = GetComponent<EnemyHealth>();
             hurtbox = GetComponent<Hurtbox>();
+            sfx = BossSfx.For(this, LombrizBoss.Bank);
         }
 
         private void OnEnable()
@@ -175,7 +177,7 @@ namespace HealingKnight.Gameplay.Enemies
                         started = true;
                         GameplayEvents.RaiseBossStarted(bossName, health);
                         GameplayEvents.RaiseMessage(startMessage);
-                        Sfx.Effect("Lombriz_Ruge", 1f);
+                        sfx.Play("Entra", player.Position);   // (ella está bajo tierra, quizá fuera de la pantalla)
                     }
                     pointIndex = ProgressIndex();
                     LockScreen();
@@ -196,7 +198,7 @@ namespace HealingKnight.Gameplay.Enemies
                         spat = false;
                         acidAnim = 0f;
                         trail.Clear();
-                        Sfx.EffectAt("Lombriz_Sale", new Vector2(centerX, floorY), 0.9f);
+                        sfx.Play("Salta", new Vector2(centerX, floorY));
                         Shake(0.15f, 0.3f);
                         WormArt.Burst(new Vector2(centerX - emergeLength * 0.5f, floorY), 2.2f * sizeScale);
                     }
@@ -255,7 +257,7 @@ namespace HealingKnight.Gameplay.Enemies
                     if (alive && exposed) TryContact(player);
                     if (u >= 1f && BodyUnderground())
                     {
-                        Sfx.EffectAt("Lombriz_Entra", transform.position, 0.8f);
+                        sfx.Play("Entierra", new Vector2(transform.position.x, floorY), 0.85f);
                         WormArt.Pop("Hoyo", new Vector2(centerX + emergeLength * 0.5f, floorY - 0.15f), 2f * sizeScale, 2f, 15);
                         if (lastEmergence && ReachedTarget()) Escape();
                         else
@@ -353,6 +355,7 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>Si ya le bajaste suficiente, huye al siguiente punto; si no, vuelve a salir en el mismo.</summary>
         private void NextEmergence()
         {
+            PlayerController player = PlayerController.Current;
             if (Points == 0) { Escape(); return; }
             if (ReachedTarget() && pointIndex < Points - 1)
             {
@@ -360,7 +363,7 @@ namespace HealingKnight.Gameplay.Enemies
                 pointIndex++;
                 LockScreen();
                 if (!string.IsNullOrEmpty(fleeMessage)) GameplayEvents.RaiseMessage(fleeMessage);
-                Sfx.Effect("Lombriz_Ruge", 0.8f);
+                sfx.Play("Huye", player != null ? player.Position : (Vector2)transform.position);
             }
             StartWarn();
         }
@@ -374,7 +377,8 @@ namespace HealingKnight.Gameplay.Enemies
             timer = warnTime;
             // El piso se agrieta donde va a salir (si hay cuadros de la grieta).
             cracking = WormArt.Crack(new Vector2(centerX - emergeLength * 0.5f + 0.6f, floorY), 2.1f * sizeScale, warnTime, warnTime + 1.2f);
-            Sfx.EffectAt("Lombriz_Retumbo", new Vector2(centerX, floorY), 0.7f);
+            transform.position = new Vector3(centerX, transform.position.y, 0f);   // (bajo tierra) para que el crujido suene ahí
+            sfx.Charge("Tiembla", warnTime);
         }
 
         private void LayoutBody()
@@ -420,7 +424,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (box == null || !box.IsAlive || !box.OverlapsCircle(transform.position, 0.65f * sizeScale)) return;
             DamageInfo info = DamageInfo.Create(contactDamage, DamageKind.Contact, Team.Enemy, transform.position);
             info.knockback = 8f;
-            box.Damageable.ApplyDamage(info);
+            if (box.Damageable.ApplyDamage(info).outcome == HitOutcome.Damaged) sfx.Play("Golpea", box.Center);
             contactCooldown = 1f;
         }
 
@@ -433,6 +437,7 @@ namespace HealingKnight.Gameplay.Enemies
             GameplayEvents.RaiseBossEnded();
             if (!string.IsNullOrEmpty(escapeMessage)) GameplayEvents.RaiseMessage(escapeMessage);
             DialogueEvents.Raise(health, "escapa", new Vector2(centerX, floorY + 2.6f));
+            sfx.Play("Huye", new Vector2(centerX, floorY));
             Shake(0.2f, 0.5f);
         }
 

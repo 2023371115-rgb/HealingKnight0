@@ -74,7 +74,7 @@ namespace HealingKnight.Gameplay.Final
             }
             grow = 0f;
             connected = false;
-            Sfx.Effect("Lombriz_Entra", 0.5f);
+            BossSfx.At(HomunculusBoss.Bank, "Vaso_Crece", wall, 0.7f);
         }
 
         private void Update()
@@ -92,7 +92,7 @@ namespace HealingKnight.Gameplay.Final
                 if (regrowTimer > 0f)
                 {
                     regrowTimer -= dt;
-                    if (regrowTimer <= 0f) { grow = 0f; Sfx.Effect("Lombriz_Entra", 0.45f); }
+                    if (regrowTimer <= 0f) { grow = 0f; BossSfx.At(HomunculusBoss.Bank, "Vaso_Crece", wall, 0.65f, 1.08f); }
                 }
                 else
                 {
@@ -132,7 +132,7 @@ namespace HealingKnight.Gameplay.Final
             grow = 0f;
             node = null;
             ParticleFX.Play(ParticleFX.Kind.Explosion, at, FinalFX.Blood, 26);
-            Sfx.EffectAt("Moco_Splat", at, 0.8f);
+            BossSfx.At(HomunculusBoss.Bank, "Vaso_Corta", at);
             FloatingText.Spawn(at + Vector2.up * 0.8f, "¡VASO CORTADO!", new Color(1f, 0.55f, 0.55f), 0.75f);
             if (boss != null) boss.OnVesselCut();
         }

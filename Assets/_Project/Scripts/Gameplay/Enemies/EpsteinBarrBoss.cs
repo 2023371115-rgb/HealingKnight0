@@ -36,7 +36,12 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField] private float strikeDamage = 50f;
         [SerializeField] private int allies = 4;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): hipnotizador de linfocitos; infecta con un beso.</summary>
+        public const string Bank = "Jefe_EpsteinBarr";
+
         private EnemyHealth health;
+        private BossSfx sfx;
+        private bool ringWarned;
         private ComponentPool<Projectile> pool;
         private readonly List<InfectableLymphocyte> cells = new List<InfectableLymphocyte>();
         private float floorY, t, infectTimer, shotTimer, aimTimer;
@@ -53,6 +58,7 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            sfx = BossSfx.For(this, Bank);
             poses = GetComponent<BossPoses>();
             if (poses != null && !poses.HasArt) poses = null;
         }
@@ -97,6 +103,7 @@ namespace HealingKnight.Gameplay.Enemies
             beam.enabled = false;
             infectTimer = infectEvery * 0.6f;
             shotTimer = shotEvery;
+            sfx.Play("Entra");
         }
 
         private void Update()
@@ -108,6 +115,7 @@ namespace HealingKnight.Gameplay.Enemies
             if (half && !toldHalf)
             {
                 toldHalf = true;
+                sfx.Play("Enfurece");
                 GameplayEvents.RaiseMessage("¡El virus se desespera! Infecta más rápido. Sigue curando a tus linfocitos.");
             }
 
@@ -124,9 +132,16 @@ namespace HealingKnight.Gameplay.Enemies
             }
             if (poses != null) poses.SetAngry(half);
 
+            sfx.Idle("Murmura", 4f, 7f, 0.5f);
             shotTimer -= dt;
+            if (!ringWarned && shotTimer <= 0.5f)
+            {
+                ringWarned = true;
+                sfx.Charge("CargaAnillo", Mathf.Max(0.05f, shotTimer), 0.7f);
+            }
             if (shotTimer <= 0f)
             {
+                ringWarned = false;
                 shotTimer = half ? shotEvery * 0.7f : shotEvery;
                 Ring(half ? 9 : 7);
                 if (poses != null) poses.Show(BossPoses.Pose.Attack);
@@ -143,8 +158,8 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     beam.enabled = false;
                     if (aiming != null && !aiming.Infected) aiming.Infect();
+                    sfx.Play("Infecta", aiming != null ? (Vector2)aiming.transform.position : (Vector2)transform.position);
                     aiming = null;
-                    Sfx.EffectAt("Colmena_Enjambre", transform.position, 0.7f);
                     CheckAllInfected();
                 }
                 return;
@@ -158,6 +173,7 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     aiming = healthy[Random.Range(0, healthy.Count)];
                     aimTimer = 1f;
+                    sfx.Charge("Apunta", aimTimer, 0.9f);
                     // Si el linfocito que escoge está junto al caballero, se lo quiere "robar".
                     PlayerController near = PlayerController.Current;
                     bool byKnight = near != null && Vector2.Distance(aiming.transform.position, near.Position) < 3.5f;
@@ -188,10 +204,10 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     origin = transform.position, direction = new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed = 4.5f, range = 22f,
                     damage = 9f, knockback = 2.5f, radius = 0.26f, sourceTeam = Team.Enemy, targetTeam = Team.Player,
-                    color = new Color(0.75f, 0.5f, 1f), groundMask = 1 << PhysicsLayers.Ground
+                    color = new Color(0.75f, 0.5f, 1f), groundMask = 1 << PhysicsLayers.Ground, soundBank = Bank, impactSound = "Perla_Choca"
                 }, done => pool.Release(done));
             }
-            Sfx.PlayAt(Sfx.EnemySound(health.Data, "Disparo"), transform.position, CombatAudio.Enemies);
+            sfx.Play("Anillo", 0.85f, count > 7 ? 1.1f : 1f);
         }
 
         /// <summary>Un linfocito se curó: sus linfocitos T atacan al virus.</summary>

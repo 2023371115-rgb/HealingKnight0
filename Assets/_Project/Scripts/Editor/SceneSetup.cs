@@ -3609,9 +3609,10 @@ namespace HealingKnight.EditorTools
 
         private void BuildMedula()
         {
-            // Rediseño 4 (dic 2026, ~2 780 u, casi 5 veces más grande): TODO el nivel es SURFEAR EL IMPULSO por tres
+            // Rediseño 4 (dic 2026, ~2 780 u, casi 5 veces más grande): TODO el nivel es SURFEAR EL IMPULSO por cuatro
             // fibras, y el enemigo principal es el POLIOVIRUS (PolioBoss), que te acompaña toda la carrera: le bajas vida
-            // en cada tramo (hasta un tope) y la pelea final es en el tronco encefálico. Cinco tramos con anatomía real:
+            // en cada tramo (hasta un tope) y la pelea final es en el tronco encefálico. Los obstáculos los reparte
+            // SurfTrack, que comprueba que siempre quede por dónde pasar. Cinco tramos con anatomía real:
             //  1. Raíz del nervio (tutorial)   2. Asta anterior: fibras muertas y parálisis   3. Mielina: nodos de Ranvier
             //  4. Sinapsis: cinco neuronas cortas seguidas   5. Decusación: las fibras se cruzan de lado.
             // Cada surf tiene puntos de regreso a media carrera; entre tramos hay una estación con punto de regreso.
@@ -3656,24 +3657,21 @@ namespace HealingKnight.EditorTools
 
             // ---------- Tramo 1: raíz del nervio (tutorial) ----------
             AxonSurf surf1 = Surf(t1, t1 + len1, 5.5f, "¡SURF! ↑ ↓ cambia de fibra. → acelera, ← frena. Salta las LESIONES y esquiva los BLOQUEOS.");
-            surf1.SetTramo(1);
             surf1.practiceLane = true;
-            FillSurf(surf1, t1, len1, 1, 101);
+            SurfTrack.Build(surf1, 1);
 
             // ---------- Tramo 2: asta anterior ----------
             Checkpoint(st1 + 5f);
             Tip(st1 + 6f, "ASTA ANTERIOR", "Aquí viven las NEURONAS MOTORAS (las que mueven los músculos). El polio las mata: sus fibras se APAGAN y su onda morada te PARALIZA el salto, el disparo o el cambio de fibra. La VACUNA te protege.", FloorY, Signpost.Kind.Warning);
-            AxonSurf surf2 = Surf(t2, t2 + len2, 6f, "¡Fibras muertas! Cuando una parpadee, cámbiate. La onda morada cubre dos fibras: vete a la tercera.");
-            surf2.SetTramo(2);
-            FillSurf(surf2, t2, len2, 2, 202);
+            AxonSurf surf2 = Surf(t2, t2 + len2, 6f, "¡Fibras muertas! Cuando una parpadee, cámbiate. La onda morada cubre dos fibras: vete a una libre.");
+            SurfTrack.Build(surf2, 2);
 
             // ---------- Tramo 3: mielina y nodos de Ranvier ----------
             Checkpoint(st2 + 5f);
             MedulaTetanus(st2 + 7f, t3 - 5f);
             Tip(t3 - 4f, "MIELINA", "Conducción SALTATORIA: el impulso brinca de NODO DE RANVIER en nodo. Pasa por los aros de luz seguidos y vas rapidísimo. Donde falta mielina (lesiones) hay que saltar.");
             AxonSurf surf3 = Surf(t3, t3 + len3, 6.4f, "¡Aros de luz = nodos de Ranvier! Tómalos seguidos para acelerar. Cuidado: el virus ahora pasa en picada por tu fibra.");
-            surf3.SetTramo(3);
-            FillSurf(surf3, t3, len3, 3, 303);
+            SurfTrack.Build(surf3, 3);
 
             // ---------- Tramo 4: sinapsis (cinco neuronas cortas, sin piso entre ellas) ----------
             Checkpoint(st3 + 5f);
@@ -3683,18 +3681,16 @@ namespace HealingKnight.EditorTools
             {
                 float from = t4 + i * (mini + synapseGap);
                 AxonSurf neuron = Surf(from, from + mini, 6.8f, i == 0 ? "¡Sinapsis en cadena! Al final de cada neurona caes en la siguiente." : "");
-                neuron.SetTramo(4);
-                FillSurf(neuron, from, mini, 4, 400 + i);
+                SurfTrack.Build(neuron, 4);
             }
 
             // ---------- Tramo 5: decusación (las fibras se cruzan) ----------
             Checkpoint(st4 + 5f);
             Tip(st4 + 6f, "DECUSACIÓN", "En el bulbo las fibras se CRUZAN de lado: por eso el lado izquierdo del cerebro mueve el lado derecho del cuerpo. Al pasar el cruce apareces del otro lado.", FloorY, Signpost.Kind.Warning);
-            AxonSurf surf5 = Surf(t5, t5 + len5, 7.2f, "¡Decusación! En los cruces las tres fibras se juntan: no te puedes cambiar ahí. Sales del lado contrario.");
-            surf5.SetTramo(5);
-            var crossings = new List<Vector2> { new Vector2(t5 + 170f, t5 + 186f), new Vector2(t5 + 370f, t5 + 386f) };
-            foreach (Vector2 c in crossings) surf5.AddCrossing(c.x, c.y);
-            FillSurf(surf5, t5, len5, 5, 505, crossings);
+            AxonSurf surf5 = Surf(t5, t5 + len5, 7.2f, "¡Decusación! En los cruces las fibras se juntan: no te puedes cambiar ahí. Sales del lado contrario.");
+            surf5.AddCrossing(t5 + 170f, t5 + 186f);
+            surf5.AddCrossing(t5 + 370f, t5 + 386f);
+            SurfTrack.Build(surf5, 5);
 
             // ---------- Tronco encefálico: la pelea final ----------
             Checkpoint(arenaFrom - 3f);
@@ -3714,136 +3710,6 @@ namespace HealingKnight.EditorTools
             SetupUtils.SetRef(health, "effectivenessTable", data.Table);
             go.AddComponent<HealingKnight.Gameplay.Combat.Hurtbox>();
             go.AddComponent<PolioBoss>().Configure(arenaFrom, arenaTo, FloorY);
-        }
-
-        private static bool NearCrossing(float x, List<Vector2> crossings, float margin)
-        {
-            if (crossings == null) return false;
-            foreach (Vector2 c in crossings) if (x > c.x - margin && x < c.y + margin) return true;
-            return false;
-        }
-
-        /// <summary>
-        /// Llena un surf de la médula con patrones (con semilla fija: siempre sale igual). Cada tramo usa los suyos y
-        /// se pone más apretado; además reparte mielina, vacunas (desde el tramo 2) y puntos de regreso cada ~100 u.
-        /// Deja libres los primeros 10 u (para subirse) y los cruces de la decusación.
-        /// </summary>
-        private void FillSurf(AxonSurf s, float from, float len, int tramo, int seed, List<Vector2> crossings = null)
-        {
-            var rnd = new System.Random(seed);
-            float x = from + 10f, end = from + len - 7f;
-            float nextMyelin = from + 55f, nextVaccine = from + 110f, nextResume = from + 100f;
-            float gapMin = tramo == 1 ? 7f : tramo == 2 ? 6f : tramo == 3 ? 5f : 4.5f;
-            float gapMax = gapMin + 3f;
-            while (x < end)
-            {
-                if (NearCrossing(x, crossings, 4f)) { x += 1f; continue; }
-                float progress = (x - from) / len;
-                int[] pool;
-                switch (tramo)
-                {
-                    case 1: pool = progress < 0.15f ? new[] { 0, 1 } : progress < 0.4f ? new[] { 0, 1, 2, 4 } : new[] { 0, 1, 2, 3, 4, 5, 6 }; break;
-                    case 2: pool = new[] { 0, 1, 2, 3, 4, 5, 7, 8, 8 }; break;
-                    case 3: pool = new[] { 9, 9, 10, 2, 3, 4, 1, 5 }; break;
-                    case 4: pool = new[] { 3, 7, 5, 1, 4, 2 }; break;
-                    default: pool = new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10 }; break;
-                }
-                int pattern = pool[rnd.Next(pool.Length)];
-                float width = PatternWidth(pattern);
-                if (x + width > end) break;
-                if (NearCrossing(x + width, crossings, 4f)) { x += 1f; continue; }
-                PlacePattern(s, pattern, x, rnd);
-                x += width + gapMin + (float)rnd.NextDouble() * (gapMax - gapMin);
-
-                if (x >= nextMyelin) { s.AddMyelin(x - 2.5f, rnd.Next(3)); nextMyelin += 55f + rnd.Next(20); }
-                if (tramo >= 2 && x >= nextVaccine) { s.AddVaccine(x - 1.5f, rnd.Next(3)); nextVaccine += 120f + rnd.Next(40); }
-                if (x >= nextResume && !NearCrossing(x - 3f, crossings, 3f)) { s.AddResume(x - 3f); nextResume += 100f; }
-            }
-        }
-
-        private static float PatternWidth(int pattern)
-        {
-            switch (pattern)
-            {
-                case 0: return 5f;   // línea de neurotransmisores
-                case 1: return 4f;   // bloqueo: cámbiate
-                case 2: return 4f;   // lesiones en las tres: salta
-                case 3: return 4f;   // descarga en dos fibras
-                case 4: return 6f;   // germen
-                case 5: return 4f;   // pasillo: solo una fibra libre
-                case 6: return 8f;   // escalera
-                case 7: return 6f;   // descarga en las tres (a tiempo)
-                case 8: return 9f;   // fibra muerta
-                case 9: return 15f;  // nodos de Ranvier seguidos
-                default: return 8f;  // campo de lesiones
-            }
-        }
-
-        private static void PlacePattern(AxonSurf s, int pattern, float x, System.Random rnd)
-        {
-            int a = rnd.Next(3);
-            int b = (a + 1 + rnd.Next(2)) % 3;
-            int c = 3 - a - b;
-            switch (pattern)
-            {
-                case 0:
-                    s.AddLine(x, x + 4f, 4, a);
-                    break;
-                case 1:
-                    s.AddBlock(x + 2f, a);
-                    s.AddLine(x, x + 4f, 3, b);
-                    break;
-                case 2:
-                    s.AddLesion(x + 1.5f, 1f, 0);
-                    s.AddLesion(x + 2f, 1.1f, 1);
-                    s.AddLesion(x + 1.5f, 1f, 2);
-                    s.AddArc(x, x + 3.5f, 4, 1.7f, a);
-                    break;
-                case 3:
-                {
-                    int low = rnd.Next(2);
-                    s.AddDischarge(x + 2f, 1.8f + (float)rnd.NextDouble() * 0.6f, 0.85f, (float)rnd.NextDouble() * 2f, low, low + 1);
-                    s.AddLine(x, x + 4f, 3, low == 0 ? 2 : 0);
-                    break;
-                }
-                case 4:
-                    s.AddGerm(x + 2f, -1f, a);
-                    s.AddLine(x + 3.5f, x + 6f, 3, a);
-                    break;
-                case 5:
-                    s.AddBlock(x + 2f, a);
-                    s.AddBlock(x + 2f, b);
-                    s.AddLine(x, x + 4f, 3, c);
-                    break;
-                case 6:
-                {
-                    int down = rnd.Next(2) == 0 ? 1 : -1;
-                    int first = down > 0 ? 0 : 2;
-                    s.AddLine(x, x + 1f, 2, first);
-                    s.AddLine(x + 3f, x + 4f, 2, 1);
-                    s.AddLine(x + 6f, x + 7f, 2, 2 - first);
-                    break;
-                }
-                case 7:
-                    s.AddDischarge(x + 2f, 2f, 0.8f, (float)rnd.NextDouble() * 2f, 0, 2);
-                    s.AddLine(x + 4f, x + 6f, 3, 1);
-                    break;
-                case 8:
-                    s.AddDeadFiber(x, a, 8f);
-                    s.AddLine(x, x + 7f, 5, b);
-                    break;
-                case 9:
-                    for (int k = 0; k < 4; k++) s.AddNode(x + k * 4.5f, a);
-                    s.AddLesion(x + 3f, 1f, b);
-                    s.AddLesion(x + 11f, 1f, c);
-                    break;
-                default:
-                    s.AddLesion(x, 1f, a);
-                    s.AddLesion(x + 3f, 1.1f, b);
-                    s.AddLesion(x + 6f, 1f, c);
-                    s.AddArc(x - 1.5f, x + 2f, 4, 1.7f, a);
-                    break;
-            }
         }
 
         private void BuildCerebro()

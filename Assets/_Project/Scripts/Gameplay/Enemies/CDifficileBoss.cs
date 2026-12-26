@@ -46,6 +46,10 @@ namespace HealingKnight.Gameplay.Enemies
         [SerializeField, Range(2, 4)] private int clusterCount = 3;
         [SerializeField] private float phase2ToxinEvery = 4.5f, phase2SporeEvery = 10f;
 
+        /// <summary>Carpeta de sus sonidos (Audio/Resources/SFX): montón de bacilos en forma de palillo de tambor, gas y membranas.</summary>
+        private const string Bank = "Jefe_CDifficile";
+        protected override string SoundBank => Bank;
+
         private enum Act { Idle, Toxin, Spores }
 
         private Act act = Act.Idle;
@@ -153,7 +157,8 @@ namespace HealingKnight.Gameplay.Enemies
             dispersing = 1.4f;
             health.Invulnerable = true;
             act = Act.Idle;
-            Sfx.EffectAt("Lombriz_Retumbo", transform.position, 0.7f);
+            sfx.CancelAll();
+            sfx.Charge("CargaDispersa", dispersing);   // tiembla cada vez más hasta que se parte
             GameplayEvents.RaiseMessage("¡La colonia se dispersa en grupitos! Pégale a cualquiera: todos comparten la misma vida.");
         }
 
@@ -224,6 +229,7 @@ namespace HealingKnight.Gameplay.Enemies
                     cycle++;
                     actTime = 0f;
                     act = cycle % 3 == 0 ? Act.Spores : Act.Toxin;
+                    sfx.Charge(act == Act.Spores ? "CargaEsporas" : "CargaToxina", 0.5f, 0.85f);
                     break;
                 case Act.Toxin:
                     if (actTime < 0.5f) return;
@@ -264,7 +270,7 @@ namespace HealingKnight.Gameplay.Enemies
                         Destroy(p.gameObject);
                     }
                 plates.Clear();
-                Sfx.EffectAt("Placa_Rompe", transform.position, 0.8f);
+                sfx.Play("Membrana_Rompe", 1f, 0.8f);
             }
             if (dispersing > 0f) return;
 
@@ -273,6 +279,7 @@ namespace HealingKnight.Gameplay.Enemies
             art.gameObject.SetActive(false);
             if (hurtbox != null) hurtbox.enabled = false;
             health.Invulnerable = false;
+            sfx.Play("Dispersa");
             ParticleFX.Play(ParticleFX.Kind.Explosion, transform.position + Vector3.up * 1.3f, Rod, 24);
             GameplayEvents.RaiseBossNameChanged("MINIJEFE · Colonia dispersa");
             Cluster.Kind[] kinds = { Cluster.Kind.Crawler, Cluster.Kind.Hopper, Cluster.Kind.Floater, Cluster.Kind.Crawler };
@@ -352,8 +359,9 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 if (stage != Stage.Fight) return;
                 Own(ToxinCloud.Spawn(new Vector2(land.x, floorY + 1.1f), b).gameObject);
+                sfx.Play("Toxina_Nube", land, 0.8f, b ? 0.85f : 1.1f);
             });
-            Sfx.EffectAt("Virus_Poliovirus_Disparo", from, 0.45f);
+            sfx.Play("Toxina", from, 0.9f, b ? 0.88f : 1.1f);   // la que lastima (morada) suena más grave que la que frena (verde)
         }
 
         private void ThrowSpores(Vector2 from, int count)
@@ -362,9 +370,9 @@ namespace HealingKnight.Gameplay.Enemies
             for (int i = 0; i < count; i++)
             {
                 float x = ClampArena(player.Position.x + Random.Range(-4f, 2f), 1.5f);
-                Lob.Throw(from, new Vector2(x, floorY), 0.9f + i * 0.12f, 5f, new Color(0.95f, 0.95f, 0.75f), 0.4f, SporeLanded);
+                Lob.Throw(from, new Vector2(x, floorY), 0.9f + i * 0.12f, 5f, new Color(0.95f, 0.95f, 0.75f), 0.4f, SporeLanded).Sound(Bank, "Espora_Cae");
             }
-            Sfx.EffectAt("Virus_Poliovirus_Disparo", from, 0.4f);
+            sfx.Play("Esporas", from, 0.85f);
         }
 
         private void SporeLanded(Vector2 at)
@@ -376,7 +384,7 @@ namespace HealingKnight.Gameplay.Enemies
             SpriteRenderer r = CodeSprites.Add(go.transform, CodeSprites.Circle, new Color(0.95f, 0.95f, 0.75f), 20, Vector2.zero, new Vector2(0.48f, 0.38f), "Espora");
             Breakable br = Breakable.Add(go, 6f, new Vector2(0.9f, 1.4f), new Vector2(0f, 0.5f), true);
             br.SetFlash(r);
-            br.broken = x => Destroy(x.gameObject);
+            br.broken = x => { sfx.Play("Espora_Rompe", x.transform.position, 0.7f); Destroy(x.gameObject); };
             go.AddComponent<Germinate>().Init(this, 4f);
             Own(go);
         }
@@ -395,6 +403,7 @@ namespace HealingKnight.Gameplay.Enemies
             EnemyHealth m = Instantiate(sporePrefab, new Vector3(at.x, floorY + 0.1f, 0f), Quaternion.identity);
             if (sporeData != null) m.Configure(sporeData, health.Table);
             Own(m.gameObject);
+            sfx.Play("Espora_Germina", at, 0.8f);
             ParticleFX.Play(ParticleFX.Kind.Sparkle, at, Rod, 8);
         }
 
@@ -454,7 +463,7 @@ namespace HealingKnight.Gameplay.Enemies
                 regen = boss != null ? boss.plateRegen : 6f;
                 if (fill != null) fill.enabled = false;
                 if (edge != null) edge.enabled = false;
-                Sfx.EffectAt("Placa_Rompe", transform.position, 0.6f);
+                BossSfx.At(Bank, "Membrana_Rompe", transform.position, 0.8f);
             }
 
             private void Update()
@@ -471,6 +480,7 @@ namespace HealingKnight.Gameplay.Enemies
                 if (regen > 0f) return;
                 breakable.hp = maxHp;
                 fill.enabled = edge.enabled = true;
+                BossSfx.At(Bank, "Membrana_Crece", transform.position, 0.6f);
                 ParticleFX.Play(ParticleFX.Kind.Sparkle, transform.position, Membrane, 6);
             }
         }
@@ -580,11 +590,11 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     case 0:
                         Move(new Vector2(me.x + (Mathf.Sign(dx) * 2.4f + push.x) * dt, floor));
-                        if (Mathf.Abs(dx) < 2.6f && t > 0.8f) { state = 1; t = 0f; dir = Mathf.Sign(dx); }
+                        if (Mathf.Abs(dx) < 2.6f && t > 0.8f) { state = 1; t = 0f; dir = Mathf.Sign(dx); BossSfx.At(Bank, "Grupo_Avisa", me, 0.8f); }
                         break;
                     case 1:
                         glow.color = new Color(1f, 0.35f, 0.3f, 0.25f + Mathf.Abs(Mathf.Sin(t * 20f)) * 0.5f);
-                        if (t >= 0.55f) { state = 2; t = 0f; }
+                        if (t >= 0.55f) { state = 2; t = 0f; BossSfx.At(Bank, "Grupo_Embiste", me, 0.85f); }
                         break;
                     case 2:
                         Move(new Vector2(me.x + dir * 9f * dt, floor));
@@ -609,6 +619,7 @@ namespace HealingKnight.Gameplay.Enemies
                         float dx = Mathf.Clamp(p.Position.x - me.x, -4f, 4f);
                         hopTo = new Vector2(Mathf.Clamp(me.x + dx, boss.arenaFrom + 1f, boss.arenaTo - 1f), floor);
                         state = 1; t = 0f;
+                        BossSfx.At(Bank, "Grupo_Salta", me, 0.7f);
                         break;
                     case 1:
                         float k = Mathf.Clamp01(t / 0.75f);
@@ -622,6 +633,7 @@ namespace HealingKnight.Gameplay.Enemies
                         {
                             boss.HurtPlayer(hopTo + Vector2.up * 0.5f, 1.1f, 8f, 5f);
                             ParticleFX.Play(ParticleFX.Kind.Smoke, hopTo, Rod, 6);
+                            BossSfx.At(Bank, "Grupo_Cae", hopTo, 0.8f);
                             if (shadow != null) shadow.color = new Color(0f, 0f, 0f, 0f);
                             state = 0; t = 0f;
                         }
@@ -677,7 +689,7 @@ namespace HealingKnight.Gameplay.Enemies
                 DamageInfo info = DamageInfo.Create(4f, DamageKind.Environment, Team.Enemy, transform.position);
                 info.blockable = false;
                 info.knockback = 0f;
-                p.Health.ApplyDamage(info);
+                if (p.Health.ApplyDamage(info).outcome == HitOutcome.Damaged) BossSfx.At(Bank, "Toxina_Quema", p.Position, 0.7f);
             }
         }
     }

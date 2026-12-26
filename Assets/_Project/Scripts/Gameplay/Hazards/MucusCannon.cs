@@ -82,6 +82,10 @@ namespace HealingKnight.Gameplay.Hazards
 
         public void SetManualFire() => manual = true;
 
+        /// <summary>Las escupe un jefe: el disparo lo hace sonar él y las bolas caen con "Moco_Cae" de su carpeta (BossSfx).</summary>
+        public void SetBossSounds(string bank) => soundBank = bank;
+        private string soundBank;
+
         // --- Arte y parámetros de la barrera de mucosidad (opcional; los cañones normales no lo usan) ---
         private Sprite[] v2Flight, v2Impact, v2Puddle;
         private Transform ignoreRoot;
@@ -208,7 +212,7 @@ namespace HealingKnight.Gameplay.Hazards
             b.flightArt.gameObject.SetActive(true);
             b.stuckArt.gameObject.SetActive(false);
             b.root.gameObject.SetActive(true);
-            Sfx.EffectAt("Moco_Dispara", from, 0.7f);
+            if (soundBank == null) Sfx.EffectAt("Moco_Dispara", from, 0.7f);
         }
 
         private void StepBall(Ball b, PlayerController player, float dt)
@@ -267,7 +271,8 @@ namespace HealingKnight.Gameplay.Hazards
                     }
                     b.stuckArt.gameObject.SetActive(true);
                     Effects.ParticleFX.Play(Effects.ParticleFX.Kind.Burst, hit.point, mucus, 8);
-                    Sfx.EffectAt("Moco_Splat", hit.point, 0.6f);
+                    if (soundBank == null) Sfx.EffectAt("Moco_Splat", hit.point, 0.6f);
+                    else BossSfx.At(soundBank, "Moco_Cae", hit.point, 0.6f);
                     return;
                 }
                 b.root.position = next;
