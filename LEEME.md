@@ -420,15 +420,16 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
     acelerones. Se puede ir de 0.6 a 1.3 veces el crucero. La sala de la Médula del jefe final tiene uno corto (30 u).
   - Se armaron y probaron con un bot (simula las mismas reglas y empieza a distintas horas para las descargas): pasa
     los cuatro sin golpes. Entre dos cambios obligados de fibra siempre hay al menos ~0.8 s de sobra.
-  - **Ajuste de dificultad (`SurfTrack.Layout` 3).** Estaba demasiado difícil, así que: hay más espacio entre obstáculos
-    (de 7.5-10 u según el tramo, antes 5-7), el crucero de cada tramo bajó (5.2 / 5.8 / 6.1 / 6.4 / 6.6 u/s, antes 5.5 a
-    7.2), las descargas prenden menos rato (0.7 s de 2.4-3, antes 0.85) y avisan 1 s (antes 0.8), hay zonas de descanso
-    cada 70 u (antes 100) con un regalo cada una (vida, anestésico, vida, anticápside), los patrones dejan siempre una
-    fibra libre, y en la **decusación** (tramo 5) ya no salen escaleras de descargas ni compuertas, porque ahí no te
-    puedes cambiar de fibra. El Poliovirus ataca más espaciado y avisa más (matar fibra 1.7 s, onda y picada 1.1 s), no
-    mata una fibra ni lanza la onda si adelante hay un bloqueo o una fibra muerta, y respeta la decusación al calcular
-    si te deja salida. Medido con el robot en la Médula completa: **28 golpes en los 9 surfs** (antes 62) y como mucho
-    1.7 % del tiempo sin ruta (antes 6.1 %).
+  - **Ajuste de dificultad (`SurfTrack.Layout` 4).** Estaba demasiado difícil; el primer arreglo (Layout 3) se pasó al
+    otro lado y quedó vacía. Lo que se quedó del primer arreglo: las descargas avisan 1 s (antes 0.8), los patrones
+    dejan siempre una fibra libre, en la **decusación** (tramo 5) no salen escaleras de descargas ni compuertas (ahí no
+    te puedes cambiar de fibra), y el Poliovirus avisa más (matar fibra 1.5 s, onda y picada 1.1 s), no mata una fibra
+    ni lanza la onda si adelante hay un bloqueo o una fibra muerta, y respeta la decusación al calcular si te deja
+    salida. Lo que se volvió a subir: el hueco entre obstáculos quedó en 6.5-8.5 u según el tramo (original 5-7, Layout
+    3 tenía 7.5-10) y el crucero quedó **más rápido que el original**: 5.9 / 6.5 / 6.9 / 7.3 / 7.6 u/s (original 5.5 a
+    7.2). Zonas de descanso cada 85 u, con un regalo cada una (vida, anestésico, vida, anticápside).
+    Medido con el robot en la Médula completa: **32 golpes en los 9 surfs** (original 62, Layout 3 solo 28) y como mucho
+    2.4 % del tiempo sin ruta (original 6.1 %), con casi tantos obstáculos como el original pero todos con salida.
   - **Entre tramos:** al caer de cada sinapsis hay dos sueros (+40 cada uno) y el punto de regreso, y otros dos antes de
     la arena del jefe. *Esto sí necesita volver a generar la escena* (ver abajo).
 - **El rayo se ve como rayo:** `LightningBolt` dibuja zigzags que cambian varias veces por segundo (con ramitas y

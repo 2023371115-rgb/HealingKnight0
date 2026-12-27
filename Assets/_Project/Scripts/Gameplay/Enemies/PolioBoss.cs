@@ -100,7 +100,7 @@ namespace HealingKnight.Gameplay.Enemies
         private static readonly Color Pink = new Color(1f, 0.55f, 0.75f);
         private static readonly Color ParalysisColor = new Color(0.75f, 0.4f, 1f);
         private const float GrownScale = 1.3f;   // tamaño en la fase 3
-        private const float FiberWarning = 1.7f, WaveWarning = 1.1f, SwoopWarning = 1.1f;   // avisos más largos: daba poco tiempo
+        private const float FiberWarning = 1.5f, WaveWarning = 1.1f, SwoopWarning = 1.1f;   // avisos más largos: daba poco tiempo
 
         /// <summary>El poliovirus del nivel (null si no hay). Lo usa el ANTICÁPSIDE que recoges surfeando.</summary>
         public static PolioBoss Current { get; private set; }
@@ -388,7 +388,7 @@ namespace HealingKnight.Gameplay.Enemies
             }
             else if ((shotTimer -= dt) <= 0f && swoopPhase == 0)
             {
-                shotTimer = Mathf.Lerp(3.2f, 1.9f, k) + Random.Range(-0.2f, 0.4f);   // antes 2.3 a 1.4: encimado con las trampas no se podía
+                shotTimer = Mathf.Lerp(2.8f, 1.7f, k) + Random.Range(-0.2f, 0.4f);   // antes 2.3 a 1.4: encimado con las trampas no se podía
                 shotWindup = 0.45f;
                 sfx.Charge("CargaDisparo", shotWindup, 0.75f);
             }
@@ -397,7 +397,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 // Mata una fibra adelante.
                 if ((fiberTimer -= dt) <= 0f)
-                    fiberTimer = KillFiber(surf, bx) ? Mathf.Lerp(6.2f, 4.4f, k) + Random.Range(-0.4f, 0.6f) : 0.5f;
+                    fiberTimer = KillFiber(surf, bx) ? Mathf.Lerp(5.5f, 4f, k) + Random.Range(-0.4f, 0.6f) : 0.5f;
                 // Onda paralizante en dos fibras (o tres), con aviso.
                 if (waveWindup > 0f)
                 {
@@ -412,7 +412,7 @@ namespace HealingKnight.Gameplay.Enemies
                     }
                 }
                 else if ((waveTimer -= dt) <= 0f && swoopPhase == 0)
-                    waveTimer = AimWave(surf, x, speed, tramo) ? Mathf.Lerp(8.5f, 6f, k) + Random.Range(-0.5f, 0.8f) : 0.5f;
+                    waveTimer = AimWave(surf, x, speed, tramo) ? Mathf.Lerp(7.6f, 5.4f, k) + Random.Range(-0.5f, 0.8f) : 0.5f;
             }
 
             if (tramo >= 3)
@@ -434,7 +434,7 @@ namespace HealingKnight.Gameplay.Enemies
                     };
                     if (Fair(surf, pass))
                     {
-                        swoopTimer = Mathf.Lerp(13f, 9f, k) + Random.Range(-1f, 1.5f);
+                        swoopTimer = Mathf.Lerp(11.5f, 8f, k) + Random.Range(-1f, 1.5f);
                         swoopWarn = SwoopWarning;
                         sfx.Charge("CargaPicada", swoopWarn);
                         bossLane = lane;

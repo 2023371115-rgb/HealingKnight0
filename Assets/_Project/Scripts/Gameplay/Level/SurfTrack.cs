@@ -18,17 +18,17 @@ namespace HealingKnight.Gameplay.Level
     public static class SurfTrack
     {
         /// <summary>Número de distribución: súbelo si cambias los patrones y las escenas viejas se rearman solas.</summary>
-        public const int Layout = 3;
+        public const int Layout = 4;
         public const int Lanes = 4;
         public const float LaneGap = 2.1f, Rise = 1.5f;
         /// <summary>Encuadre de la carrera: medio alto de la pantalla y a qué altura sobre la fibra de abajo va su centro.</summary>
         public const float ViewSize = 6f, ViewCenter = 3.36f;
 
         /// <summary>Compuerta: dos fibras prendidas 0.95 s, pausa de 0.55 s sin nada, y luego las otras dos.</summary>
-        public const float GatePeriod = 3f, GateOn = 0.85f;
-        private const float DischargeOn = 0.7f;   // antes 0.85: prendidas menos rato
-        /// <summary>Crucero de cada tramo (antes 5.5 a 7.2: con cuatro fibras y el jefe encima no daba tiempo).</summary>
-        private static readonly float[] Cruises = { 5.2f, 5.8f, 6.1f, 6.4f, 6.6f };
+        public const float GatePeriod = 3f, GateOn = 0.9f;
+        private const float DischargeOn = 0.78f;
+        /// <summary>Crucero de cada tramo. Más rápido que el original (5.5 a 7.2): ya es justo, así que corre más.</summary>
+        private static readonly float[] Cruises = { 5.9f, 6.5f, 6.9f, 7.3f, 7.6f };
         private static readonly float[] Speeds = { 1f, 0.7f, 1.25f };   // crucero, frenando y acelerando
 
         private enum Pattern { Line, Blocks, Lesions, Discharge, Germs, Corridor, Ladder, Gate, DeadFiber, Nodes, LesionField, Stairs }
@@ -76,7 +76,7 @@ namespace HealingKnight.Gameplay.Level
                 case Pattern.Gate: return 6f;
                 case Pattern.DeadFiber: return 9f;
                 case Pattern.Nodes: return 19f;       // los nodos aceleran: deja más espacio para ver lo que sigue
-                case Pattern.LesionField: return 9f;
+                case Pattern.LesionField: return 11f;
                 case Pattern.Stairs: return 12f;
                 default: return 4f;
             }
@@ -88,10 +88,11 @@ namespace HealingKnight.Gameplay.Level
             float from = s.StartX, len = s.EndX - s.StartX;
             float x = from + 10f, end = s.EndX - 7f, clearFrom = from + 1.6f;
             // Más aire que antes (era 7/6/5.5/5): con cuatro fibras y el jefe encima, pegados no se podía.
-            float gapMin = tramo == 1 ? 9.5f : tramo == 2 ? 8.5f : tramo == 3 ? 8f : tramo == 4 ? 7.5f : 10f;
-            float gapMax = gapMin + 3.5f;
+            // Hueco entre obstáculos. Entre el original (7/6/5.5/5/5, imposible) y el primer arreglo (9.5/8.5/8/7.5/10, muy vacío).
+            float gapMin = tramo == 1 ? 8.5f : tramo == 2 ? 7.4f : tramo == 3 ? 6.9f : tramo == 4 ? 6.5f : 8.2f;
+            float gapMax = gapMin + 3f;
             float nextMyelin = from + 45f, nextVaccine = from + 100f;
-            float nextRest = from + Mathf.Min(70f, len * 0.45f);   // en las neuronas cortas del tramo 4 también cabe uno
+            float nextRest = from + Mathf.Min(85f, len * 0.45f);   // en las neuronas cortas del tramo 4 también cabe uno
             int rests = 0;
             s.AddHeal(from + 5f, 0);   // al subirte a la tabla, un suero: así entras a cada tramo con vida
             Pattern last = Pattern.Line;
@@ -110,7 +111,7 @@ namespace HealingKnight.Gameplay.Level
                     rests++;
                     clearFrom = x;
                     x += 12f;
-                    nextRest = x + 70f + (float)rnd.NextDouble() * 15f;
+                    nextRest = x + 85f + (float)rnd.NextDouble() * 20f;
                     continue;
                 }
 
@@ -185,7 +186,7 @@ namespace HealingKnight.Gameplay.Level
                     break;
                 case Pattern.Blocks:
                     s.AddBlock(x + 2f, a);
-                    if (rnd.Next(2) == 0) s.AddBlock(x + 2f, b);   // antes en el tramo 2+ siempre eran dos
+                    if (rnd.Next(4) != 0) s.AddBlock(x + 2f, b);   // casi siempre son dos (una fibra libre segura)
                     s.AddLine(x, x + 4f, 3, c);
                     break;
                 case Pattern.Lesions:
@@ -209,10 +210,10 @@ namespace HealingKnight.Gameplay.Level
                     s.AddLine(x + 3.5f, x + 6f, 3, a);
                     break;
                 case Pattern.Corridor:
-                    // Hasta el tramo 3 deja DOS fibras libres; solo al final se cierra a una.
+                    // Hasta el tramo 2 deja DOS fibras libres; de ahí en adelante se cierra a una.
                     s.AddBlock(x + 2f, a);
                     s.AddBlock(x + 2f, b);
-                    if (tramo >= 4) s.AddBlock(x + 2f, c);
+                    if (tramo >= 3) s.AddBlock(x + 2f, c);
                     s.AddLine(x - 1f, x + 4f, 4, d);   // los premios señalan la fibra libre
                     break;
                 case Pattern.Ladder:
@@ -231,20 +232,22 @@ namespace HealingKnight.Gameplay.Level
                     break;
                 }
                 case Pattern.DeadFiber:
-                    s.AddDeadFiber(x, a, 6.5f);   // antes 8: tapaba una fibra demasiado rato
-                    if (tramo >= 4 && rnd.Next(5) == 0) s.AddDeadFiber(x + 1f, b, 7f);
+                    s.AddDeadFiber(x, a, 7.5f);
+                    if (tramo >= 3 && rnd.Next(3) == 0) s.AddDeadFiber(x + 1f, b, 7f);
                     s.AddLine(x, x + 7f, 5, c);
                     break;
                 case Pattern.Nodes:
-                    // Vas al doble de velocidad: una sola lesión, y nunca en la fibra de los aros.
+                    // Vas al doble de velocidad: las lesiones nunca en la fibra de los aros.
                     for (int k = 0; k < 4; k++) s.AddNode(x + k * 4.5f, a);
-                    s.AddLesion(x + 7f, 1f, b);
+                    s.AddLesion(x + 6f, 1f, b);
+                    if (tramo >= 3) s.AddLesion(x + 12f, 1.1f, c);
                     break;
                 case Pattern.LesionField:
-                    // Tres saltos seguidos (antes cuatro) y más separados.
+                    // Cuatro saltos seguidos; el cuarto solo del tramo 3 en adelante.
                     s.AddLesion(x + 0.5f, 1f, a);
-                    s.AddLesion(x + 4f, 1.1f, b);
-                    s.AddLesion(x + 7.5f, 1f, c);
+                    s.AddLesion(x + 3.5f, 1.1f, b);
+                    s.AddLesion(x + 6.5f, 1f, c);
+                    if (tramo >= 3) s.AddLesion(x + 9.5f, 1.1f, a);
                     s.AddArc(x - 1f, x + 2f, 4, 1.7f, a);
                     break;
                 case Pattern.Stairs:
