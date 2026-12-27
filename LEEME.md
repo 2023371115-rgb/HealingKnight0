@@ -303,6 +303,11 @@ Dibujos (fondo verde ya quitado):
 - `Art/Jefes/Tenia/`: `Cabeza_Normal`, `Cabeza_Muerde`, `Cabeza_Derrotada` (el cuello abajo es donde nace el cuerpo) y
   `Segmento`, `Segmento_Cuello`, `Segmento_Huevos` (los 2 primeros pedazos son de cuello y los 3 últimos llevan huevos).
 - `Art/Jefes/Lombriz/`: `Cabeza_Sale`, `Cabeza_Ruge`, `Cabeza_Dano`, `Anillo`, `Anillo_Chico`, `Cola` y `Monticulo`.
+- `Art/Jefes/LombrizFinalV2/Resources/LombrizFinalV2/`: el arte bueno de la lombriz del colon. Los 60 cuadros de
+  `Cabeza_*` vienen **recortados a la pura cabeza** (282x291): antes traían un cuello dibujado que se encimaba con los
+  anillos y la hacía ver desproporcionada. En el juego la cabeza se dibuja a `headSize * 1.25` (antes 2.1, estaba
+  demasiado grande) centrada en el punto de la cabeza, y la cola a `segSize * 2.45` (antes 1.5, su parte gruesa
+  quedaba más delgada que el anillo de junto). La proporción sale de `Referencia/Lombriz_Referencia.png`.
 - `Art/Delgado/`: `GotaGrasa` (+ `_Rota`), `Vellosidad` (+ `_Danada`, se mezclan al aplanarse), `SueroOral`,
   `Peyer_Apagada` / `_Encendida` y `Valvula_Abierta` / `_Cerrada`.
 Si borras un PNG, ese objeto vuelve a dibujarse con figuras.
@@ -326,6 +331,14 @@ Si borras un PNG, ese objeto vuelve a dibujarse con figuras.
    - En la última fase alterna dos secuencias: embestida y coletazo, o arco y mordida. Ataca la cabeza cuando queda expuesta.
    - Por debajo del 35 % siguen llegando oleadas de **movimiento de masa** (`Hazards/MassWave.cs`) por el piso, con una pausa mientras prepara o ejecuta el coletazo alto.
    - Las diez poses y piezas del jefe final se cargan desde `Art/Jefes/Lombriz/Resources/LombrizFinal/`.
+   - **Todo el cuerpo recibe daño**, no solo la cabeza (`LombrizSegmento.cs`): cada anillo que esté fuera de la tierra
+     tiene su zona golpeable y el daño va a la misma vida del jefe. Un disparo que toque cabeza y anillos a la vez
+     cuenta una sola vez (`LombrizBoss.FirstHitOfAttack`). Está invulnerable solo mientras no se le vea nada.
+   - **Te puedes subir a su lomo**, como en la Tenia: cada anillo lleva un tablón de un solo sentido
+     (`PlatformEffector2D` + `ShotPassThrough`: te paras encima pero los disparos lo atraviesan) y, si vas parado,
+     te lleva con él. Se prenden cuando está asomada, cuando sale en arco y en la **embestida** (ahí solo del anillo
+     `lungeHarmfulSegments` para atrás, que son los que no arrollan), y solo donde el lomo va más o menos plano.
+     El anillo en el que vas parado y sus vecinos no te hacen daño por contacto.
 
 Al reaparecer, el juego busca en esa X el piso sólido (con espacio encima) **más parecido a la altura donde estabas parado
 por última vez**: así funciona arriba, en el transverso, y en la Boca no apareces encima de la encía del techo. Si ahí hay

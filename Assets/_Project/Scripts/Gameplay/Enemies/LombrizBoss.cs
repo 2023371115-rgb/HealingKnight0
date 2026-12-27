@@ -129,6 +129,12 @@ namespace HealingKnight.Gameplay.Enemies
         private bool chainNext;
         private float decoyX;
         private SpriteRenderer newHead, decoyMound;
+        private LombrizSegmento[] segmentBodies;   // todo el cuerpo se puede golpear, no solo la cabeza
+        private BoxCollider2D[] lomos;             // tablones de un solo sentido: te puedes subir encima
+        private bool headExposed;
+        private int riding = -1;                   // en qué anillo va parado el jugador (-1 = en ninguno)
+        private int gateFrame = -1;
+        private readonly List<Vector3> gateHits = new List<Vector3>();
         private Transform attackMarkers;
         private MassWave massWave;
 
@@ -138,8 +144,8 @@ namespace HealingKnight.Gameplay.Enemies
 
         // ---- Arte nuevo (Resources/LombrizFinalV2): cabeza animada, anillos que giran con el cuerpo y cola. ----
         [Header("Arte nuevo (LombrizFinalV2)")]
-        [Tooltip("Giro fijo de la cabeza: el dibujo trae el cuello hacia abajo-atrás; así se une con el cuerpo.")]
-        [SerializeField] private float headTilt = -30f;
+        [Tooltip("Giro fijo de la cabeza. El dibujo ya viene recortado (solo la cabeza), así que normalmente va en 0.")]
+        [SerializeField] private float headTilt;
         private bool v2;
         private Sprite[] v2Idle, v2Bite, v2Acid, v2Tired, v2Death, v2Tail, v2Charge;
         private Sprite v2Ring, v2Scar, v2Weak, v2Gone;
@@ -172,6 +178,8 @@ namespace HealingKnight.Gameplay.Enemies
         private void Awake()
         {
             health = GetComponent<EnemyHealth>();
+            // Un disparo puede tocar la cabeza y dos anillos a la vez: solo cuenta el primero.
+            health.Accepts = FirstHitOfAttack;
             sfx = BossSfx.For(this, Bank);
             hurtbox = GetComponent<Hurtbox>();
             if (visual != null)
@@ -211,6 +219,7 @@ namespace HealingKnight.Gameplay.Enemies
                 hurtbox.SetBox((box.center - (Vector2)transform.position) * sizeScale, box.size * sizeScale);
             }
             SetExposed(false);
+            health.Invulnerable = true;   // enterrada: hasta que asome la cabeza o algún anillo (ver UpdateCuerpo)
             SetHeadPosition(transform.position.x, Below);
             if (moundRenderer != null) moundRenderer.enabled = false;
 
@@ -233,6 +242,8 @@ namespace HealingKnight.Gameplay.Enemies
                 return;
             }
             float dt = Time.deltaTime;
+            // Dónde está parado el jugador ANTES de que el cuerpo se mueva, para llevarlo con él.
+            riding = LomoDelJugador(out Vector2 lomoAntes);
             if (acidAnim > 0f)
             {
                 acidAnim -= dt;
@@ -276,6 +287,16 @@ namespace HealingKnight.Gameplay.Enemies
             if (!redesignedEncounter || attack != Attack.TailSweep || (state != State.Telegraph && state != State.Moving))
                 UpdateSegments();
             if (newHead != null) UpdateRedesignedArt();
+            UpdateCuerpo();
+
+            // Si vas parado en su lomo, te lleva con él (sin tirones si el cuerpo se reacomoda de golpe).
+            if (riding >= 0 && lomos[riding] != null && lomos[riding].gameObject.activeSelf)
+            {
+                PlayerController player = PlayerController.Current;
+                Vector2 delta = (Vector2)lomos[riding].transform.position - lomoAntes;
+                if (player != null && player.Motor != null && delta.sqrMagnitude < 0.36f)
+                    player.Motor.Body.position += delta;
+            }
         }
 
         private void BeginTelegraph()
@@ -685,6 +706,8 @@ namespace HealingKnight.Gameplay.Enemies
             for (int i = 0; i < harmful; i++)
             {
                 if (!segmentRenderers[i].enabled) continue;
+                // El anillo en el que vas parado no te lastima: si no, no habría forma de subirse.
+                if (i == riding || i == riding - 1 || i == riding + 1) continue;
                 Vector2 p = segments[i].position;
                 if (p.y < floorY - 0.3f) continue;
                 if (CheckHit(target, p, segSize[i] * 0.45f)) return;
@@ -702,9 +725,10 @@ namespace HealingKnight.Gameplay.Enemies
             return true;
         }
 
+        /// <summary>Solo la CABEZA. Que se le pueda pegar o no lo decide UpdateCuerpo (cualquier parte afuera vale).</summary>
         private void SetExposed(bool exposed)
         {
-            health.Invulnerable = !exposed;
+            headExposed = exposed;
             if (hurtbox != null && hurtbox.enabled != exposed) hurtbox.enabled = exposed;
         }
 
@@ -788,6 +812,8 @@ namespace HealingKnight.Gameplay.Enemies
 
             segments = new Transform[segmentCount];
             segmentRenderers = new SpriteRenderer[segmentCount];
+            segmentBodies = new LombrizSegmento[segmentCount];
+            lomos = new BoxCollider2D[segmentCount];
             segSize = new float[segmentCount];
             for (int i = 0; i < segmentCount; i++)
             {
@@ -807,7 +833,102 @@ namespace HealingKnight.Gameplay.Enemies
 
                 segments[i] = go.transform;
                 segmentRenderers[i] = sr;
+
+                // Todo el cuerpo se puede golpear: cada anillo manda el daño a la misma vida del jefe.
+                var cuerpo = go.AddComponent<LombrizSegmento>();
+                cuerpo.Init(health);
+                cuerpo.Resize(size);
+                segmentBodies[i] = cuerpo;
+
+                // Tablón de un solo sentido sobre el anillo: te puedes subir a su lomo (como en la Tenia).
+                var lomo = new GameObject("Lomo " + i) { layer = PhysicsLayers.Ground };
+                lomo.transform.SetParent(transform, false);
+                var tabla = lomo.AddComponent<BoxCollider2D>();
+                tabla.usedByEffector = true;
+                var efecto = lomo.AddComponent<PlatformEffector2D>();
+                efecto.useOneWay = true;
+                efecto.surfaceArc = 150f;
+                lomo.AddComponent<ShotPassThrough>();   // te paras encima, pero los disparos lo atraviesan
+                lomo.SetActive(false);
+                lomos[i] = tabla;
             }
+        }
+
+        /// <summary>Un disparo puede tocar la cabeza y varios anillos el mismo cuadro: solo cuenta el primero.</summary>
+        private bool FirstHitOfAttack(DamageInfo hit)
+        {
+            if (hit.sourceTeam != Team.Player) return true;
+            if (gateFrame != Time.frameCount) { gateFrame = Time.frameCount; gateHits.Clear(); }
+            var key = new Vector3(hit.sourcePosition.x, hit.sourcePosition.y, (int)hit.kind + (hit.fromBomb ? 100 : 0));
+            for (int i = 0; i < gateHits.Count; i++)
+                if ((gateHits[i] - key).sqrMagnitude < 0.000001f) return false;
+            gateHits.Add(key);
+            return true;
+        }
+
+        /// <summary>
+        /// Prende las zonas golpeables y los tablones de los anillos que están fuera de la tierra.
+        /// Te puedes subir cuando está asomada, cuando sale en arco y en la EMBESTIDA (ahí su lomo cruza la arena
+        /// a ras de piso: los anillos de atrás no lastiman, así que son el tren al que te subes). En el latigazo
+        /// de cola no, que va demasiado rápido.
+        /// </summary>
+        private void UpdateCuerpo()
+        {
+            if (segments == null || segmentBodies == null) { health.Invulnerable = !headExposed; return; }
+            bool quieta = state == State.Exposed;
+            bool cruzando = state == State.Moving && (attack == Attack.Arc || attack == Attack.Lunge);
+            bool embiste = state == State.Moving && attack == Attack.Lunge;
+            bool algoFuera = false;
+
+            for (int i = 0; i < segments.Length; i++)
+            {
+                Vector2 p = segments[i].position;
+                bool fuera = segmentRenderers[i].enabled && p.y > floorY - 0.25f && state != State.Dead;
+                algoFuera |= fuera;
+
+                LombrizSegmento cuerpo = segmentBodies[i];
+                if (cuerpo != null && cuerpo.Box != null && cuerpo.Box.enabled != fuera) cuerpo.Box.enabled = fuera;
+
+                BoxCollider2D lomo = lomos[i];
+                if (lomo == null) continue;
+                Vector2 adelante = i == 0 ? Head : (Vector2)segments[i - 1].position;
+                Vector2 d = adelante - p;
+                // Solo donde el lomo va más o menos plano: en una subida vertical no hay dónde pararse.
+                bool plano = d.sqrMagnitude > 1e-5f && Mathf.Abs(d.normalized.y) < 0.6f;
+                // En la embestida solo los anillos que NO lastiman (los de adelante te arrollan).
+                bool seguro = !embiste || i >= lungeHarmfulSegments;
+                bool prendido = fuera && plano && seguro && (quieta || cruzando);
+                if (lomo.gameObject.activeSelf != prendido) lomo.gameObject.SetActive(prendido);
+                if (!prendido) continue;
+                lomo.size = new Vector2(segSize[i] * 0.8f, 0.25f);
+                lomo.transform.SetPositionAndRotation(p + Vector2.up * (segSize[i] * 0.45f), Quaternion.identity);
+            }
+
+            // Se le puede pegar mientras cualquier parte esté afuera (antes solo contaba la cabeza).
+            health.Invulnerable = !(headExposed || algoFuera);
+        }
+
+        /// <summary>¿En qué anillo va parado el jugador? (y dónde estaba ese lomo antes de moverse este cuadro).</summary>
+        private int LomoDelJugador(out Vector2 donde)
+        {
+            donde = default;
+            if (lomos == null) return -1;
+            PlayerController player = PlayerController.Current;
+            if (player == null || player.Motor == null || player.Motor.Velocity.y > 0.5f) return -1;
+            Vector2 pies = player.Position;
+            for (int i = 0; i < lomos.Length; i++)
+            {
+                BoxCollider2D lomo = lomos[i];
+                if (lomo == null || !lomo.gameObject.activeSelf) continue;
+                Vector2 arriba = lomo.transform.position;
+                float dy = pies.y - arriba.y;
+                if (Mathf.Abs(pies.x - arriba.x) <= lomo.size.x * 0.5f + 0.1f && dy > -0.3f && dy < 0.35f)
+                {
+                    donde = arriba;
+                    return i;
+                }
+            }
+            return -1;
         }
 
         private void RecordTrail()
@@ -890,11 +1011,12 @@ namespace HealingKnight.Gameplay.Enemies
 
             foreach (SpriteRenderer sr in headRenderers)
                 if (sr != null) sr.enabled = false;
-            float width = headSize * 2.1f;
+            // El dibujo ya viene recortado a la pura cabeza (antes traía un cuello que se encimaba con los anillos
+            // y la hacía ver desproporcionada). x1.25 la deja un poco más gruesa que el cuerpo, como la referencia.
+            float width = headSize * 1.25f;
             newHead = CodeSprites.AddArt(visual, v2Idle[0], width, 0, Vector2.zero, "Cabeza (arte nuevo)");
-            // El cuello del dibujo (abajo a la izquierda) queda donde empieza el cuerpo.
             newHead.transform.localRotation = Quaternion.Euler(0f, 0f, headTilt);
-            newHead.transform.localPosition = Quaternion.Euler(0f, 0f, headTilt) * new Vector3(width * 0.22f, width * 0.16f, 0f);
+            newHead.transform.localPosition = Vector3.zero;
             health.SetFlashRenderers(newHead);
             health.DeathAnimTime = 2.4f;
             if (hurtbox != null) hurtbox.SetBox(Vector2.zero, new Vector2(headSize * 1.2f, headSize * 1.05f) * sizeScale);
@@ -911,7 +1033,8 @@ namespace HealingKnight.Gameplay.Enemies
                 Sprite sprite = i == segments.Length - 1 ? v2Tail[0] : v2Ring;
                 segmentRenderers[i].sprite = sprite;
                 segmentRenderers[i].color = Color.white;
-                float k = segSize[i] * (i == segments.Length - 1 ? 1.5f : 1.1f) / sprite.bounds.size.y;
+                // La cola es un rizo largo: a x1.5 su parte gruesa quedaba más delgada que el anillo de junto.
+                float k = segSize[i] * (i == segments.Length - 1 ? 2.45f : 1.1f) / sprite.bounds.size.y;
                 segments[i].localScale = new Vector3(k, k, 1f);
             }
             v2 = true;
