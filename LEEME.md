@@ -388,8 +388,16 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
   - **Siempre hay salida** (`SurfRouteRules`, con pruebas): cada patrón se revisa al armar la carrera desde las cuatro
     fibras, a tres velocidades y en cualquier momento del ritmo; y el Poliovirus hace la misma cuenta antes de matar una
     fibra, lanzar la onda, disparar o pasar en picada. Si te dejaría sin por dónde pasar, no lo hace.
-  - **Neurotransmisores** dorados: puntos (25 c/u, combo hasta x5, +500 si juntas todos) y cada 5 te curan un poco.
+  - **Neurotransmisores** dorados: puntos (25 c/u, combo hasta x5, +500 si juntas todos) y cada 4 te curan 8.
   - **Vaina de mielina** (cápsula lila): te protege del siguiente golpe (la mielina aísla el axón).
+  - **Frasco verde con cruz roja** (`Heal`): +28 de vida. Hay uno al empezar cada tramo y varios en las zonas de descanso.
+  - **Anestésico** (ampolleta azul hielo con un rayo tachado): **apaga TODAS las descargas eléctricas 10 s** (bloquea los
+    canales de sodio, como la lidocaína). Mientras dura, los emisores se ven azul grisáceo y parpadean en amarillo
+    cuando faltan menos de 2.5 s.
+  - **Anticápside** (cápsula naranja con el anillo roto): **le tumba el escudo al Poliovirus** y además lo deja un 5 %
+    más lento el resto de la carrera. Se puede juntar.
+  - **Un golpe a la vez:** al pegarte una trampa quedas invulnerable 1 s (y parpadeas). Antes, si te caían dos encima,
+    contaban las dos; era lo que hacía sentir imposible esquivar un ataque sin comerte otro. Cada golpe quita 7 (antes 10).
   - Caer en la tabla después de un salto da 10 puntos (ya no acelera: costaba controlarlo).
   - Al final, la **sinapsis** te avienta a tierra firme.
   - *Cómo cambiar la distribución:* edita los patrones de `SurfTrack` y sube `SurfTrack.Layout`: las escenas que ya
@@ -399,6 +407,17 @@ si pones un PNG con el nombre indicado en `Art/Respiratorio/` o `Art/Nervioso/`,
     acelerones. Se puede ir de 0.6 a 1.3 veces el crucero. La sala de la Médula del jefe final tiene uno corto (30 u).
   - Se armaron y probaron con un bot (simula las mismas reglas y empieza a distintas horas para las descargas): pasa
     los cuatro sin golpes. Entre dos cambios obligados de fibra siempre hay al menos ~0.8 s de sobra.
+  - **Ajuste de dificultad (`SurfTrack.Layout` 3).** Estaba demasiado difícil, así que: hay más espacio entre obstáculos
+    (de 7.5-10 u según el tramo, antes 5-7), el crucero de cada tramo bajó (5.2 / 5.8 / 6.1 / 6.4 / 6.6 u/s, antes 5.5 a
+    7.2), las descargas prenden menos rato (0.7 s de 2.4-3, antes 0.85) y avisan 1 s (antes 0.8), hay zonas de descanso
+    cada 70 u (antes 100) con un regalo cada una (vida, anestésico, vida, anticápside), los patrones dejan siempre una
+    fibra libre, y en la **decusación** (tramo 5) ya no salen escaleras de descargas ni compuertas, porque ahí no te
+    puedes cambiar de fibra. El Poliovirus ataca más espaciado y avisa más (matar fibra 1.7 s, onda y picada 1.1 s), no
+    mata una fibra ni lanza la onda si adelante hay un bloqueo o una fibra muerta, y respeta la decusación al calcular
+    si te deja salida. Medido con el robot en la Médula completa: **28 golpes en los 9 surfs** (antes 62) y como mucho
+    1.7 % del tiempo sin ruta (antes 6.1 %).
+  - **Entre tramos:** al caer de cada sinapsis hay dos sueros (+40 cada uno) y el punto de regreso, y otros dos antes de
+    la arena del jefe. *Esto sí necesita volver a generar la escena* (ver abajo).
 - **El rayo se ve como rayo:** `LightningBolt` dibuja zigzags que cambian varias veces por segundo (con ramitas y
   resplandor), más chispas (`ParticleFX.Kind.Electric`). Lo usan el impulso y las tormentas. Si existen
   `Art/Nervioso/Impulso01..NN.png`, el impulso los anima.

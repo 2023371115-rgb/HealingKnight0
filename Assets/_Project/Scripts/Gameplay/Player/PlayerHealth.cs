@@ -80,7 +80,12 @@ namespace HealingKnight.Gameplay.Player
         }
 
         /// <summary>Invencible un momento sin parpadear (dash de la nave: pasas entre las balas).</summary>
-        public void GrantInvulnerability(float seconds) => invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
+        public void GrantInvulnerability(float seconds)
+        {
+            if (seconds <= 0f || Time.time + seconds <= invulnerableUntil) return;
+            invulnerableUntil = Time.time + seconds;
+            StartBlink(seconds);   // que se vea: si no, parece que el golpe no contó
+        }
 
         public HitResult ApplyDamage(DamageInfo info)
         {

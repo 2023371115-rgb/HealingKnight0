@@ -74,6 +74,7 @@ namespace HealingKnight.Gameplay.Enemies
         private int bossLane = 1, swoopPhase, waveLow, waveHigh, waveRetries;
         private float laneY, shotTimer, shotWindup, laneTimer, fiberTimer, waveTimer, waveWindup, swoopTimer, swoopWarn, contactCooldown;
         private float raceFloor = 1f, nextShieldSound;
+        private float capsidBonus;   // vida de más que le puedes bajar en la carrera por los ANTICÁPSIDE recogidos
         private bool shielded;
         private readonly List<SurfHazard> threats = new List<SurfHazard>();
         private readonly List<SurfHazard> flying = new List<SurfHazard>();   // sus disparos que siguen en camino
@@ -99,7 +100,13 @@ namespace HealingKnight.Gameplay.Enemies
         private static readonly Color Pink = new Color(1f, 0.55f, 0.75f);
         private static readonly Color ParalysisColor = new Color(0.75f, 0.4f, 1f);
         private const float GrownScale = 1.3f;   // tamaño en la fase 3
-        private const float FiberWarning = 1.2f, WaveWarning = 0.9f, SwoopWarning = 1f;
+        private const float FiberWarning = 1.7f, WaveWarning = 1.1f, SwoopWarning = 1.1f;   // avisos más largos: daba poco tiempo
+
+        /// <summary>El poliovirus del nivel (null si no hay). Lo usa el ANTICÁPSIDE que recoges surfeando.</summary>
+        public static PolioBoss Current { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { Current = null; }
 
         /// <summary>Dónde empieza la pelea final (para la Sala de jefes).</summary>
         public float ArenaStartX => arenaStartX;
@@ -117,6 +124,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void Awake()
         {
+            Current = this;
             health = GetComponent<EnemyHealth>();
             sfx = BossSfx.For(this, Bank);
             hurtbox = GetComponent<Hurtbox>();
@@ -132,6 +140,7 @@ namespace HealingKnight.Gameplay.Enemies
 
         private void OnDestroy()
         {
+            if (Current == this) Current = null;
             MotorParalysis.Applied -= OnParalysis;
             AxonSurf.RunFinished -= OnRunFinished;
             if (player != null) player.Respawned -= OnPlayerRespawned;
@@ -225,6 +234,22 @@ namespace HealingKnight.Gameplay.Enemies
             return shielded ? 0f : k * raceDamageTaken;
         }
 
+        /// <summary>
+        /// ANTICÁPSIDE (como el pleconaril de verdad, que se mete en la cápside de los picornavirus): se le cae el
+        /// escudo y le puedes bajar otro tanto de vida en la carrera. No se acaba con el tiempo: se acaba cuando le
+        /// quitas esa vida de más, así que siempre sirve de algo.
+        /// </summary>
+        public void BreakCapsid(float bonus)
+        {
+            capsidBonus += Mathf.Max(0f, bonus);
+            shielded = false;
+            if (shieldRing != null) shieldRing.enabled = false;
+            nextShieldSound = Time.time + 3f;
+            sfx.Play("Protege", transform.position, 0.7f, 0.65f);   // el mismo sonido, grave: se le rompe
+            ParticleFX.Play(ParticleFX.Kind.Burst, transform.position, Gold, 26);
+            ScreenFeedback.Blast(0.25f);
+        }
+
         // ---------------------------------------------------------------- ciclo
 
         private void Update()
@@ -293,7 +318,7 @@ namespace HealingKnight.Gameplay.Enemies
             }
 
             int tramo = Mathf.Max(1, lastSurf.Tramo);
-            raceFloor = Mathf.Min(raceFloor, RaceFloor(tramo));   // nunca vuelve a subir (le regresaría vida)
+            raceFloor = Mathf.Min(raceFloor, Mathf.Max(0f, RaceFloor(tramo) - capsidBonus));   // nunca vuelve a subir (le regresaría vida)
             health.HealthFloor01 = raceFloor;
             health.Invulnerable = !riding;
             bool wasShielded = shielded;
@@ -363,7 +388,7 @@ namespace HealingKnight.Gameplay.Enemies
             }
             else if ((shotTimer -= dt) <= 0f && swoopPhase == 0)
             {
-                shotTimer = Mathf.Lerp(2.3f, 1.4f, k) + Random.Range(-0.2f, 0.3f);
+                shotTimer = Mathf.Lerp(3.2f, 1.9f, k) + Random.Range(-0.2f, 0.4f);   // antes 2.3 a 1.4: encimado con las trampas no se podía
                 shotWindup = 0.45f;
                 sfx.Charge("CargaDisparo", shotWindup, 0.75f);
             }
@@ -372,7 +397,7 @@ namespace HealingKnight.Gameplay.Enemies
             {
                 // Mata una fibra adelante.
                 if ((fiberTimer -= dt) <= 0f)
-                    fiberTimer = KillFiber(surf, bx) ? Mathf.Lerp(4.8f, 3.4f, k) + Random.Range(-0.4f, 0.4f) : 0.5f;
+                    fiberTimer = KillFiber(surf, bx) ? Mathf.Lerp(6.2f, 4.4f, k) + Random.Range(-0.4f, 0.6f) : 0.5f;
                 // Onda paralizante en dos fibras (o tres), con aviso.
                 if (waveWindup > 0f)
                 {
@@ -387,7 +412,7 @@ namespace HealingKnight.Gameplay.Enemies
                     }
                 }
                 else if ((waveTimer -= dt) <= 0f && swoopPhase == 0)
-                    waveTimer = AimWave(surf, x, speed, tramo) ? Mathf.Lerp(6.5f, 4.5f, k) + Random.Range(-0.5f, 0.5f) : 0.5f;
+                    waveTimer = AimWave(surf, x, speed, tramo) ? Mathf.Lerp(8.5f, 6f, k) + Random.Range(-0.5f, 0.8f) : 0.5f;
             }
 
             if (tramo >= 3)
@@ -409,7 +434,7 @@ namespace HealingKnight.Gameplay.Enemies
                     };
                     if (Fair(surf, pass))
                     {
-                        swoopTimer = Mathf.Lerp(10f, 7f, k) + Random.Range(-1f, 1f);
+                        swoopTimer = Mathf.Lerp(13f, 9f, k) + Random.Range(-1f, 1.5f);
                         swoopWarn = SwoopWarning;
                         sfx.Charge("CargaPicada", swoopWarn);
                         bossLane = lane;
@@ -430,11 +455,11 @@ namespace HealingKnight.Gameplay.Enemies
         // ---------------------------------------------------------------- justicia: siempre queda una salida
 
         /// <summary>¿Queda por dónde pasar con lo que ya viene (nivel, ondas y disparos en camino) y además 'extra'?</summary>
-        private bool Fair(AxonSurf surf, SurfHazard extra, float seconds = 3f)
+        private bool Fair(AxonSurf surf, SurfHazard extra, float seconds = 3.6f, bool anyLane = false)
         {
             Threats();
             threats.Add(extra);
-            return surf.RouteOpen(threats, !MotorParalysis.Blocks(MotorParalysis.Ability.Lanes), !MotorParalysis.Blocks(MotorParalysis.Ability.Jump), seconds);
+            return surf.RouteOpen(threats, !MotorParalysis.Blocks(MotorParalysis.Ability.Lanes), !MotorParalysis.Blocks(MotorParalysis.Ability.Jump), seconds, anyLane);
         }
 
         private void Threats()
@@ -452,12 +477,17 @@ namespace HealingKnight.Gameplay.Enemies
         private bool KillFiber(AxonSurf surf, float bx)
         {
             int lane = Random.value < 0.65f ? surf.PlayerLane : Random.Range(0, surf.Lanes);
-            float at = bx + Random.Range(16f, 21f);
-            float len = Random.Range(6f, 8.5f);
+            float at = bx + Random.Range(18f, 24f);
+            float len = Random.Range(5f, 7f);   // antes 6 a 8.5: una fibra muerta larga tapaba demasiado tiempo
+            // Si el nivel ya tiene un bloqueo o una fibra muerta por ahí, no pone otra: juntar dos de estas (que no se
+            // saltan y duran) era lo que dejaba sin salida.
+            foreach (SurfHazard busy in surf.HazardsBetween(bx + 3f, at + len + 8f))
+                if (busy.period <= 0f && !busy.needsJump) return false;
             for (int i = 0; i < surf.Lanes; i++, lane = (lane + 1) % surf.Lanes)
             {
                 var dead = new SurfHazard { laneLow = lane, laneHigh = lane, from = at, to = at + len, activeAt = Time.time + FiberWarning };
-                if (!Fair(surf, dead, 5f)) continue;
+                // Dura mucho: tiene que quedar salida vengas en la fibra que vengas (antes solo se miraba la tuya).
+                if (!Fair(surf, dead, 5f, true)) continue;
                 surf.KillFiberAhead(at, lane, len, FiberWarning);
                 beam.SetEnds(transform.position, new Vector2(at + len * 0.5f, surf.LaneY(lane, at) - 0.5f));
                 beam.Show(true);
@@ -483,6 +513,10 @@ namespace HealingKnight.Gameplay.Enemies
         /// <summary>Escoge en qué fibras va la onda (dos vecinas; a veces tres desde el tramo 4) y empieza el aviso.</summary>
         private bool AimWave(AxonSurf surf, float x, float speed, int tramo)
         {
+            // La onda te persigue varios segundos: si además hay un bloqueo o una fibra muerta adelante, no la lanza
+            // (es la mezcla que dejaba sin salida). La guarda para cuando el camino esté limpio.
+            foreach (SurfHazard busy in surf.HazardsBetween(x, x + 30f))
+                if (busy.period <= 0f && !busy.needsJump) return false;
             int cover = surf.Lanes <= 2 ? 1 : tramo >= 4 && surf.Lanes > 3 && Random.value < 0.4f ? 3 : 2;
             for (; cover >= 1; cover--)
             {
@@ -491,7 +525,7 @@ namespace HealingKnight.Gameplay.Enemies
                 {
                     waveLow = low;
                     waveHigh = low + cover - 1;
-                    if (!Fair(surf, WaveHazard(x, speed, tramo, WaveWarning))) continue;
+                    if (!Fair(surf, WaveHazard(x, speed, tramo, WaveWarning), 5f)) continue;   // dura mucho: se mira más adelante
                     waveWindup = WaveWarning;
                     sfx.Charge("CargaOnda", waveWindup, 0.9f);
                     waveRetries = 0;

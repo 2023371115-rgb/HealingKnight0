@@ -3616,7 +3616,7 @@ namespace HealingKnight.EditorTools
             //  1. Raíz del nervio (tutorial)   2. Asta anterior: fibras muertas y parálisis   3. Mielina: nodos de Ranvier
             //  4. Sinapsis: cinco neuronas cortas seguidas   5. Decusación: las fibras se cruzan de lado.
             // Cada surf tiene puntos de regreso a media carrera; entre tramos hay una estación con punto de regreso.
-            const float t1 = 40f, len1 = 480f, len2 = 560f, len3 = 560f, len5 = 560f, mini = 96f, synapseGap = 1f, station = 10f;
+            const float t1 = 40f, len1 = 480f, len2 = 560f, len3 = 560f, len5 = 560f, mini = 96f, synapseGap = 1f, station = 18f;
             float st1 = t1 + len1;
             float t2 = st1 + station;
             float st2 = t2 + len2;
@@ -3661,20 +3661,20 @@ namespace HealingKnight.EditorTools
             SurfTrack.Build(surf1, 1);
 
             // ---------- Tramo 2: asta anterior ----------
-            Checkpoint(st1 + 5f);
+            MedulaStation(st1);
             Tip(st1 + 6f, "ASTA ANTERIOR", "Aquí viven las NEURONAS MOTORAS (las que mueven los músculos). El polio las mata: sus fibras se APAGAN y su onda morada te PARALIZA el salto, el disparo o el cambio de fibra. La VACUNA te protege.", FloorY, Signpost.Kind.Warning);
             AxonSurf surf2 = Surf(t2, t2 + len2, 6f, "¡Fibras muertas! Cuando una parpadee, cámbiate. La onda morada cubre dos fibras: vete a una libre.");
             SurfTrack.Build(surf2, 2);
 
             // ---------- Tramo 3: mielina y nodos de Ranvier ----------
-            Checkpoint(st2 + 5f);
+            MedulaStation(st2);
             MedulaTetanus(st2 + 7f, t3 - 5f);
             Tip(t3 - 4f, "MIELINA", "Conducción SALTATORIA: el impulso brinca de NODO DE RANVIER en nodo. Pasa por los aros de luz seguidos y vas rapidísimo. Donde falta mielina (lesiones) hay que saltar.");
             AxonSurf surf3 = Surf(t3, t3 + len3, 6.4f, "¡Aros de luz = nodos de Ranvier! Tómalos seguidos para acelerar. Cuidado: el virus ahora pasa en picada por tu fibra.");
             SurfTrack.Build(surf3, 3);
 
             // ---------- Tramo 4: sinapsis (cinco neuronas cortas, sin piso entre ellas) ----------
-            Checkpoint(st3 + 5f);
+            MedulaStation(st3);
             MedulaZoster(st3 + 7f, t4 - 5f);
             Tip(t4 - 4f, "SINAPSIS", "Entre neurona y neurona el impulso pasa con NEUROTRANSMISORES. Cinco neuronas cortas seguidas: cada sinapsis te lanza a la siguiente. ¡No pierdas el ritmo!");
             for (int i = 0; i < 5; i++)
@@ -3685,7 +3685,7 @@ namespace HealingKnight.EditorTools
             }
 
             // ---------- Tramo 5: decusación (las fibras se cruzan) ----------
-            Checkpoint(st4 + 5f);
+            MedulaStation(st4);
             Tip(st4 + 6f, "DECUSACIÓN", "En el bulbo las fibras se CRUZAN de lado: por eso el lado izquierdo del cerebro mueve el lado derecho del cuerpo. Al pasar el cruce apareces del otro lado.", FloorY, Signpost.Kind.Warning);
             AxonSurf surf5 = Surf(t5, t5 + len5, 7.2f, "¡Decusación! En los cruces las fibras se juntan: no te puedes cambiar ahí. Sales del lado contrario.");
             surf5.AddCrossing(t5 + 170f, t5 + 186f);
@@ -3694,10 +3694,24 @@ namespace HealingKnight.EditorTools
 
             // ---------- Tronco encefálico: la pelea final ----------
             Checkpoint(arenaFrom - 3f);
+            OralSerum(arenaFrom - 6f, FloorY + 1.1f, 40f);
+            OralSerum(arenaFrom - 4.5f, FloorY + 1.1f, 40f);
             Tip(arenaFrom - 2f, "TRONCO ENCEFÁLICO", "Aquí están los centros que controlan la RESPIRACIÓN: si el polio llega aquí, el cuerpo deja de respirar solo. ¡Acábalo!", FloorY, Signpost.Kind.Warning);
             Platform(arenaFrom + 7f, 2.7f, 3f);
             Platform(arenaTo - 7f, 2.7f, 3f);
             Platform((arenaFrom + arenaTo) * 0.5f, 4.6f, 3f);
+        }
+
+        /// <summary>
+        /// Estación entre dos tramos de la carrera: punto de guardado y DOS sueros. Es el respiro a pie entre carrera y
+        /// carrera, así que aquí es donde más vida se recupera (el jefe no ataca fuera de la tabla).
+        /// </summary>
+        private void MedulaStation(float x)
+        {
+            // Justo donde caes de la sinapsis del tramo anterior (antes de la estación del tétanos o el zóster).
+            OralSerum(x + 2.5f, FloorY + 1.1f, 40f);
+            OralSerum(x + 4.2f, FloorY + 1.1f, 40f);
+            Checkpoint(x + 6f);
         }
 
         /// <summary>El jefe de la Médula (vive todo el nivel; ver PolioBoss).</summary>

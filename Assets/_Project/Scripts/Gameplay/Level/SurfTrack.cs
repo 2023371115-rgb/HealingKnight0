@@ -11,21 +11,24 @@ namespace HealingKnight.Gameplay.Level
     ///    momento del ritmo de las descargas tiene que haber por dónde pasar. Si no, se vuelve a sortear.
     ///  - Una descarga NUNCA tapa las cuatro fibras a la vez: las COMPUERTAS alternan dos y dos, con una pausa entre
     ///    una y otra. Las lesiones van en todas, pero se saltan.
-    ///  - Cada 75-95 u hay un descanso sin obstáculos (ahí van los puntos de regreso).
+    ///  - Cada 70-85 u hay un DESCANSO sin obstáculos (ahí van los puntos de regreso) y en cada uno te espera un
+    ///    regalo, por turnos: SUERO (vida), ANESTÉSICO (apaga las descargas) y ANTICÁPSIDE (le tumba el escudo al jefe).
     /// Con la misma semilla sale siempre igual.
     /// </summary>
     public static class SurfTrack
     {
         /// <summary>Número de distribución: súbelo si cambias los patrones y las escenas viejas se rearman solas.</summary>
-        public const int Layout = 2;
+        public const int Layout = 3;
         public const int Lanes = 4;
         public const float LaneGap = 2.1f, Rise = 1.5f;
         /// <summary>Encuadre de la carrera: medio alto de la pantalla y a qué altura sobre la fibra de abajo va su centro.</summary>
         public const float ViewSize = 6f, ViewCenter = 3.36f;
 
         /// <summary>Compuerta: dos fibras prendidas 0.95 s, pausa de 0.55 s sin nada, y luego las otras dos.</summary>
-        public const float GatePeriod = 3f, GateOn = 0.95f;
-        private const float DischargeOn = 0.85f;
+        public const float GatePeriod = 3f, GateOn = 0.85f;
+        private const float DischargeOn = 0.7f;   // antes 0.85: prendidas menos rato
+        /// <summary>Crucero de cada tramo (antes 5.5 a 7.2: con cuatro fibras y el jefe encima no daba tiempo).</summary>
+        private static readonly float[] Cruises = { 5.2f, 5.8f, 6.1f, 6.4f, 6.6f };
         private static readonly float[] Speeds = { 1f, 0.7f, 1.25f };   // crucero, frenando y acelerando
 
         private enum Pattern { Line, Blocks, Lesions, Discharge, Germs, Corridor, Ladder, Gate, DeadFiber, Nodes, LesionField, Stairs }
@@ -33,7 +36,7 @@ namespace HealingKnight.Gameplay.Level
         /// <summary>Pone las cuatro líneas a su altura y llena el tramo.</summary>
         public static void Build(AxonSurf surf, int tramo)
         {
-            surf.UseRaceLayout(Lanes, LaneGap, Rise, Layout);
+            surf.UseRaceLayout(Lanes, LaneGap, Rise, Layout, Cruises[Mathf.Clamp(tramo - 1, 0, Cruises.Length - 1)]);
             surf.SetTramo(tramo);
             surf.ClearTrack();
             Fill(surf, tramo, tramo * 1000 + Mathf.RoundToInt(surf.StartX));
@@ -49,15 +52,17 @@ namespace HealingKnight.Gameplay.Level
                     return new[] { Pattern.Line, Pattern.Blocks, Pattern.Lesions, Pattern.Discharge, Pattern.Germs, Pattern.Corridor, Pattern.Ladder };
                 case 2:
                     return new[] { Pattern.Line, Pattern.Blocks, Pattern.Lesions, Pattern.Discharge, Pattern.Germs, Pattern.Corridor,
-                        Pattern.Gate, Pattern.DeadFiber, Pattern.DeadFiber, Pattern.Stairs };
+                        Pattern.Gate, Pattern.DeadFiber, Pattern.Stairs, Pattern.Line };   // antes la fibra muerta salía el doble
                 case 3:
                     return new[] { Pattern.Nodes, Pattern.Nodes, Pattern.LesionField, Pattern.Lesions, Pattern.Discharge, Pattern.Germs,
                         Pattern.Blocks, Pattern.Corridor, Pattern.Gate };
                 case 4:
                     return new[] { Pattern.Discharge, Pattern.Gate, Pattern.Corridor, Pattern.Blocks, Pattern.Germs, Pattern.Lesions, Pattern.Stairs };
                 default:
-                    return new[] { Pattern.Blocks, Pattern.Lesions, Pattern.Discharge, Pattern.Germs, Pattern.Corridor, Pattern.Gate,
-                        Pattern.DeadFiber, Pattern.Nodes, Pattern.LesionField, Pattern.Stairs };
+                    // Decusación: el reto son los cruces (ahí no te puedes cambiar de fibra), así que lo demás es más
+                    // sencillo: sin escaleras de descargas ni compuertas encima.
+                    return new[] { Pattern.Blocks, Pattern.Lesions, Pattern.Discharge, Pattern.Germs, Pattern.Corridor,
+                        Pattern.DeadFiber, Pattern.Nodes, Pattern.LesionField, Pattern.Line };
             }
         }
 
@@ -72,7 +77,7 @@ namespace HealingKnight.Gameplay.Level
                 case Pattern.DeadFiber: return 9f;
                 case Pattern.Nodes: return 19f;       // los nodos aceleran: deja más espacio para ver lo que sigue
                 case Pattern.LesionField: return 9f;
-                case Pattern.Stairs: return 10f;
+                case Pattern.Stairs: return 12f;
                 default: return 4f;
             }
         }
@@ -82,9 +87,13 @@ namespace HealingKnight.Gameplay.Level
             var rnd = new System.Random(seed);
             float from = s.StartX, len = s.EndX - s.StartX;
             float x = from + 10f, end = s.EndX - 7f, clearFrom = from + 1.6f;
-            float gapMin = tramo == 1 ? 7f : tramo == 2 ? 6f : tramo == 3 ? 5.5f : 5f;
-            float gapMax = gapMin + 3f;
-            float nextMyelin = from + 55f, nextVaccine = from + 110f, nextRest = from + 85f;
+            // Más aire que antes (era 7/6/5.5/5): con cuatro fibras y el jefe encima, pegados no se podía.
+            float gapMin = tramo == 1 ? 9.5f : tramo == 2 ? 8.5f : tramo == 3 ? 8f : tramo == 4 ? 7.5f : 10f;
+            float gapMax = gapMin + 3.5f;
+            float nextMyelin = from + 45f, nextVaccine = from + 100f;
+            float nextRest = from + Mathf.Min(70f, len * 0.45f);   // en las neuronas cortas del tramo 4 también cabe uno
+            int rests = 0;
+            s.AddHeal(from + 5f, 0);   // al subirte a la tabla, un suero: así entras a cada tramo con vida
             Pattern last = Pattern.Line;
             while (x < end)
             {
@@ -93,10 +102,15 @@ namespace HealingKnight.Gameplay.Level
                 {
                     // Respiro: solo premios. Si te mueres, regresas al principio de este espacio.
                     s.AddResume(x);
+                    int gift = rests % 4, giftLane = rnd.Next(Lanes);
                     s.AddLine(x + 4f, x + 8f, 4, rnd.Next(Lanes));
+                    if (gift == 0 || gift == 2) s.AddHeal(x + 6f, giftLane);
+                    else if (gift == 1) s.AddAnesthetic(x + 6f, giftLane);
+                    else s.AddCapsid(x + 6f, giftLane);
+                    rests++;
                     clearFrom = x;
                     x += 12f;
-                    nextRest = x + 75f + (float)rnd.NextDouble() * 20f;
+                    nextRest = x + 70f + (float)rnd.NextDouble() * 15f;
                     continue;
                 }
 
@@ -120,7 +134,7 @@ namespace HealingKnight.Gameplay.Level
                 clearFrom = x + width;
                 x += width + gapMin + (float)rnd.NextDouble() * (gapMax - gapMin);
 
-                if (x >= nextMyelin) { s.AddMyelin(x - 2.5f, rnd.Next(Lanes)); nextMyelin += 55f + rnd.Next(20); }
+                if (x >= nextMyelin) { s.AddMyelin(x - 2.5f, rnd.Next(Lanes)); nextMyelin += 45f + rnd.Next(20); }
                 if (tramo >= 2 && x >= nextVaccine) { s.AddVaccine(x - 1.5f, rnd.Next(Lanes)); nextVaccine += 120f + rnd.Next(40); }
             }
         }
@@ -171,18 +185,19 @@ namespace HealingKnight.Gameplay.Level
                     break;
                 case Pattern.Blocks:
                     s.AddBlock(x + 2f, a);
-                    if (tramo > 1 || rnd.Next(2) == 0) s.AddBlock(x + 2f, b);
+                    if (rnd.Next(2) == 0) s.AddBlock(x + 2f, b);   // antes en el tramo 2+ siempre eran dos
                     s.AddLine(x, x + 4f, 3, c);
                     break;
                 case Pattern.Lesions:
-                    // En las cuatro: aquí no hay fibra libre, se salta.
-                    for (int i = 0; i < Lanes; i++) s.AddLesion(x + (i % 2 == 0 ? 1.5f : 2f), i % 2 == 0 ? 1f : 1.1f, i);
+                    // En tres fibras: se saltan, y además queda una libre por si no alcanzas a brincar.
+                    for (int i = 0; i < Lanes; i++)
+                        if (i != d) s.AddLesion(x + (i % 2 == 0 ? 1.5f : 2f), i % 2 == 0 ? 1f : 1.1f, i);
                     s.AddArc(x, x + 3.5f, 4, 1.7f, a);
                     break;
                 case Pattern.Discharge:
                 {
-                    // Dos fibras vecinas (tres a partir del tramo 4): siempre queda una o dos sin descarga.
-                    int cover = tramo >= 4 && rnd.Next(3) == 0 ? 3 : 2;
+                    // Dos fibras vecinas: siempre quedan dos sin descarga (antes en el tramo 4 podían ser tres).
+                    const int cover = 2;
                     int low = rnd.Next(Lanes - cover + 1);
                     s.AddDischarge(x + 2f, 2.4f + (float)rnd.NextDouble() * 0.6f, DischargeOn, (float)rnd.NextDouble() * 3f, low, low + cover - 1);
                     s.AddLine(x, x + 4f, 3, low == 0 ? Lanes - 1 : 0);
@@ -194,9 +209,10 @@ namespace HealingKnight.Gameplay.Level
                     s.AddLine(x + 3.5f, x + 6f, 3, a);
                     break;
                 case Pattern.Corridor:
+                    // Hasta el tramo 3 deja DOS fibras libres; solo al final se cierra a una.
                     s.AddBlock(x + 2f, a);
                     s.AddBlock(x + 2f, b);
-                    s.AddBlock(x + 2f, c);
+                    if (tramo >= 4) s.AddBlock(x + 2f, c);
                     s.AddLine(x - 1f, x + 4f, 4, d);   // los premios señalan la fibra libre
                     break;
                 case Pattern.Ladder:
@@ -215,20 +231,20 @@ namespace HealingKnight.Gameplay.Level
                     break;
                 }
                 case Pattern.DeadFiber:
-                    s.AddDeadFiber(x, a, 8f);
-                    if (tramo >= 4) s.AddDeadFiber(x + 1f, b, 7f);
+                    s.AddDeadFiber(x, a, 6.5f);   // antes 8: tapaba una fibra demasiado rato
+                    if (tramo >= 4 && rnd.Next(5) == 0) s.AddDeadFiber(x + 1f, b, 7f);
                     s.AddLine(x, x + 7f, 5, c);
                     break;
                 case Pattern.Nodes:
+                    // Vas al doble de velocidad: una sola lesión, y nunca en la fibra de los aros.
                     for (int k = 0; k < 4; k++) s.AddNode(x + k * 4.5f, a);
-                    s.AddLesion(x + 3f, 1f, b);
-                    s.AddLesion(x + 11f, 1f, c);
+                    s.AddLesion(x + 7f, 1f, b);
                     break;
                 case Pattern.LesionField:
+                    // Tres saltos seguidos (antes cuatro) y más separados.
                     s.AddLesion(x + 0.5f, 1f, a);
-                    s.AddLesion(x + 3f, 1.1f, b);
-                    s.AddLesion(x + 5.5f, 1f, c);
-                    s.AddLesion(x + 8f, 1.1f, d);
+                    s.AddLesion(x + 4f, 1.1f, b);
+                    s.AddLesion(x + 7.5f, 1f, c);
                     s.AddArc(x - 1f, x + 2f, 4, 1.7f, a);
                     break;
                 case Pattern.Stairs:
@@ -237,7 +253,7 @@ namespace HealingKnight.Gameplay.Level
                     int first = rnd.Next(2), step = 1;
                     if (rnd.Next(2) == 0) { first = Lanes - 1 - first; step = -1; }
                     float phase = (float)rnd.NextDouble() * 2.4f;
-                    for (int i = 0; i < 3; i++) s.AddDischarge(x + 1f + i * 4f, 2.4f, 1f, phase - i * 0.6f, first + step * i);
+                    for (int i = 0; i < 3; i++) s.AddDischarge(x + 1.5f + i * 5f, 2.4f, 0.8f, phase - i * 0.6f, first + step * i);
                     s.AddLine(x, x + 8f, 5, step > 0 ? Lanes - 1 : 0);
                     break;
                 }

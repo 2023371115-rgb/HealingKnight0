@@ -33,7 +33,7 @@ namespace HealingKnight.Gameplay.Level
     [System.Serializable]
     public struct SurfPickup
     {
-        public enum Kind { Neurotransmitter, Myelin, Node, Vaccine }
+        public enum Kind { Neurotransmitter, Myelin, Node, Vaccine, Heal, Anesthetic, Capsid }
         public Kind kind;
         public float x;
         [Tooltip("Altura sobre la tabla de su fibra.")]
@@ -52,8 +52,12 @@ namespace HealingKnight.Gameplay.Level
     ///  - GÉRMENES flotando: dispárales, sáltalos o cámbiate de fibra.
     ///  - DESCARGAS: columnas de rayo en una o varias fibras que se prenden y apagan (con aviso). No se saltan. Una línea
     ///    tenue marca siempre dónde caen; al cargarse parpadea. En la carrera nunca tapan todas las fibras a la vez.
-    ///  - NEUROTRANSMISORES: recógelos (puntos; cada 5 te curan un poco). Seguidos hacen COMBO (x2, x3...).
+    ///  - NEUROTRANSMISORES: recógelos (puntos; cada 4 te curan un poco). Seguidos hacen COMBO (x2, x3...).
     ///  - Vaina de MIELINA: te protege del siguiente golpe (la mielina aísla el axón).
+    ///  - SUERO (frasco verde): te cura bastante. En las estaciones de entre tramos hay más.
+    ///  - ANESTÉSICO (ampolleta azul): bloquea los canales de sodio y TODAS las descargas se apagan un rato.
+    ///  - ANTICÁPSIDE (cápsula naranja): le tumba el escudo al Poliovirus y le puedes bajar otro tanto de vida.
+    ///  - Un golpe te deja un momento invulnerable: dos trampas juntas ya no te pegan las dos.
     ///  - Al final, la SINAPSIS te lanza a tierra firme.
     /// Si te caes, regresas al inicio del surf. Biología: el impulso corre por el axón; la mielina lo hace rapidísimo
     /// (hasta 120 m/s) y salta de nodo en nodo (nodos de Ranvier); la médula lleva miles de fibras en paralelo.
@@ -64,7 +68,7 @@ namespace HealingKnight.Gameplay.Level
         [SerializeField] private float startX, endX, boardY, floorY;
         [SerializeField] private float cruise = 6f;
         [SerializeField] private float boardWidth = 3.2f;
-        [SerializeField] private float damage = 10f;
+        [SerializeField] private float damage = 7f;   // antes 10: con cuatro fibras se juntaban demasiados golpes
         [Tooltip("Fibras (carriles) paralelas: 1 = un solo axón; 3 o 4 = te cambias de fibra con ↑ / ↓.")]
         [SerializeField, Range(1, 4)] private int lanes = 1;
         [Tooltip("Distancia entre una fibra y la de arriba (unidades).")]
@@ -91,8 +95,18 @@ namespace HealingKnight.Gameplay.Level
         /// <summary>Se avisa al llegar a la sinapsis del final.</summary>
         public static event System.Action<AxonSurf> RunFinished;
 
+        /// <summary>ANESTÉSICO: mientras dure, ninguna descarga prende (bloquea los canales de sodio, como la lidocaína).</summary>
+        public static bool DischargesOff => Time.time < dischargesOffUntil;
+        /// <summary>Segundos que le quedan al anestésico (0 = ya pasó).</summary>
+        public static float AnesthesiaLeft => Mathf.Max(0f, dischargesOffUntil - Time.time);
+        private static float dischargesOffUntil;
+
+        /// <summary>Apaga las descargas ese rato (se suma al que quedaba).</summary>
+        public static void SilenceDischarges(float seconds) =>
+            dischargesOffUntil = Mathf.Max(Time.time, dischargesOffUntil) + seconds;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { Active = null; RunFinished = null; }
+        private static void ResetStatics() { Active = null; RunFinished = null; dischargesOffUntil = 0f; }
 
         public int Tramo => tramo;
         public bool IsRiding => state == State.Riding || state == State.Starting;
@@ -116,7 +130,11 @@ namespace HealingKnight.Gameplay.Level
         private const float Accel = 7f;                          // acelera / frena (antes 14 y con acelerones: costaba controlarlo)
         private const float SwitchTime = 0.2f, SwitchArc = 0.35f; // el brinquito de cambiar de fibra
         // Descargas: avisan 0.8 s (antes 0.45), los primeros 0.1 s no pegan y la columna daña lo que se ve de ella.
-        private const float DischargeWarning = 0.8f, DischargeGrace = 0.1f, DischargeHalfWidth = 0.5f;
+        private const float DischargeWarning = 1f, DischargeGrace = 0.15f, DischargeHalfWidth = 0.5f;   // más aviso y más margen
+        /// <summary>Lo que cura el suero, lo que dura la anestesia y cuánta vida de más le puedes bajar al jefe con un anticápside.</summary>
+        public const float HealAmount = 28f, AnesthesiaSeconds = 10f, CapsidBonus = 0.05f;
+        /// <summary>Invulnerabilidad después de un golpe de la carrera: dos trampas juntas no te pegan las dos.</summary>
+        private const float HurtGrace = 1f;
         private bool attached, said, shielded, ownsCamera, switching, laneArmed;
         private int collected, total, combo, bestCombo;
         private float comboTimer, airTime;
@@ -184,6 +202,12 @@ namespace HealingKnight.Gameplay.Level
             foreach (Vector2 c in crossings) if (x > c.x - 1.5f && x < c.y + 0.5f) return true;
             return false;
         }
+        /// <summary>¿De aquí a allá se pasa por un cruce? (ahí no se puede cambiar de fibra)</summary>
+        private bool CrossingBetween(float fromX, float toX)
+        {
+            foreach (Vector2 c in crossings) if (toX > c.x - 1.5f && fromX < c.y + 0.5f) return true;
+            return false;
+        }
         /// <summary>La fibra que cuenta para los golpes: a media vuelta del brinquito ya estás en la nueva.</summary>
         private int HitLane => switching && switchT < 0.45f ? laneFrom : lane;
         private float GermHeight(SurfObstacle o) => o.height >= 0f ? o.height : lanes > 1 ? 1.05f : 2.6f;
@@ -203,12 +227,13 @@ namespace HealingKnight.Gameplay.Level
 
         // ---------- La carrera contra el Poliovirus (la arma SurfTrack) ----------
 
-        /// <summary>Cuatro líneas y más arriba. 'rise' = altura de la de abajo sobre el piso.</summary>
-        internal void UseRaceLayout(int count, float gap, float rise, int layoutVersion)
+        /// <summary>Cuatro líneas y más arriba. 'rise' = altura de la de abajo sobre el piso. 'speed' = crucero del tramo.</summary>
+        internal void UseRaceLayout(int count, float gap, float rise, int layoutVersion, float speed)
         {
             ConfigureLanes(count, gap);
             boardY = floorY + rise;
             layout = layoutVersion;
+            if (speed > 0f) cruise = speed;
         }
 
         /// <summary>Quita obstáculos, premios y puntos de regreso (para volver a armar la carrera).</summary>
@@ -251,7 +276,7 @@ namespace HealingKnight.Gameplay.Level
                 case SurfObstacle.Kind.Discharge:
                     half = DischargeHalfWidth + 0.1f;
                     h.period = Mathf.Max(0.5f, o.period);
-                    h.onTime = o.onTime;
+                    h.onTime = DischargesOff ? 0f : o.onTime;   // con anestesia no prende: deja de contar como peligro
                     h.phase = o.phase;
                     break;
                 case SurfObstacle.Kind.Dead:
@@ -281,8 +306,10 @@ namespace HealingKnight.Gameplay.Level
         /// ¿Queda por dónde pasar si además ponen 'extra'? Lo pregunta el jefe antes de cada ataque: mira lo que viene en
         /// los próximos 'seconds' segundos (descargas con su ritmo de verdad, fibras muertas, bloqueos...) desde donde
         /// vas ahora. canSwitch / canJump = false si esa acción está paralizada.
+        /// 'anyLane' = tiene que haber salida desde CUALQUIER fibra, no solo desde la tuya: para lo que dura mucho
+        /// (una fibra muerta), porque para cuando llegues puedes ir en otra.
         /// </summary>
-        public bool RouteOpen(IList<SurfHazard> extra, bool canSwitch = true, bool canJump = true, float seconds = 3f)
+        public bool RouteOpen(IList<SurfHazard> extra, bool canSwitch = true, bool canJump = true, float seconds = 3f, bool anyLane = false)
         {
             if (lanes <= 1) return false;
             float x = boardX + offset, reach = cruise * 1.25f * seconds + 4f;
@@ -296,9 +323,14 @@ namespace HealingKnight.Gameplay.Level
             if (extra != null) for (int i = 0; i < extra.Count; i++) ahead.Add(extra[i]);
             // A la velocidad que llevas (también con el acelerón de un nodo de Ranvier) y a la de crucero: que baste con
             // cambiar de fibra o saltar, sin tener que frenar.
+            // DECUSACIÓN: dentro de un cruce no te puedes cambiar de fibra. Si el tramo que viene pasa por uno, el jefe
+            // tiene que dejar salida SIN cambiarse (saltando o por donde ya vas): antes atacaba creyendo que podías.
+            if (canSwitch && CrossingBetween(x, x + Mathf.Max(speed, cruise) * seconds)) canSwitch = false;
             float now = Mathf.Max(speed, cruise * 0.6f);
-            return SurfRouteRules.Exists(ahead, lanes, lane, x, now, Time.time, Mathf.Min(seconds, reach / now), canSwitch, canJump, 0.3f) &&
-                   SurfRouteRules.Exists(ahead, lanes, lane, x, cruise, Time.time, seconds, canSwitch, canJump, 0.3f);
+            for (int from = anyLane ? 0 : lane; from <= (anyLane ? lanes - 1 : lane); from++)
+                if (!SurfRouteRules.Exists(ahead, lanes, from, x, now, Time.time, Mathf.Min(seconds, reach / now), canSwitch, canJump, 0.3f) ||
+                    !SurfRouteRules.Exists(ahead, lanes, from, x, cruise, Time.time, seconds, canSwitch, canJump, 0.3f)) return false;
+            return true;
         }
 
         public void SetArt(Sprite board, Sprite[] frames, Sprite germ)
@@ -358,6 +390,15 @@ namespace HealingKnight.Gameplay.Level
 
         /// <summary>VACUNA: inmune a la parálisis un rato y tus disparos le hacen más daño al Poliovirus.</summary>
         public void AddVaccine(float x, int lane = 0, float height = 0.9f) => AddItem(SurfPickup.Kind.Vaccine, x, height, lane);
+
+        /// <summary>SUERO: frasco de suero que te cura (<see cref="HealAmount"/>).</summary>
+        public void AddHeal(float x, int lane = 0, float height = 0.9f) => AddItem(SurfPickup.Kind.Heal, x, height, lane);
+
+        /// <summary>ANESTÉSICO: apaga todas las descargas <see cref="AnesthesiaSeconds"/> segundos.</summary>
+        public void AddAnesthetic(float x, int lane = 0, float height = 0.9f) => AddItem(SurfPickup.Kind.Anesthetic, x, height, lane);
+
+        /// <summary>ANTICÁPSIDE: le tumba el escudo al Poliovirus y le deja bajar otro tanto de vida.</summary>
+        public void AddCapsid(float x, int lane = 0, float height = 0.9f) => AddItem(SurfPickup.Kind.Capsid, x, height, lane);
 
         /// <summary>Fibra MUERTA (el polio mató la neurona): ese tramo de la fibra no conduce. Cámbiate de fibra.</summary>
         public void AddDeadFiber(float x, int lane, float length) =>
@@ -593,7 +634,7 @@ namespace HealingKnight.Gameplay.Level
         private PickupView BuildPickup(SurfPickup p)
         {
             var v = new PickupView { data = p, pos = new Vector2(p.x, LaneTop(p.lane) + p.height) };
-            v.root = new GameObject(p.kind == SurfPickup.Kind.Myelin ? "Mielina" : "Neurotransmisor").transform;
+            v.root = new GameObject(p.kind.ToString()).transform;
             v.root.SetParent(transform, false);
             v.root.position = v.pos;
             if (p.kind == SurfPickup.Kind.Node)
@@ -614,6 +655,37 @@ namespace HealingKnight.Gameplay.Level
                 CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.95f, 0.98f, 1f), 13, new Vector2(0.62f, 0f), new Vector2(0.3f, 0.06f), "Aguja");
                 CodeSprites.Add(v.root, CodeSprites.Square, new Color(1f, 0.3f, 0.35f), 14, new Vector2(-0.28f, 0f), new Vector2(0.18f, 0.05f), "Cruz1");
                 CodeSprites.Add(v.root, CodeSprites.Square, new Color(1f, 0.3f, 0.35f), 14, new Vector2(-0.28f, 0f), new Vector2(0.05f, 0.18f), "Cruz2");
+                return v;
+            }
+            if (p.kind == SurfPickup.Kind.Heal)
+            {
+                // Suero: frasquito verde con una cruz (cura).
+                CodeSprites.Add(v.root, CodeSprites.Glow, new Color(0.45f, 1f, 0.6f, 0.6f), 10, Vector2.zero, Vector2.one * 1.7f, "Brillo");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.05f, 0.25f, 0.15f), 11, Vector2.zero, new Vector2(0.78f, 0.98f), "Borde");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.5f, 1f, 0.68f), 12, new Vector2(0f, -0.08f), new Vector2(0.62f, 0.66f), "Liquido");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.9f, 1f, 0.95f), 12, new Vector2(0f, 0.34f), new Vector2(0.66f, 0.2f), "Tapa");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(1f, 0.35f, 0.4f), 13, new Vector2(0f, -0.08f), new Vector2(0.34f, 0.1f), "Cruz1");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(1f, 0.35f, 0.4f), 13, new Vector2(0f, -0.08f), new Vector2(0.1f, 0.34f), "Cruz2");
+                return v;
+            }
+            if (p.kind == SurfPickup.Kind.Anesthetic)
+            {
+                // Anestésico: ampolleta azul hielo con un rayo tachado (bloquea los canales de sodio).
+                CodeSprites.Add(v.root, CodeSprites.Glow, new Color(0.35f, 0.8f, 1f, 0.6f), 10, Vector2.zero, Vector2.one * 1.8f, "Brillo");
+                CodeSprites.Add(v.root, CodeSprites.Capsule, new Color(0.04f, 0.14f, 0.3f), 11, Vector2.zero, new Vector2(0.72f, 1.05f), "Borde");
+                CodeSprites.Add(v.root, CodeSprites.Capsule, new Color(0.55f, 0.88f, 1f), 12, Vector2.zero, new Vector2(0.58f, 0.9f), "Ampolleta");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(1f, 0.95f, 0.5f), 13, new Vector2(0f, 0.05f), new Vector2(0.12f, 0.42f), "Rayo");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(0.15f, 0.25f, 0.45f), 14, Vector2.zero, new Vector2(0.62f, 0.1f), "Tache");
+                return v;
+            }
+            if (p.kind == SurfPickup.Kind.Capsid)
+            {
+                // Anticápside: cápsula naranja con el veinte caras del virus roto adentro.
+                CodeSprites.Add(v.root, CodeSprites.Glow, new Color(1f, 0.6f, 0.25f, 0.6f), 10, Vector2.zero, Vector2.one * 1.8f, "Brillo");
+                CodeSprites.Add(v.root, CodeSprites.Circle, new Color(0.3f, 0.12f, 0.02f), 11, Vector2.zero, Vector2.one * 0.98f, "Borde");
+                CodeSprites.Add(v.root, CodeSprites.Circle, new Color(1f, 0.68f, 0.25f), 12, Vector2.zero, Vector2.one * 0.84f, "Capsula");
+                CodeSprites.Add(v.root, CodeSprites.Ring, new Color(0.35f, 0.18f, 0.5f, 0.95f), 13, Vector2.zero, Vector2.one * 0.56f, "Capside");
+                CodeSprites.Add(v.root, CodeSprites.Square, new Color(1f, 0.95f, 0.85f), 14, new Vector2(0.02f, 0f), new Vector2(0.52f, 0.09f), "Rotura");
                 return v;
             }
             if (p.kind == SurfPickup.Kind.Myelin)
@@ -1054,11 +1126,12 @@ namespace HealingKnight.Gameplay.Level
                     }
                     case SurfObstacle.Kind.Discharge:
                     {
+                        bool numb = DischargesOff;   // anestesiadas: ni prenden ni avisan
                         float period = Mathf.Max(0.5f, v.data.period);
                         float c = Mathf.Repeat(t + v.data.phase, period);
-                        bool on = c < v.data.onTime;
+                        bool on = c < v.data.onTime && !numb;
                         float untilOn = period - c;
-                        bool charging = !on && untilOn < DischargeWarning;
+                        bool charging = !on && !numb && untilOn < DischargeWarning;
                         // Solo suenan las que tienes enfrente (o apenas pasaste): si no, sería un chisporroteo continuo.
                         bool near = state == State.Riding && v.data.x > boardX - 2f && v.data.x < boardX + 13f;
                         if (on != v.On)
@@ -1075,7 +1148,17 @@ namespace HealingKnight.Gameplay.Level
                         if (v.warn != null)
                             v.warn.color = new Color(1f, 0.95f, 0.4f, on ? 0.35f : charging ? blink * Mathf.Lerp(0.2f, 0.5f, load) : 0f);
                         if (v.body != null)
-                            v.body.color = on ? new Color(1f, 0.9f, 0.4f, 0f) : charging ? new Color(1f, 0.75f, 0.25f, 0.3f + blink * 0.5f) : new Color(0.5f, 0.9f, 1f, 0.12f);
+                            v.body.color = on ? new Color(1f, 0.9f, 0.4f, 0f) : charging ? new Color(1f, 0.75f, 0.25f, 0.3f + blink * 0.5f) : new Color(0.5f, 0.9f, 1f, numb ? 0.05f : 0.12f);
+                        // Dormidas se ven apagadas y azules; cuando ya va a pasar el efecto, parpadean para avisar.
+                        if (v.emitter != null)
+                        {
+                            float back = numb && AnesthesiaLeft < 2.5f ? Mathf.Abs(Mathf.Sin(t * 12f)) : 0f;
+                            Color awake = new Color(0.9f, 0.85f, 0.3f, 0.9f), sleep = new Color(0.35f, 0.5f, 0.72f, 0.75f);
+                            Color tint = numb ? Color.Lerp(sleep, awake, back) : awake;
+                            SpriteRenderer e = v.emitter.GetComponent<SpriteRenderer>(), r = v.receiver != null ? v.receiver.GetComponent<SpriteRenderer>() : null;
+                            if (e != null) e.color = tint;
+                            if (r != null) r.color = tint;
+                        }
                         float swell = on ? 1.35f : 1f + load * 0.35f;
                         if (v.emitter != null) v.emitter.localScale = new Vector3(0.9f * swell, 0.5f * swell, 1f);
                         if (v.receiver != null) v.receiver.localScale = new Vector3(0.9f * swell, 0.4f * swell, 1f);
@@ -1171,7 +1254,10 @@ namespace HealingKnight.Gameplay.Level
                 DamageInfo info = DamageInfo.Create(damage, DamageKind.Environment, Team.Neutral, new Vector2(o.x, feet.y + 0.8f));
                 info.blockable = false;
                 info.knockback = 0f;
-                player.Health.ApplyDamage(info);
+                if (player.Health.ApplyDamage(info).outcome != HitOutcome.Damaged) continue;
+                // Un momento invulnerable: si dos trampas te caen juntas (o una descarga encima de una lesión) solo
+                // cuenta una. El daño "de ambiente" normalmente no la da, y por eso esto se sentía injusto.
+                player.Health.GrantInvulnerability(HurtGrace);
                 ScreenFeedback.Blast(0.3f);
                 ParticleFX.Electric(feet + Vector2.up * 0.8f, 14);
                 speed = Mathf.Max(MinSpeed, speed * 0.75f);   // el golpe te frena
@@ -1205,6 +1291,33 @@ namespace HealingKnight.Gameplay.Level
                     GameplayEvents.RaiseMessage("VACUNA: tus anticuerpos reconocen al poliovirus. 12 s sin parálisis y tus disparos le hacen más daño.");
                     continue;
                 }
+                if (o.data.kind == SurfPickup.Kind.Heal)
+                {
+                    player.Health.Heal(HealAmount);
+                    ParticleFX.Play(ParticleFX.Kind.Heal, center, new Color(0.5f, 1f, 0.6f), 20);
+                    Sfx.Effect("Recoger_Vida", 0.8f);
+                    SpeedBanner.Show("+VIDA", new Color(0.5f, 1f, 0.68f), 0.8f);
+                    continue;
+                }
+                if (o.data.kind == SurfPickup.Kind.Anesthetic)
+                {
+                    SilenceDischarges(AnesthesiaSeconds);
+                    ParticleFX.Play(ParticleFX.Kind.Sparkle, o.pos, new Color(0.55f, 0.88f, 1f), 22);
+                    Sfx.Effect("Recoger_Vida", 0.6f);
+                    SpeedBanner.Show($"¡ANESTESIA! {Mathf.RoundToInt(AnesthesiaLeft)} s", new Color(0.55f, 0.88f, 1f), 1.2f);
+                    GameplayEvents.RaiseMessage("ANESTÉSICO: bloquea los canales de sodio de la fibra, como la lidocaína del dentista. Las DESCARGAS se apagan un rato.");
+                    continue;
+                }
+                if (o.data.kind == SurfPickup.Kind.Capsid)
+                {
+                    Enemies.PolioBoss boss = Enemies.PolioBoss.Current;
+                    if (boss != null) boss.BreakCapsid(CapsidBonus);
+                    ParticleFX.Play(ParticleFX.Kind.Burst, o.pos, new Color(1f, 0.68f, 0.25f), 22);
+                    Sfx.Effect("Escudo_Bloquea", 0.8f);
+                    SpeedBanner.Show("¡SIN ESCUDO!", new Color(1f, 0.68f, 0.25f), 1.2f);
+                    GameplayEvents.RaiseMessage("ANTICÁPSIDE: se mete en la cápside del virus y se le cae el escudo. Ahora sí le puedes bajar más vida: ¡dispárale!");
+                    continue;
+                }
                 if (o.data.kind == SurfPickup.Kind.Myelin)
                 {
                     SetShield(true);
@@ -1224,7 +1337,7 @@ namespace HealingKnight.Gameplay.Level
                 Sfx.Effect("Recoger_Capsula", 0.35f);
                 AddScore(25 * mult, o.pos);
                 if (combo >= 3 && combo % 2 == 1) SpeedBanner.Show($"COMBO x{mult}", new Color(1f, 0.85f, 0.35f), 0.7f);
-                if (collected % 5 == 0) { player.Health.Heal(6f); ParticleFX.Play(ParticleFX.Kind.Heal, center, new Color(0.5f, 1f, 0.6f), 10); }
+                if (collected % 4 == 0) { player.Health.Heal(8f); ParticleFX.Play(ParticleFX.Kind.Heal, center, new Color(0.5f, 1f, 0.6f), 10); }
             }
         }
 
