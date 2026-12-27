@@ -29,7 +29,7 @@ namespace HealingKnight.Gameplay.Audio
         private const int MaxVoices = 10;
         private const float Pan = 0.35f;            // cuánto se va hacia el lado de la pantalla donde ocurre
         private const float ArenaReach = 34f;       // más lejos que esto del centro de la pantalla ya no es la misma pelea
-        private const float Full = 1.1f;            // volumen entre todas las voces de jefe; con más, la bocina truena
+        private const float Full = 0.75f;           // volumen entre todas las voces de jefe; con 1.1 llegaba a 0 dBFS y recortaba
 
         // ================================================================== bancos (compartidos)
 

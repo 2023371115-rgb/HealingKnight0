@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: CombatAudio
   m_EditorClassIdentifier: HealingKnight.Gameplay::HealingKnight.Gameplay.Audio.CombatAudio
   resistSound: {fileID: 8300000, guid: e5176da1ce9a85f4e8d3c8d29309e9b5, type: 3}
-  fireVolume: 0.45
-  hitVolume: 0.6
-  resistVolume: 0.55
-  effectsVolume: 0.7
-  enemyVolume: 0.4
-  ambienceVolume: 0.3
-  musicVolume: 0.45
+  fireVolume: 0.28
+  hitVolume: 0.4
+  resistVolume: 0.4
+  effectsVolume: 0.55
+  enemyVolume: 0.28
+  bossVolume: 0.45
+  ambienceVolume: 0.4
+  musicVolume: 0.75
   pitchJitter: 0.06

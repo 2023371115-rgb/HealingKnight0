@@ -1267,6 +1267,46 @@ los estados usan histéresis (para bajar hay que quedar 0.08 abajo del umbral) y
 (`AudioPrefs` + `DialogueSettings`); se multiplican sobre los volúmenes base de `Data/Resources/CombatAudio`.
 El ambiente baja un poco en las peleas y mientras suena un remate.
 
+### Calibración del sonido (27/12/2026)
+
+La música se oía muy por debajo de los efectos. Se midió cada cosa **a su volumen real dentro del juego** con
+`ffmpeg ... -af ebur128` (las 6 capas mezcladas con los pesos de `LayerWeight`, los sonidos de jefe a 1.4 por segundo y
+los disparos a 5 por segundo, que es lo que midió el robot):
+
+| En una pelea de jefe | Antes | Ahora |
+|---|---|---|
+| Música (las 6 capas juntas) | −21.9 LUFS | **−17.4 LUFS** |
+| Sonidos del jefe | −16.1 LUFS | −19.9 LUFS |
+| Disparos e impactos del jugador | −16.6 LUFS | −20.4 LUFS |
+| Ambiente del nivel | −32.4 LUFS | −29.9 LUFS |
+| Pico de todo junto | **0.0 dBFS (recortaba)** | −3.7 dBFS |
+
+Explorando la música pasó de −27.6 a −23.2 LUFS.
+
+**El ambiente no era el problema:** estaba 10 dB *debajo* de la música. Lo que la tapaba eran los disparos del jugador y
+los sonidos de los jefes, que están grabados unos 6 dB más fuerte que las capas de música y encima sonaban a 0.7 contra
+0.45 de la música; entre los dos llegaban al tope del audio y ahí ya no cabe nada más. **Las canciones no se tocaron**
+(los 361 archivos están bien, a −20 LUFS por capa): solo cambiaron los volúmenes base.
+
+| `CombatAudio` | Antes | Ahora |
+|---|---|---|
+| `musicVolume` | 0.45 | **0.75** |
+| `bossVolume` | 0.7 | 0.45 |
+| `fireVolume` | 0.45 | 0.28 |
+| `hitVolume` | 0.6 | 0.4 |
+| `resistVolume` | 0.55 | 0.4 |
+| `effectsVolume` | 0.7 | 0.55 |
+| `enemyVolume` | 0.4 | 0.28 |
+| `ambienceVolume` | 0.3 | 0.4 |
+
+Además, el tope de volumen entre todas las voces de jefe a la vez (`BossSfx.Full`) bajó de 1.1 a 0.75: con 1.1 la suma
+llegaba a 0 dBFS y recortaba. Unity no tiene AudioMixer en este proyecto, así que **todos los niveles viven en
+`Data/Resources/CombatAudio.asset`**; si tocas los valores por omisión del script hay que tocar también el `.asset` (el
+que manda es el `.asset`). Al asset le faltaba `bossVolume`; ya está escrito.
+
+Para volver a medir después de cambiar algo:
+`ffmpeg -i <archivo> -af ebur128=framelog=quiet -f null -` y leer "Integrated loudness".
+
 - Archivos: `Assets/_Project/Audio/Resources/MusicAdaptive/<Clave>/` con `Ambiente, Armonia, Melodia, Bajo,
   Percusion, Combate` + remates (`Victoria`, `Entrada`, `Elite`, `EliteVencido`, `Minijefe_Victoria`) + `manifest.json`
   (BPM, compases, largo). La clave es el nombre de la escena, `<Sistema>_<jefe>`, `<Sistema>_Jefe` (minijefes),
